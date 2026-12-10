@@ -2,7 +2,7 @@ import { AdminChanges, ADMIN_DOMAINS, watchAdminWrites, type AdminDomain } from 
 import type { Bus } from './bus.js';
 import { matchesSession, sessionDenial, type SessionDenial } from './sessionSecurity.js';
 import { AdminMonitor, sharedSample, type MonitorFrame } from './adminMonitor.js';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
@@ -97,6 +97,9 @@ export interface AppConfig {
   projectAccess?: (projectId: string, userId: string) => Promise<{ role: Role | null; lockedPages: string[] } | null>;
   /** disable the Content-Security-Policy header if it gets in your way */
   disableCsp?: boolean;
+  /** Iso Studio: secret shared with the gateway. When set, POST /api/auth/studio signs in the person the
+   *  gateway vouches for (signed in to the API engine) — one sign-in for the whole studio. */
+  studioSsoSecret?: string;
 }
 export const defaultConfig = (over: Partial<AppConfig> = {}): AppConfig => ({
   allowedOrigins: [], cookieSecure: false, sessionDays: 30, maxBodyBytes: 15 * 1024 * 1024, autoVersionMinutes: 10, keepVersions: 100, trashDays: 30, publicUrl: '', ...over
@@ -1005,6 +1008,45 @@ export function createApp(baseStore: Store, cache: Cache, cfg: AppConfig, projec
     }
     await setSession(c, u.id, undefined, 'password');
     return { user: publicUser(u) };
+  });
+  /** Iso Studio single sign-on. Only the gateway can call this: it checks the API engine session first and
+   *  sends who it is in X-Studio-User, with the shared secret. The person is linked once (identity 'studio',
+   *  subject = API engine user id) and gets a normal Iso Draw session cookie. */
+  r.post('/api/auth/studio', async (c) => {
+    const secret = cfg.studioSsoSecret;
+    if (!secret) throw new HttpError(404, 'Not found');
+    const given = String(c.req.headers['x-studio-secret'] ?? '');
+    const a = Buffer.from(sha256(given)), b = Buffer.from(sha256(secret));
+    if (!given || a.length !== b.length || !timingSafeEqual(a, b)) throw new HttpError(403, 'Studio sign-in is only accepted from the gateway');
+    let who: { id?: string; username?: string; displayName?: string; role?: string; email?: string };
+    try { who = JSON.parse(Buffer.from(String(c.req.headers['x-studio-user'] ?? ''), 'base64url').toString('utf8')); }
+    catch { throw new HttpError(400, 'X-Studio-User is not valid'); }
+    const id = String(who.id ?? '').trim(), username = String(who.username ?? '').trim();
+    if (!id || !username) throw new HttpError(400, 'X-Studio-User needs id and username');
+    const subject = 'aew|' + id;
+    let userId = await store.getIdentityUser('studio', subject);
+    if (!userId) {
+      const slug = username.toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'user';
+      const email = EMAIL_RE.test(String(who.email ?? '')) ? String(who.email).toLowerCase() : `${slug}@studio.local`;
+      const existing = await store.getUserByEmail(email);
+      if (existing) userId = existing.id;
+      else {
+        const user = { id: newId('u_'), email, name: cleanName(who.displayName || username, 'User').slice(0, 60), passwordHash: await hashPassword(newToken()), createdAt: now() };
+        await store.createUser(user);
+        await store.setUserFlags(user.id, { verifiedAt: now() });
+        userId = user.id;
+      }
+      await store.linkIdentity('studio', subject, userId, now());
+    }
+    const target = await store.getUserById(userId);
+    if (!target || target.disabled) throw new HttpError(403, 'This account has been disabled by an administrator');
+    // the API engine decides who administers the studio: keep the two in step
+    const wantAdmin = who.role === 'admin';
+    if (wantAdmin && staffRole(target) !== 'admin') await store.setUserRole(userId, 'admin');
+    if (!wantAdmin && target.role === 'admin' && !envAdmin(target.email)) await store.setUserRole(userId, 'user');
+    await setSession(c, userId, undefined, 'studio');
+    const fresh = await store.getUserById(userId);
+    return { user: publicUser(fresh ?? target) };
   });
   /** Second step of a 2FA sign-in (password or OAuth first). */
   r.post('/api/auth/login/2fa', async (c) => {

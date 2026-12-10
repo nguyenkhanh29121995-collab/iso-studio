@@ -5,6 +5,7 @@ import { VI_129 } from './i18n-vi-129';
 import { VI_131 } from './i18n-vi-131';
 import { VI_132 } from './i18n-vi-132';
 import { VI_134 } from './i18n-vi-134';
+import { VI_STUDIO } from './i18n-vi-studio';
 export const VI: Record<string, string> = {
   "No indexes defined.": "Chưa có index.",
   "Edit indexes in the page DBML code.": "Chỉnh sửa index trong mã DBML của page.",
@@ -2002,4 +2003,5 @@ export const VI: Record<string, string> = {
   ...VI_131,
   ...VI_132,
   ...VI_134,
+  ...VI_STUDIO,
 };

@@ -13,6 +13,7 @@ import { loadLanguage, switchLanguage, t, useLang } from './i18n';
 import './styles/app.css';
 import { installErrorReporting } from './state/errorReport';
 import { EMBED } from './state/embed';
+import { STUDIO, STUDIO_BUILD, installStudioBridge, applyStudioParams } from './state/studio';
 import { installHydrator } from './collab/blobs';
 
 installErrorReporting();
@@ -40,6 +41,8 @@ installHydrator(useEditor, () => history.inTransaction);
   check();
 }
 
+// Iso Studio: the shell passes its theme and language in the address, before anything paints
+if (STUDIO) applyStudioParams();
 // Theme before anything paints: applying it from a React effect showed one unthemed frame first.
 try { document.documentElement.dataset.theme = useEditor.getState().settings.theme; } catch { /* default theme */ }
 
@@ -119,14 +122,16 @@ async function boot() {
         : useCloud.getState().sync === 'conflict' ? 'Saved locally; resolve the cloud conflict' : 'Saved locally');
   }); });
   createRoot(document.getElementById('root')!).render(<StrictMode><ErrorBoundary><Root /></ErrorBoundary></StrictMode>);
+  if (STUDIO) installStudioBridge();
   if (note) setTimeout(() => useEditor.getState().notify(t(note!)), 300);
   // first run: a four-step introduction (v1.28; the full guide stays under ? and ⋯ → Help)
-  try { if (!useCloud.getState().blocked && !localStorage.getItem('isodraw.guideSeen')) { localStorage.setItem('isodraw.guideSeen', '1'); setTimeout(() => { if (!useCloud.getState().blocked && !useEditor.getState().dialog) useEditor.getState().set({ dialog: 'intro' }); }, 700); } } catch { /* storage blocked */ }
+  try { if (!STUDIO && !useCloud.getState().blocked && !localStorage.getItem('isodraw.guideSeen')) { localStorage.setItem('isodraw.guideSeen', '1'); setTimeout(() => { if (!useCloud.getState().blocked && !useEditor.getState().dialog) useEditor.getState().set({ dialog: 'intro' }); }, 700); } } catch { /* storage blocked */ }
 }
 void boot();
 
-// PWA: offline app shell. Only in production builds — the dev server would fight the cache.
-if ((import.meta as unknown as { env?: { PROD?: boolean } }).env?.PROD && 'serviceWorker' in navigator) {
+// PWA: offline app shell. Only in production builds — the dev server would fight the cache — and not inside
+// Iso Studio, where this app shares its address with the API workspace (a worker at "/" would serve its pages).
+if ((import.meta as unknown as { env?: { PROD?: boolean } }).env?.PROD && !STUDIO_BUILD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => undefined); });
 }
 

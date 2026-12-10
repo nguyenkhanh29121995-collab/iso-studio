@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { followStudioLink } from '../state/studio';
 import { t } from '../i18n';
 import { boundsOf } from '../core/model';
 import type { DiagramAction, DiagramNode } from '../core/types';
@@ -76,6 +77,7 @@ export function PresentBar() {
   function openLinkOf(id: string) {
     const n = currentPage(st()).nodes.find((x) => x.id === id); if (!n?.link) return;
     if (n.link.startsWith('#page:')) { const pg = st().doc.pages.find((p) => p.name === n.link!.slice(6) || p.id === n.link!.slice(6)); if (pg) st().setPage(pg.id); }
+    else if (followStudioLink(n.link)) return;
     else if (/^https?:\/\//.test(n.link)) window.open(n.link, '_blank', 'noopener,noreferrer');
   }
   function run(n: DiagramNode, trigger: DiagramAction['trigger']) {
@@ -93,7 +95,7 @@ export function PresentBar() {
       case 'highlight': { const ids = targets(n, a); const cur = st().highlight; const same = ids.every((i) => cur.has(i)) && cur.size === ids.length; st().set({ highlight: same ? new Set() : new Set(ids) }); break; }
       case 'focus': { const t = currentPage(st()).nodes.find((x) => x.id === targets(n, a)[0]); if (t && r) { const b = boundsOf(t); r.focus({ x: b.x + b.width / 2, y: b.y + b.height / 2 }); } break; }
       case 'pulse': if (r) for (const id of targets(n, a)) r.playShapeAnimation(id, currentPage(st()).nodes.find((node) => node.id === id)?.animation); break;
-      case 'openLink': { const url = a.target ?? n.link; if (url && /^https?:\/\//.test(url)) window.open(url, '_blank', 'noopener,noreferrer'); break; }
+      case 'openLink': { const url = a.target ?? n.link; if (url && followStudioLink(url)) break; if (url && /^https?:\/\//.test(url)) window.open(url, '_blank', 'noopener,noreferrer'); break; }
       case 'gotoPage': if (a.target && st().doc.pages.some((p) => p.id === a.target)) st().setPage(a.target); break;
       case 'toggleFlow': st().setSettings({ flow: !st().settings.flow }); break;
       case 'toggleLayer': if (a.target) toggleLayerTransient(a.target); break;

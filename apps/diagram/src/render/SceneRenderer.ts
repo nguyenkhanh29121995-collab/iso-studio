@@ -513,6 +513,18 @@ export class SceneRenderer {
     this.raf = requestAnimationFrame(this.loop);
   }
 
+  /** Iso Studio: while the diagram module is not on screen (the person is in the API workspace or on Home) its
+   *  frame stays alive but draws nothing — a hidden iframe still gets animation frames, and an animated page
+   *  would keep a core busy for nobody. Resuming draws the next frame at once. */
+  private paused = false;
+  setPaused(paused: boolean) {
+    if (paused === this.paused) return;
+    this.paused = paused;
+    if (paused) { cancelAnimationFrame(this.raf); this.raf = 0; return; }
+    this.lastT = performance.now();
+    this.raf = requestAnimationFrame(this.loop);
+  }
+
   dispose() {
     this.scrollDragCleanup?.();
     cancelAnimationFrame(this.raf); this.ro.disconnect(); this.offTexture(); this.offIcons(); this.nodeBatch?.dispose(); this.edgeBatch?.dispose();
@@ -2440,7 +2452,8 @@ export class SceneRenderer {
    * measured again when the view changes.
    */
   private flatTitleSlots(s: RenderState, key: string): Map<Id, Vec2>;
-  /** with ects: where each title lands on the plan (plane units, the person's offset included) */
+  /** with 
+ects: where each title lands on the plan (plane units, the person's offset included) */
   private flatTitleSlots(s: RenderState, key: string, rects: true): Map<Id, Rect>;
   private flatTitleSlots(s: RenderState, key: string, rects = false): Map<Id, Vec2> | Map<Id, Rect> {
     const c = this.flatSlots;

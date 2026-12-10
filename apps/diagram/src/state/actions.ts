@@ -1,4 +1,5 @@
 import { liveSnapshot } from './liveData';
+import { followStudioLink } from './studio';
 import { canvasInsets } from '../ui/canvasInset';
 import { t, t as tr } from '../i18n';
 /** High-level editor actions shared by toolbar, menus, context menu, shortcuts and tests. */
@@ -984,6 +985,7 @@ export function followLink(link: string | undefined) {
     st().setPage(target); st().set({ pageBack: back });
     return;
   }
+  if (followStudioLink(link)) return;
   if (/^(https?:\/\/|mailto:)/i.test(link)) window.open(link, '_blank', 'noopener,noreferrer');
 }
 /** Back to the page we followed a link from. */

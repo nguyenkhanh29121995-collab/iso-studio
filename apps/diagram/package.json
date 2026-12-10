@@ -5,7 +5,6 @@
   "type": "module",
   "description": "Isometric 3D diagram editor (draw.io-like) built with Three.js, React and TypeScript.",
   "scripts": {
-    "prepare": "git config core.hooksPath .githooks || true",
     "dev": "vite",
     "dev:server": "npm --prefix server run dev",
     "test:server": "npm --prefix server test",
@@ -19,7 +18,8 @@
     "e2e": "playwright test",
     "e2e:prod": "npm run build && (vite preview --port 5181 --strictPort &) && sleep 2 && E2E_BASE_URL=http://localhost:5181 playwright test",
     "e2e:visual": "playwright test e2e/visual.spec.ts --project=desktop",
-    "e2e:visual:update": "playwright test e2e/visual.spec.ts --project=desktop --update-snapshots"
+    "e2e:visual:update": "playwright test e2e/visual.spec.ts --project=desktop --update-snapshots",
+    "build:studio": "tsc --noEmit -p tsconfig.app.json && vite build --mode studio --outDir dist-studio --emptyOutDir"
   },
   "dependencies": {
     "dexie": "^4.0.10",

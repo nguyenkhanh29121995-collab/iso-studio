@@ -9,7 +9,9 @@ playwright-report
 .env
 .env.*
 !.env.example
+!.env.studio
 # manual copies made before git existed
 backups/
 .idea/
 *.log
+dist-studio

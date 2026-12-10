@@ -1,0 +1,4 @@
+/* Iso Studio host mode (html[data-studio], set by state/studio.ts): the shell shows the product name and
+   owns navigation, so the app's own brand block steps aside. Nothing else changes size or place. */
+html[data-studio] .topbar .brand { display: none; }
+html[data-studio] .topbar .docname { padding-left: 0; border-left: 0; }

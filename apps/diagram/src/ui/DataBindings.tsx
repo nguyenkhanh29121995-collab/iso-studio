@@ -79,8 +79,8 @@ export function DataSource() {
       setError(err instanceof Error ? err.message : 'Invalid data.');
     }
   };
-  return <Section title={`Project data snapshot · ${used.length} linked`} defaultOpen>
-    <p className="muted small">This is project data, shared by all pages. A shape changes only when its Data tab binds a field (for example, <code>showcase.applications</code>) to its title, colour or meter. The original shape value remains unchanged.</p>
+  return <Section title={t('Project data snapshot · {n} linked', { n: used.length })} defaultOpen>
+    <p className="muted small">{t('This is project data, shared by all pages. A shape changes only when its Data tab binds a field (for example, {path}) to its title, colour or meter. The original shape value remains unchanged.', { path: 'showcase.applications' })}</p>
     <label className="field"><span>{t('Source format')}</span><Select disabled={readOnly} value={format} onChange={(e) => {
       setFormat(e.target.value);
       if (e.target.value === 'csv' && draft === undefined) setDraft('');
@@ -93,7 +93,7 @@ export function DataSource() {
       {source && <button type="button" className="btn" disabled={readOnly} onClick={() => { save(undefined); setFormat('json'); }}>{t('Clear snapshot')}</button>}
     </div>
     <div className="card" aria-label={t('Snapshot usage')}>
-      <strong>{live ? 'Live data active' : source ? 'Snapshot active' : 'No snapshot'} · {used.length} binding{used.length === 1 ? '' : 's'}</strong>
+      <strong>{t(live ? 'Live data active' : source ? 'Snapshot active' : 'No snapshot')} · {t(used.length === 1 ? '{n} binding' : '{n} bindings', { n: used.length })}</strong>
       {!used.length ? <p className="muted small">{t('Select a shape → Data → Data Bindings to connect a snapshot field. The Loan sample changes the Loan Origination KPI cards when their bindings are present.')}</p>
         : used.map(({ page, item, target, binding }) => {
           const result = bindingValue(effective, target, binding);

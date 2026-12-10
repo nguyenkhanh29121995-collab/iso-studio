@@ -23,7 +23,7 @@ export function loadEnv(env = process.env): ServerEnv {
       allowedOrigins: (env.ALLOWED_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
       cookieSecure: bool(env.COOKIE_SECURE, env.NODE_ENV === 'production'),
       sessionDays: int(env.SESSION_DAYS, 30), autoVersionMinutes: int(env.AUTO_VERSION_MINUTES, 10), keepVersions: int(env.KEEP_VERSIONS, 100), trashDays: int(env.TRASH_DAYS, 30),
-      maxBodyBytes: int(env.MAX_BODY_MB, 15) * 1024 * 1024, publicUrl: (env.PUBLIC_URL ?? '').replace(/\/$/, ''), staticDir: env.STATIC_DIR || undefined, trustProxy: bool(env.TRUST_PROXY, false), oauth, smtpUrl: env.SMTP_URL || undefined, mailFrom: env.MAIL_FROM || undefined, adminEmails: (env.ADMIN_EMAILS ?? '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean), ai, metricsToken: env.METRICS_TOKEN || undefined, secretsKey: env.SECRETS_KEY || undefined, adminIpsOff: bool(env.ADMIN_IPS_OFF, false), backupDir: env.BACKUP_DIR || undefined, disableCsp: bool(env.DISABLE_CSP, false)
+      maxBodyBytes: int(env.MAX_BODY_MB, 15) * 1024 * 1024, publicUrl: (env.PUBLIC_URL ?? '').replace(/\/$/, ''), staticDir: env.STATIC_DIR || undefined, trustProxy: bool(env.TRUST_PROXY, false), oauth, smtpUrl: env.SMTP_URL || undefined, mailFrom: env.MAIL_FROM || undefined, adminEmails: (env.ADMIN_EMAILS ?? '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean), ai, metricsToken: env.METRICS_TOKEN || undefined, secretsKey: env.SECRETS_KEY || undefined, adminIpsOff: bool(env.ADMIN_IPS_OFF, false), backupDir: env.BACKUP_DIR || undefined, disableCsp: bool(env.DISABLE_CSP, false), studioSsoSecret: env.STUDIO_SSO_SECRET || undefined
     })
   };
 }

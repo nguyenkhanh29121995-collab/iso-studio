@@ -1,4 +1,5 @@
 import { useEscapeLayer } from './escape';
+import { followStudioLink } from '../state/studio';
 import { Select } from './Select';
 import { feature, shapeAllowed, useShapeFilter } from '../state/config';
 import { t } from '../i18n';
@@ -319,6 +320,7 @@ function canvasItems(point: Vec2, pageId?: Id): Item[] {
 
 function openLink(link: string) {
   if (link.startsWith('#page:')) { const name = link.slice(6); const pg = st().doc.pages.find((p) => p.name === name || p.id === name); if (pg) st().setPage(pg.id); else st().notify(t('Page “{name}” not found', { name })); }
+  else if (followStudioLink(link)) return;
   else if (/^https?:\/\//.test(link)) window.open(link, '_blank', 'noopener,noreferrer');
 }
 
