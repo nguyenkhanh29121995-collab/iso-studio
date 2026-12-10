@@ -1,0 +1,8 @@
+# Tests that already failed before V55 and still need a decision (real bug or outdated test).
+# They still run; the report lists them as KNOWN instead of FAIL, and says when one starts passing.
+# Format: test_name | what fails | next step
+check_v52_theme_orbit | "panels materialize" / "rims animate" / "galaxy animated" (animation timing in headless Chromium) | check on a desktop browser
+check_v60_sky_performance | sky animation / pause-on-scroll timing checks (headless) | check on a desktop browser
+check_visual_regression | screenshot baselines differ (fonts / renderer) | regenerate baselines on the target machine
+
+

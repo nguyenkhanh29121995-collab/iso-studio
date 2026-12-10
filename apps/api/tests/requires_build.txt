@@ -1,0 +1,10 @@
+# Tests that verify frontend-dist IS A FRESH BUILD of the source (content-hash keys, build manifest,
+# copied helpers). They are skipped when frontend-dist has no aew-build.json (a hand-patched dist);
+# tools/build_frontend.py always builds first, so there they always run.
+check_v37_build_integrity
+check_v95_build_pipeline
+check_v44_response_tools_splitter
+# the 4xx/5xx response hint comes from the source ui-polish.js (the hand-patched dist has an older copy)
+check_v65_ui_details
+# V75: passes 12/12 with the source request-pro-next.js (send-time schema check); the hand-patched dist has an older copy
+check_v41_response_tools

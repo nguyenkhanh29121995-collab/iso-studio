@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<wsdl:definitions xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/" xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+  xmlns:soap12="http://schemas.xmlsoap.org/wsdl/soap12/" xmlns:s="http://www.w3.org/2001/XMLSchema"
+  xmlns:tns="http://bank.example/customer" xmlns:c="http://bank.example/common" targetNamespace="http://bank.example/customer">
+  <wsdl:documentation>Customer service</wsdl:documentation>
+  <wsdl:types>
+    <s:schema elementFormDefault="qualified" targetNamespace="http://bank.example/customer">
+      <s:import namespace="http://bank.example/common" schemaLocation="common.xsd"/>
+      <s:element name="GetCustomer">
+        <s:complexType><s:sequence>
+          <s:element name="customerId" type="s:string"/>
+          <s:element name="includeAccounts" type="s:boolean" minOccurs="0"/>
+          <s:element name="channel" type="tns:Channel"/>
+          <s:element ref="c:Paging" minOccurs="0"/>
+        </s:sequence></s:complexType>
+      </s:element>
+      <s:element name="GetCustomerResponse"><s:complexType><s:sequence><s:element name="customer" type="tns:Customer" minOccurs="0"/></s:sequence></s:complexType></s:element>
+      <s:simpleType name="Channel"><s:restriction base="s:string"><s:enumeration value="MOBILE"/><s:enumeration value="WEB"/></s:restriction></s:simpleType>
+      <s:complexType name="Party"><s:sequence><s:element name="name" type="s:string"/></s:sequence><s:attribute name="kind" type="s:string"/></s:complexType>
+      <s:complexType name="Customer"><s:complexContent><s:extension base="tns:Party"><s:sequence>
+        <s:element name="accounts" type="tns:Account" minOccurs="0" maxOccurs="unbounded"/>
+        <s:element name="referrer" type="tns:Customer" minOccurs="0"/>
+        <s:choice><s:element name="phone" type="s:string"/><s:element name="email" type="s:string"/></s:choice>
+      </s:sequence></s:extension></s:complexContent></s:complexType>
+      <s:complexType name="Account"><s:sequence><s:element name="number" type="s:string"/><s:element name="balance" type="s:decimal"/><s:element name="opened" type="s:dateTime"/></s:sequence></s:complexType>
+      <s:element name="UpdateCustomer"><s:complexType><s:sequence><s:element name="customer" type="tns:Customer"/></s:sequence></s:complexType></s:element>
+      <s:element name="UpdateCustomerResponse"><s:complexType/></s:element>
+    </s:schema>
+  </wsdl:types>
+  <wsdl:message name="GetCustomerSoapIn"><wsdl:part name="parameters" element="tns:GetCustomer"/></wsdl:message>
+  <wsdl:message name="GetCustomerSoapOut"><wsdl:part name="parameters" element="tns:GetCustomerResponse"/></wsdl:message>
+  <wsdl:message name="UpdateCustomerSoapIn"><wsdl:part name="parameters" element="tns:UpdateCustomer"/></wsdl:message>
+  <wsdl:message name="UpdateCustomerSoapOut"><wsdl:part name="parameters" element="tns:UpdateCustomerResponse"/></wsdl:message>
+  <wsdl:portType name="CustomerServiceSoap">
+    <wsdl:operation name="GetCustomer"><wsdl:documentation>Find a customer by id</wsdl:documentation><wsdl:input message="tns:GetCustomerSoapIn"/><wsdl:output message="tns:GetCustomerSoapOut"/></wsdl:operation>
+    <wsdl:operation name="UpdateCustomer"><wsdl:input message="tns:UpdateCustomerSoapIn"/><wsdl:output message="tns:UpdateCustomerSoapOut"/></wsdl:operation>
+  </wsdl:portType>
+  <wsdl:binding name="CustomerServiceSoap" type="tns:CustomerServiceSoap">
+    <soap:binding transport="http://schemas.xmlsoap.org/soap/http"/>
+    <wsdl:operation name="GetCustomer"><soap:operation soapAction="http://bank.example/customer/GetCustomer" style="document"/><wsdl:input><soap:body use="literal"/></wsdl:input></wsdl:operation>
+    <wsdl:operation name="UpdateCustomer"><soap:operation soapAction="http://bank.example/customer/UpdateCustomer" style="document"/><wsdl:input><soap:body use="literal"/></wsdl:input></wsdl:operation>
+  </wsdl:binding>
+  <wsdl:binding name="CustomerServiceSoap12" type="tns:CustomerServiceSoap">
+    <soap12:binding transport="http://schemas.xmlsoap.org/soap/http"/>
+    <wsdl:operation name="GetCustomer"><soap12:operation soapAction="http://bank.example/customer/GetCustomer" style="document"/><wsdl:input><soap12:body use="literal"/></wsdl:input></wsdl:operation>
+    <wsdl:operation name="UpdateCustomer"><soap12:operation soapAction="http://bank.example/customer/UpdateCustomer" style="document"/><wsdl:input><soap12:body use="literal"/></wsdl:input></wsdl:operation>
+  </wsdl:binding>
+  <wsdl:service name="CustomerService">
+    <wsdl:port name="CustomerServiceSoap" binding="tns:CustomerServiceSoap"><soap:address location="https://uat.bank.example/CustomerService.asmx"/></wsdl:port>
+    <wsdl:port name="CustomerServiceSoap12" binding="tns:CustomerServiceSoap12"><soap12:address location="https://uat.bank.example/CustomerService.asmx"/></wsdl:port>
+  </wsdl:service>
+</wsdl:definitions>

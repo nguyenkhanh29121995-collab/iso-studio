@@ -1,0 +1,24 @@
+{
+  "_doc": "V102: one set of {{variable}} rules for the browser (dynamic-vars.js substitute) and the server (app/_legacy.py substitute). 'expect' is exact; 'match' is a regex for dynamic values.",
+  "cases": [
+    {"text": "plain", "vars": {}, "expect": "plain"},
+    {"text": "{{a}}", "vars": {"a": "1"}, "expect": "1"},
+    {"text": "{{ a }}-{{a}}", "vars": {"a": "1"}, "expect": "1-1"},
+    {"text": "{{missing}}", "vars": {}, "expect": "{{missing}}"},
+    {"text": "{{a.b-c_d}}", "vars": {"a.b-c_d": "ok"}, "expect": "ok"},
+    {"text": "{{nested}}", "vars": {"nested": "{{inner}}/x", "inner": "deep"}, "expect": "deep/x"},
+    {"text": "{{l1}}", "vars": {"l1": "{{l2}}", "l2": "{{l3}}", "l3": "end"}, "expect": "end"},
+    {"text": "{{self}}", "vars": {"self": "{{self}}"}, "expect": "{{self}}"},
+    {"text": "{{empty}}|{{nul}}", "vars": {"empty": "", "nul": null}, "expect": "|"},
+    {"text": "{{constructor}}{{toString}}", "vars": {}, "expect": "{{constructor}}{{toString}}"},
+    {"text": "{{$guid}}", "vars": {"$guid": "mine"}, "expect": "mine"},
+    {"text": "{{$guid}}", "vars": {}, "match": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"},
+    {"text": "{{$timestamp}}", "vars": {}, "match": "^\\d{10}$"},
+    {"text": "{{$randomInt}}", "vars": {}, "match": "^(\\d|[1-9]\\d|[1-9]\\d\\d|1000)$"},
+    {"text": "{{id}}", "vars": {"id": "{{$guid}}"}, "match": "^[0-9a-f-]{36}$"},
+    {"text": "{{$nope}}", "vars": {}, "expect": "{{$nope}}"},
+    {"text": "{{a b}}", "vars": {"a b": "x"}, "expect": "{{a b}}"},
+    {"text": "{a}} {{a} {{{a}}}", "vars": {"a": "1"}, "expect": "{a}} {{a} {1}"},
+    {"text": "num {{n}}", "vars": {"n": 5}, "expect": "num 5"}
+  ]
+}

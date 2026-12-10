@@ -1,0 +1,16 @@
+{
+  "id": "example.header-auth",
+  "name": "Example Header Auth",
+  "version": "1.0.0",
+  "permissions": ["workspace:read", "secrets:use"],
+  "contributes": {
+    "authTypes": [
+      {
+        "id": "example-header",
+        "label": "Example Header",
+        "fields": [{"name": "token", "type": "secret", "required": true}],
+        "apply": {"in": "header", "name": "X-Example-Token", "value": "{{token}}"}
+      }
+    ]
+  }
+}

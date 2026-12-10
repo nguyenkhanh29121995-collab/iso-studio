@@ -1,0 +1,83 @@
+# V95 — continuous integration. Every push / PR:
+#   1. unit tests for the pure parsers (node --test, no install needed)
+#   2. npm ci → typecheck (tsc -b) → vitest → vite build (content-hash cache keys, aew-build.json, Monaco copy)
+#   3. the Python check suite against that fresh build, including the Playwright checks
+#      (theme contrast on 18 themes, script sandbox, visual/startup checks)
+# A Windows job builds and runs the unit tests too, because the app is developed and run on Windows.
+name: ci
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Unit tests (pure modules)
+        run: node --test "tests/js/**/*.test.mjs"
+
+      - name: Install frontend
+        working-directory: frontend
+        run: npm ci
+      - name: Typecheck
+        working-directory: frontend
+        run: npx tsc -b
+      - name: Vitest
+        working-directory: frontend
+        run: npm test
+      - name: Build (writes ../frontend-dist)
+        working-directory: frontend
+        run: npm run build
+
+      - name: Install Playwright
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Check suite (static + backend + browser)
+        run: python tools/run_checks.py
+
+      - name: Upload frontend-dist
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: frontend-dist
+          retention-days: 7
+
+  windows-build:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: node --test "tests/js/**/*.test.mjs"
+      - working-directory: frontend
+        run: npm ci
+      - working-directory: frontend
+        run: npm run build
+      - name: Fast checks (no browser)
+        run: python tools/run_checks.py --fast

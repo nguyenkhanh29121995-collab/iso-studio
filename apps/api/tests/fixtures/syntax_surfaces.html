@@ -1,0 +1,18 @@
+<!doctype html>
+<!-- V95 fixture: every syntax-highlighted surface the themes must keep readable. Loaded by
+     tests/check_v95_theme_contrast.py with the real workspace.css and theme scripts. -->
+<html data-theme="dark"><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../frontend/src/styles/workspace.css"></head>
+<body style="margin:0;padding:20px">
+<div id="reqPanel" class="aew-rp-script"><div class="editor req-script-editor" style="position:relative;height:90px;width:700px">
+<pre class="hl" data-surface="script"><span class="s-identifier">pm</span><span class="s-operator">.</span><span class="s-property">environment</span><span class="s-operator">.</span><span class="s-function">set</span><span class="s-operator">(</span><span class="s-string">'token'</span><span class="s-operator">,</span> <span class="s-number">42</span><span class="s-operator">)</span> <span class="s-keyword">const</span> <span class="s-comment">// note</span></pre>
+<textarea class="raw json-editor" id="preScript" spellcheck="false">pm.environment.set('token', 42) const // note</textarea></div></div>
+<div class="editor mock-editor" style="position:relative;height:60px;width:700px;margin-top:12px">
+<pre class="hl" data-surface="json"><span class="j-p">{</span><span class="j-k">"requestId"</span><span class="j-p">:</span> <span class="j-s">"REQ-004"</span><span class="j-p">,</span> <span class="j-k">"n"</span><span class="j-p">:</span> <span class="j-n">1</span><span class="j-p">,</span> <span class="j-k">"b"</span><span class="j-p">:</span> <span class="j-b">true</span><span class="j-p">}</span></pre>
+<textarea class="raw json-editor mock-body" id="mockBody" data-lang="json">{"requestId": "REQ-004", "n": 1, "b": true}</textarea></div>
+<div id="aewTestDock" style="width:700px;margin-top:12px"><div class="aew-dock-editor" style="position:relative;min-height:60px">
+<pre class="aew-generated-highlight" data-surface="aitests"><code><span class="tk-kw">const</span> <span class="tk-var">res</span> <span class="tk-op">=</span> <span class="tk-pm">pm</span><span class="tk-punc">.</span><span class="tk-fn">test</span><span class="tk-punc">(</span><span class="tk-title">'status ok'</span><span class="tk-punc">)</span> <span class="tk-assert">expect</span><span class="tk-punc">(</span><span class="tk-field">code</span><span class="tk-punc">)</span><span class="tk-chain">.to.be</span> <span class="tk-not">not</span> <span class="tk-str">'x'</span> <span class="tk-num">200</span> <span class="tk-lit">null</span> <span class="tk-comment">// c</span></code></pre></div></div>
+<section class="right-panel active" id="codePane" style="width:420px;margin-top:12px"><div class="drawer-head code-drawer-head"><div class="code-toolbar">
+<div class="code-language"><svg width="14" height="14"></svg><div class="cselect"><button class="cselect-btn" type="button"><span class="cselect-label">Ruby - Net::HTTP</span><span class="method-arrow"></span></button></div></div>
+<button class="iconbtn" type="button">A</button><button class="iconbtn" type="button">B</button></div></div></section>
+</body></html>

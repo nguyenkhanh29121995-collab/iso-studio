@@ -1,0 +1,12 @@
+<!doctype html>
+<!-- Engineering Center status badges and toned rows (tests/check_eng_status_colors.py). -->
+<html data-theme="dark"><head><meta charset="utf-8"><link rel="stylesheet" href="../../frontend/src/styles/workspace.css"></head><body>
+<div class="engineering-overlay" style="position:static;display:block"><section style="height:auto"><div style="padding:20px">
+  <div class="eng-list trace-list">
+    <article data-tone="ok" id="row-ok"><div><b>GET https://api/o/1</b><span class="eng-status-line"><span class="eng-status tone-ok" id="b-ok">completed</span><span class="eng-status tone-ok">HTTP 200</span> request · 120 ms</span></div></article>
+    <article data-tone="error" id="row-error"><div><b>POST https://api/o</b><span class="eng-status-line"><span class="eng-status tone-error" id="b-error">error</span><span class="eng-status tone-error">HTTP 500</span> request · 80 ms</span></div></article>
+    <article data-tone="warn" id="row-warn"><div><b>Run</b><span class="eng-status-line"><span class="eng-status tone-warn" id="b-warn">paused</span></span></div></article>
+    <article id="row-plain"><div><b>Plain</b><span class="eng-status tone-running" id="b-running">running</span><span class="eng-status tone-neutral" id="b-neutral">request</span></div></article>
+  </div>
+  <div class="eng-status-filter"><button class="eng-chip tone-error active" id="chip-error">Errors <b>1</b></button><button class="eng-chip tone-ok" id="chip-ok">Completed <b>1</b></button></div>
+</div></section></div></body></html>

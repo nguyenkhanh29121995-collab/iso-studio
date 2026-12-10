@@ -1,0 +1,20 @@
+<!doctype html>
+<!-- Engineering Center controls next to the same controls outside it (tests/check_eng_form_parity.py). -->
+<html data-theme="dark"><head><meta charset="utf-8"><link rel="stylesheet" href="../../frontend/src/styles/workspace.css"></head><body>
+<div style="padding:20px">
+  <input class="field" id="m-input" value="abc">
+  <textarea class="field" id="m-ta">x</textarea>
+  <select class="sel" id="m-sel"><option>A</option></select>
+  <div class="cselect"><button class="cselect-btn" id="m-csel" type="button"><span class="cselect-label">Option</span><span class="method-arrow"></span></button></div>
+  <input type="checkbox" id="m-cb" checked> <input type="checkbox" id="m-cb0">
+  <div class="radios"><label><input type="radio" name="m" id="m-rd" checked> raw</label><label><input type="radio" name="m" id="m-rd0"> none</label></div>
+</div>
+<div class="engineering-overlay" style="position:static;display:block"><section style="height:auto"><div style="padding:20px">
+  <div class="eng-control"><input id="e-input" value="abc"></div>
+  <textarea id="e-ta">x</textarea>
+  <select id="e-sel"><option>A</option></select>
+  <div class="cselect"><button class="cselect-btn" id="e-csel" type="button"><span class="cselect-label">Option</span><span class="method-arrow"></span></button></div>
+  <label class="proto-check"><input type="checkbox" id="e-cb" checked> On</label> <input type="checkbox" id="e-cb0">
+  <div class="radios"><label><input type="radio" name="e" id="e-rd" checked> raw</label><label><input type="radio" name="e" id="e-rd0"> none</label></div>
+</div></section></div>
+</body></html>

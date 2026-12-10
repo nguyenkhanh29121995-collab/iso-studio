@@ -1,0 +1,44 @@
+__pycache__/
+*.pyc
+workspace.db
+workspace.db-*
+.workspace-secrets.key
+frontend/node_modules/
+frontend/*.tsbuildinfo
+tests/ui/node_modules/
+backups/
+dist/
+build/
+*.spec
+
+# Commercial app data must never enter source/bundles
+workspace.db
+workspace.db-shm
+workspace.db-wal
+backups/
+logs/
+recovery/
+diagnostics/
+src-tauri/resources/python-sidecar/
+
+frontend/src/runtime/.classic-extract.js
+
+# offline licensing: never commit signing keys or issued license files
+license-private.key
+*.aewlic
+
+# V115: private test environment made by tools/build_and_report.py (PEP 668 systems)
+.venv-tests/
+# V115.1: first-run admin password (deleted automatically once changed)
+admin-initial-password.txt
+
+# Local machine data: secrets, license, device id, caches, trial marker
+config/
+cache/
+.trial
+build-log.txt
+build-report.txt
+build-result.zip
+.claude/settings.local.json
+.claude/hooks/*.log
+frontend-dist.bak/

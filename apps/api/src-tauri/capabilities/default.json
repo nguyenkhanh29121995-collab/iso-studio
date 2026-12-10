@@ -1,0 +1,11 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "desktop-main",
+  "description": "Minimum desktop permissions for the main workspace window",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "notification:default",
+    "window-state:default"
+  ]
+}

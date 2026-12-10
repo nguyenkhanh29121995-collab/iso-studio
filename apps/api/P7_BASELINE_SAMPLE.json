@@ -1,0 +1,227 @@
+{
+  "version": 1,
+  "load": {
+    "elapsedSeconds": 0.066,
+    "throughputPerSecond": 457.6,
+    "submitted": 30,
+    "completed": 30,
+    "rejected": 0,
+    "executor": {
+      "workers": 10,
+      "queueCapacity": 64,
+      "active": 0,
+      "queued": 0,
+      "accepted": 30,
+      "completed": 30,
+      "rejected": 0
+    },
+    "observability": {
+      "startedAt": "2026-09-22T01:53:18.839578+00:00",
+      "sampleLimit": 100,
+      "metrics": {
+        "request.queue_wait_ms": {
+          "count": 30,
+          "avg": 0.42,
+          "min": 0.08,
+          "max": 2.37,
+          "p50": 0.2,
+          "p95": 2.33,
+          "p99": 2.36
+        },
+        "request.worker_ms": {
+          "count": 30,
+          "avg": 20.19,
+          "min": 20.07,
+          "max": 20.55,
+          "p50": 20.11,
+          "p95": 20.52,
+          "p99": 20.54
+        }
+      },
+      "counters": {}
+    }
+  },
+  "saturation": {
+    "elapsedSeconds": 0.162,
+    "throughputPerSecond": 455.68,
+    "submitted": 79,
+    "completed": 74,
+    "rejected": 5,
+    "executor": {
+      "workers": 10,
+      "queueCapacity": 64,
+      "active": 0,
+      "queued": 0,
+      "accepted": 74,
+      "completed": 74,
+      "rejected": 5
+    },
+    "observability": {
+      "startedAt": "2026-09-22T01:53:18.905438+00:00",
+      "sampleLimit": 158,
+      "metrics": {
+        "request.queue_wait_ms": {
+          "count": 74,
+          "avg": 64.25,
+          "min": 0.06,
+          "max": 140.13,
+          "p50": 60.03,
+          "p95": 127.21,
+          "p99": 140.09
+        },
+        "request.worker_ms": {
+          "count": 74,
+          "avg": 20.15,
+          "min": 20.07,
+          "max": 21.06,
+          "p50": 20.1,
+          "p95": 20.32,
+          "p99": 20.93
+        }
+      },
+      "counters": {
+        "request.rejected": 5
+      }
+    }
+  },
+  "persistenceSaturation": {
+    "rejected": 6,
+    "executor": {
+      "workers": 2,
+      "queueCapacity": 32,
+      "active": 0,
+      "queued": 0,
+      "accepted": 34,
+      "completed": 34,
+      "failed": 0,
+      "rejected": 6
+    },
+    "observability": {
+      "startedAt": "2026-09-22T01:53:19.068398+00:00",
+      "sampleLimit": 100,
+      "metrics": {
+        "persistence.queue_wait_ms": {
+          "count": 34,
+          "avg": 42.33,
+          "min": 0.08,
+          "max": 83.84,
+          "p50": 42.98,
+          "p95": 80.49,
+          "p99": 83.8
+        },
+        "persistence.worker_ms": {
+          "count": 34,
+          "avg": 5.16,
+          "min": 5.07,
+          "max": 7.33,
+          "p50": 5.08,
+          "p95": 5.13,
+          "p99": 6.61
+        }
+      },
+      "counters": {
+        "persistence.rejected": 6
+      }
+    }
+  },
+  "sqlite": {
+    "reads": 20464,
+    "writes": 2308,
+    "errors": 0,
+    "readP50Ms": 0.18,
+    "readP95Ms": 0.705,
+    "readP99Ms": 1.032,
+    "writeP95Ms": 0.872
+  },
+  "soak": {
+    "completed": 2688,
+    "threadDelta": 0,
+    "rssDeltaBytes": 77824,
+    "pythonHeapCurrentBytes": 719552,
+    "pythonHeapPeakBytes": 795417
+  },
+  "gate": {
+    "status": "pass",
+    "checks": [
+      {
+        "name": "request.queue_wait_ms",
+        "kind": "p95",
+        "actual": 2.33,
+        "limit": 50.0,
+        "status": "pass"
+      },
+      {
+        "name": "request.worker_ms",
+        "kind": "p95",
+        "actual": 20.52,
+        "limit": 30000.0,
+        "status": "pass"
+      },
+      {
+        "name": "db.read_ms",
+        "kind": "p95",
+        "actual": null,
+        "limit": 50.0,
+        "status": "no-data"
+      },
+      {
+        "name": "db.write_ms",
+        "kind": "p95",
+        "actual": null,
+        "limit": 100.0,
+        "status": "no-data"
+      },
+      {
+        "name": "persistence.queue_wait_ms",
+        "kind": "p95",
+        "actual": null,
+        "limit": 250.0,
+        "status": "no-data"
+      },
+      {
+        "name": "ai.queue_wait_ms",
+        "kind": "p95",
+        "actual": null,
+        "limit": 1000.0,
+        "status": "no-data"
+      },
+      {
+        "name": "request.rejected_ratio",
+        "kind": "ratio",
+        "actual": 0.0,
+        "limit": 0.01,
+        "status": "pass"
+      }
+    ],
+    "failureCount": 0,
+    "thresholds": {
+      "requestQueueP95Ms": 50.0,
+      "requestWorkerP95Ms": 30000.0,
+      "dbReadP95Ms": 50.0,
+      "dbWriteP95Ms": 100.0,
+      "persistenceQueueP95Ms": 250.0,
+      "aiQueueP95Ms": 1000.0,
+      "rejectedRatioMax": 0.01
+    },
+    "hardFailureCount": 0,
+    "hardFailures": []
+  },
+  "recommendation": {
+    "detected": {
+      "cpuCount": 5,
+      "platform": "Linux",
+      "pythonThreads": 1,
+      "storage": "sqlite"
+    },
+    "recommended": {
+      "API_WORKSPACE_REQUEST_WORKERS": 10,
+      "API_WORKSPACE_REQUEST_QUEUE": 40,
+      "API_WORKSPACE_PERSIST_WORKERS": 1,
+      "API_WORKSPACE_PERSIST_QUEUE": 128,
+      "API_WORKSPACE_AI_WORKERS": 2,
+      "API_WORKSPACE_AI_QUEUE": 24,
+      "API_WORKSPACE_PG_POOL_MAX": 7
+    },
+    "note": "SQLite intentionally keeps one serialized writer while WAL permits concurrent reads."
+  }
+}

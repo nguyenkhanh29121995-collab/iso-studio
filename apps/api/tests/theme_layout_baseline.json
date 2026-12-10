@@ -1,0 +1,18 @@
+{
+  "theme-orbit.js": {
+    "layoutImportant": 245,
+    "idBoosters": 7
+  },
+  "theme-chibi.js": {
+    "layoutImportant": 394,
+    "idBoosters": 31
+  },
+  "theme-apple.js": {
+    "layoutImportant": 74,
+    "idBoosters": 0
+  },
+  "theme-isometric.js": {
+    "layoutImportant": 4,
+    "idBoosters": 0
+  }
+}

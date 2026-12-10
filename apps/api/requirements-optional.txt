@@ -1,0 +1,12 @@
+# PostgreSQL workspace storage.
+psycopg[binary]>=3.2,<4
+# Secure desktop credential storage (macOS Keychain / Windows Credential Manager).
+keyring>=25,<27
+# Optional protocol/security runtimes used by Engineering Center.
+cryptography>=42
+grpcio>=1.65
+grpcio-tools>=1.65
+watchdog>=4,<7
+javalang>=0.13,<1
+kafka-python>=2.0,<3
+pika>=1.3,<2
