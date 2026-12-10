@@ -1,0 +1,15 @@
+{
+  "name": "iso-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Iso Studio: API Engineering Workspace and Iso Draw Studio as one product — one address, one sign-in, one design.",
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "build": "node scripts/build.mjs",
+    "start": "node scripts/studio.mjs",
+    "dev:shell": "npm --prefix shell run dev",
+    "seed:demo": "node scripts/run-python.mjs scripts/seed_demo.py",
+    "test": "node scripts/test.mjs"
+  },
+  "engines": { "node": ">=20" }
+}

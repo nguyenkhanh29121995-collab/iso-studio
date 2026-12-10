@@ -1,0 +1,54 @@
+# docker compose up --build   →  http://localhost:8080
+# First run: the API engine creates an "admin" account; its password is in the logs
+# (docker compose logs studio | grep password) and in the data volume (api/admin-initial-password.txt).
+services:
+  db:
+    image: ${IMAGE_REGISTRY:-}postgres:16-alpine
+    environment:
+      POSTGRES_USER: studio
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+      POSTGRES_DB: isodraw
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres-init.sql:/docker-entrypoint-initdb.d/10-apiclient.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U studio -d isodraw"]
+      interval: 5s
+      retries: 10
+  cache:
+    image: ${IMAGE_REGISTRY:-}redis:7-alpine
+    command: ["redis-server", "--save", "", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+  studio:
+    build:
+      context: .
+      args:
+        IMAGE_REGISTRY: ${IMAGE_REGISTRY:-}
+    depends_on:
+      db: { condition: service_healthy }
+      cache: { condition: service_healthy }
+    ports:
+      - "${STUDIO_PORT:-8080}:8080"
+    environment:
+      # Diagram engine (Iso Draw Studio server)
+      DATABASE_URL: postgres://studio:${POSTGRES_PASSWORD:-change-me}@db:5432/isodraw
+      REDIS_URL: redis://cache:6379
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080/diagram}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      # API engine (API Engineering Workspace)
+      API_DATABASE_URL: postgresql://studio:${POSTGRES_PASSWORD:-change-me}@db:5432/apiclient
+      # one shared secret between the gateway and the Diagram engine (single sign-on); generated when empty
+      STUDIO_SSO_SECRET: ${STUDIO_SSO_SECRET:-}
+      # AI features of the diagram editor (optional; the key stays on the server)
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_PROVIDER: ${AI_PROVIDER:-}
+      AI_MODEL: ${AI_MODEL:-}
+    volumes:
+      - studiodata:/data
+    restart: unless-stopped
+volumes:
+  pgdata:
+  studiodata:

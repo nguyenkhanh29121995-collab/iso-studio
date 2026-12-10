@@ -1,0 +1,7 @@
+node_modules/
+.studio-data/
+.env
+shell/dist/
+apps/diagram/dist-studio/
+*.log
+.DS_Store

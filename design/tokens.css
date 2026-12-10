@@ -1,0 +1,112 @@
+/* Iso Studio design tokens — one visual language for the shell, the API workspace and the diagram editor.
+ *
+ * Source of the language: Iso Draw Studio's v1.8 design system (apps/diagram/src/styles/parts/06-theme.css).
+ * Surfaces "stand" on the paper: a crisp extrusion offset down-right (the direction the 3D blocks cast) plus a
+ * soft ambient shadow. Hover lifts a surface up-left along that axis, press pushes it back down.
+ *
+ * Where each module reads these values:
+ *   shell          imports this file (shell/src/main.tsx)
+ *   API workspace  html[data-theme="studio" | "studio-ink"] in apps/api/frontend/public/theme-isometric.js
+ *   Diagram        html[data-theme="paper" | "dark"] in apps/diagram/src/styles/parts/01-base.css + 06-theme.css
+ * Change a colour here and in those two places together.
+ */
+:root,
+[data-theme="paper"] {
+  color-scheme: light;
+  /* surfaces */
+  --paper: #f4f1e9;        /* the page and the canvas */
+  --panel: #fbf9f4;        /* chrome, cards, panels */
+  --panel-2: #f1ede3;      /* insets, hover rows */
+  --block: #fffdf8;        /* the face of a raised control */
+  /* ink */
+  --ink: #2b2a27;
+  --ink-2: #5d594f;
+  --muted: #8a8475;
+  --line: #ddd6c7;
+  --line-2: #e9e3d6;
+  /* extrusion: the side of a raised surface */
+  --ext: #ddd4c4;
+  --ext-2: #cbc0ad;
+  /* selection and focus */
+  --accent: #0f8f86;
+  --accent-ink: #0b4f4b;
+  --accent-soft: #dff0ea;
+  --accent-line: #9fcfc6;
+  /* brand: the logo and the one primary action of a screen */
+  --brand: #b9e08d;
+  --brand-2: #a6d672;
+  --brand-ink: #24321a;
+  /* states */
+  --ok: #2f8a4c;
+  --warn: #b07d20;
+  --danger: #c8402b;
+  /* HTTP methods (same in the API workspace) */
+  --m-get: #2f8a4c; --m-post: #a9740f; --m-put: #3d6fd6; --m-patch: #7a4ccf; --m-delete: #c8402b; --m-other: #6f6a5f;
+  /* the spine: the studio's own navigation, an ink strip that is never a module's chrome */
+  --spine: #2b2a27;
+  --spine-2: #36342f;
+  --spine-ink: #f4f1e9;
+  --spine-muted: #a39d8f;
+  --spine-line: rgba(244, 241, 233, .09);
+  /* module blocks: top face / left face / right face */
+  --home-top: #fff1bf; --home-left: #e8cf76; --home-right: #f6e3a0;
+  --api-top: #dcd5ff;  --api-left: #b3a8f0;  --api-right: #c9c0f9;
+  --draw-top: #c6ecd9; --draw-left: #8fcfb2; --draw-right: #abdec6;
+  --floor: #ebe5d8; --floor-line: #ddd4c2;
+  /* shadows */
+  --sh-1: 1px 2px 0 var(--ext);
+  --sh-2: 2px 3px 0 var(--ext), 0 4px 10px rgba(43, 42, 39, .06);
+  --sh-3: 3px 4px 0 var(--ext-2), 6px 10px 22px rgba(43, 42, 39, .11);
+  --sh-4: 5px 6px 0 var(--ext-2), 14px 22px 44px rgba(43, 42, 39, .17);
+  --overlay: rgba(43, 42, 39, .26);
+  /* shape and type */
+  --r-xs: 6px; --r-sm: 8px; --r: 12px; --r-lg: 16px;
+  --font-ui: "Inter", "Be Vietnam Pro", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", Consolas, "SF Mono", Menlo, "DejaVu Sans Mono", monospace;
+  --fs-xs: 11px; --fs-sm: 12px; --fs: 13px; --fs-md: 14px; --fs-lg: 16px; --fs-xl: 20px; --fs-2xl: 26px;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --t-fast: .12s; --t: .18s;
+  /* the faint isometric grid of the paper */
+  --grid-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 30'%3E%3Cpath d='M0 0L52 30M0 30L52 0' stroke='%232b2a27' stroke-opacity='.05' stroke-width='1'/%3E%3Ccircle cx='26' cy='15' r='1' fill='%232b2a27' fill-opacity='.12'/%3E%3Ccircle cx='0' cy='0' r='1' fill='%232b2a27' fill-opacity='.12'/%3E%3Ccircle cx='52' cy='0' r='1' fill='%232b2a27' fill-opacity='.12'/%3E%3Ccircle cx='0' cy='30' r='1' fill='%232b2a27' fill-opacity='.12'/%3E%3Ccircle cx='52' cy='30' r='1' fill='%232b2a27' fill-opacity='.12'/%3E%3C/svg%3E");
+}
+
+[data-theme="ink"] {
+  color-scheme: dark;
+  --paper: #1c1b18;
+  --panel: #24231f;
+  --panel-2: #2c2a25;
+  --block: #2c2a25;
+  --ink: #ece7db;
+  --ink-2: #c3bdaf;
+  --muted: #9a9384;
+  --line: #3a372f;
+  --line-2: #322f29;
+  --ext: #11100d;
+  --ext-2: #0a0908;
+  --accent: #3cc2b4;
+  --accent-ink: #b6efe6;
+  --accent-soft: #1d3330;
+  --accent-line: #2f6159;
+  --brand: #a6d672;
+  --brand-2: #b9e08d;
+  --brand-ink: #1b2612;
+  --ok: #7fcf8f;
+  --warn: #e0b45c;
+  --danger: #ff8a74;
+  --m-get: #7fcf8f; --m-post: #e9c46a; --m-put: #8fb3ff; --m-patch: #c3a6ff; --m-delete: #ff8f80; --m-other: #b3ad9f;
+  --spine: #121110;
+  --spine-2: #1e1d1a;
+  --spine-ink: #ece7db;
+  --spine-muted: #8f897c;
+  --spine-line: rgba(236, 231, 219, .08);
+  --home-top: #7a6c3a; --home-left: #463e20; --home-right: #5e532c;
+  --api-top: #6d64b0;  --api-left: #3f3873;  --api-right: #554d92;
+  --draw-top: #4a8f77; --draw-left: #285446; --draw-right: #387060;
+  --floor: #26241f; --floor-line: #34312a;
+  --sh-1: 1px 2px 0 var(--ext);
+  --sh-2: 2px 3px 0 var(--ext), 0 4px 12px rgba(0, 0, 0, .3);
+  --sh-3: 3px 4px 0 var(--ext-2), 6px 10px 24px rgba(0, 0, 0, .45);
+  --sh-4: 5px 6px 0 var(--ext-2), 14px 22px 48px rgba(0, 0, 0, .55);
+  --overlay: rgba(0, 0, 0, .5);
+  --grid-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 30'%3E%3Cpath d='M0 0L52 30M0 30L52 0' stroke='%23ece7db' stroke-opacity='.04' stroke-width='1'/%3E%3Ccircle cx='26' cy='15' r='1' fill='%23ece7db' fill-opacity='.09'/%3E%3Ccircle cx='0' cy='0' r='1' fill='%23ece7db' fill-opacity='.09'/%3E%3Ccircle cx='52' cy='0' r='1' fill='%23ece7db' fill-opacity='.09'/%3E%3Ccircle cx='0' cy='30' r='1' fill='%23ece7db' fill-opacity='.09'/%3E%3Ccircle cx='52' cy='30' r='1' fill='%23ece7db' fill-opacity='.09'/%3E%3C/svg%3E");
+}
