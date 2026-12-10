@@ -6,7 +6,7 @@
     }
     #footBody [data-centry]{contain:layout style paint;}
     /* V115.1: collection-tree rows no longer skip rendering. A new row was first laid out at the 30px
-       placeholder (44px with padding) and snapped to its real height a frame later — every expand / collapse
+       placeholder (44px with padding) and snapped to its real height a frame later \u2014 every expand / collapse
        and opening the sidebar made the tree jump (6px x each row in the isometric theme). Big trees build only
        the rows near the view since V114, so the tree does not need it. */
     .aew-large-response-note{margin:8px 0;padding:9px 11px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);font-size:12px;color:var(--muted)}

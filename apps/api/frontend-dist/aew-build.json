@@ -1,5 +1,5 @@
 {
-  "builtAt": "2026-12-10T10:40:13.754Z",
+  "builtAt": "2026-12-10T18:36:40.612Z",
   "publicFiles": {
     "aew-dialog.js": "ab7bcffc9f",
     "aew-editor-core.js": "10938c6623",
@@ -46,13 +46,14 @@
     "save-location.js": "b9d1cd4e12",
     "script-sandbox.js": "7a946687fb",
     "snippet-live.js": "d0e0ce2c14",
+    "studio-bridge.js": "c673d9a04e",
     "theme-apple.js": "fea5d7426d",
     "theme-chibi-galaxy.webp": "6b21c41599",
     "theme-chibi-grain.webp": "89547d3c98",
     "theme-chibi-sky-worker.js": "56faa4a163",
     "theme-chibi-stars.webp": "9af6dc0091",
     "theme-chibi.js": "ee84cad56c",
-    "theme-isometric.js": "60b5f2b417",
+    "theme-isometric.js": "9f07543fbe",
     "theme-loader.js": "5e0449461e",
     "theme-orbit-galaxy.webp": "0809838027",
     "theme-orbit-grain.webp": "b94977c1c1",
@@ -65,5 +66,5 @@
     "workspace-settings-enhancement.js": "4bf0994bb0"
   },
   "monaco": "0.56.0",
-  "sourceHash": "4450c84a84a2920d"
+  "sourceHash": "9eddb259fc6582c2"
 }

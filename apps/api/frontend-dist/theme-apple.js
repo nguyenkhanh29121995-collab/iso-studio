@@ -70,7 +70,7 @@ ${t} .rtab{border-radius:8px!important;margin:5px 2px!important;height:32px!impo
 ${t} .rtab:hover{background:var(--hover)!important}
 ${t} .rtab.active{background:var(--apple-glass-strong)!important;box-shadow:var(--apple-card-shadow)!important}
 
-/* sub tabs → segmented control */
+/* sub tabs \u2192 segmented control */
 ${t} .subtabs{border-bottom:0!important;gap:2px;padding:6px 12px!important}
 ${t} .subtab{border:0!important;border-radius:7px;padding:5px 11px!important;color:var(--fg2)!important;font-weight:500}
 ${t} .subtab:hover{background:var(--hover)}
@@ -140,7 +140,7 @@ ${t} .main,${t} .request-workspace,${t} .pane-req,${t} .pane-res,${t} #reqPanel,
    Big Sur+ layout: the SIDEBAR runs the full height of the window (traffic lights at its top), the
    toolbar sits only over the content, the navigator icons are a horizontal bar at the top of the sidebar
    (Xcode navigator selector), and the status bar lives under the content. Done by turning #root into a
-   grid and letting .body's children join it (display:contents) — no DOM changes, other themes untouched. */
+   grid and letting .body's children join it (display:contents) \u2014 no DOM changes, other themes untouched. */
 ${t} #root{display:grid!important;grid-template-columns:auto auto minmax(0,1fr) auto auto!important;
   grid-template-rows:auto auto minmax(0,1fr) auto!important;height:100vh!important;overflow:hidden}
 ${t} .body{display:contents!important}
@@ -177,7 +177,7 @@ ${t} .topbar{padding-left:16px!important}
 ${t} .topbar .logo .brand-mark{display:none!important}
 ${t} .topbar .logo b{font:700 15px/1 var(--sans)!important;letter-spacing:-.015em!important}
 ${t} .topbar .studio-identity b{font:400 12px var(--sans)!important;color:var(--fg3)!important}
-${t} .topbar .studio-identity::before{content:"—";color:var(--fg3);margin-right:6px}
+${t} .topbar .studio-identity::before{content:"\u2014";color:var(--fg3);margin-right:6px}
 
 /* toolbar */
 ${t} .topbar{height:52px!important;padding:0 14px!important;gap:10px!important;background:var(--apple-glass)!important;border-bottom:.5px solid var(--apple-sep)!important}
@@ -238,7 +238,7 @@ ${t} #save svg,${t} #code svg,${t} #reqDocs svg,${t} #send svg{display:none}
 ${t} .resolved{padding:0 18px 6px!important;font-size:11.5px!important;color:var(--fg3)!important}
 ${t} .resolved .env-inline{background:none!important;border:0!important;box-shadow:none!important;color:var(--fg3)!important}
 
-/* request/response section headers + tables → inset grouped list */
+/* request/response section headers + tables \u2192 inset grouped list */
 ${t} .req-tabs-head,${t} .res-head{background:none!important;border-bottom:.5px solid var(--apple-sep)!important}
 ${t} .subtab .cnt{background:none!important;color:var(--fg3)!important;font:500 11px var(--sans)!important;padding:0 0 0 3px!important}
 ${t} #reqPanel>.side-head{padding:14px 2px 6px!important}
@@ -267,7 +267,7 @@ ${t} .waiting b,${t} kbd,${t} .aew-kbd-row b{background:var(--bg2)!important;bor
 
 /* status bar */
 /* Only the CLOSED bar is slimmed. The open console / monitor log is sized by the app (inline height set
-   by the toggle and the drag handle) — a fixed !important height here kept it shut (bug in v3). */
+   by the toggle and the drag handle) \u2014 a fixed !important height here kept it shut (bug in v3). */
 ${t} .footbar{background:var(--bg2)!important;border-top:.5px solid var(--apple-sep)!important;font:400 12px var(--sans)!important}
 ${t} .footbar:not(.open){height:30px!important}
 ${t} .footbar :is(button,.btn,.iconbtn){background:transparent!important;border:0!important;box-shadow:none!important;color:var(--fg2)!important}

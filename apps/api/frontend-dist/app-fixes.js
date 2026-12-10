@@ -10,8 +10,8 @@ input:-webkit-autofill{animation-name:aewAutofillStart;animation-duration:.001s}
 .flow-toolbar-inner .ftb-run{display:inline-flex!important;align-items:center;gap:6px}
 .flow-toolbar-inner .ftb-run svg{width:12px;height:12px;fill:currentColor;stroke:none}
 .flow-toolbar-inner .ftb-debug{width:auto!important;padding:0 10px!important;display:inline-flex!important;align-items:center;gap:6px;font-family:var(--sans,inherit)!important;font-size:12.5px}
-/* sidebar tree: a real chevron with a comfortable hit area instead of the tiny ▸ glyph */
-/* the box never rotates (rotating it moved the hover background and shifted the icon) — only the chevron does */
+/* sidebar tree: a real chevron with a comfortable hit area instead of the tiny \u25B8 glyph */
+/* the box never rotates (rotating it moved the hover background and shifted the icon) \u2014 only the chevron does */
 #sideBody .node .caret,#sideBody .node.open .caret,#sideBody .node .caret.open{width:20px!important;height:20px;display:inline-grid!important;place-items:center;font-size:0!important;color:var(--fg3);border-radius:5px;flex:none;margin-left:-5px;transform:none!important;transition:background .12s,color .12s;cursor:pointer}
 #sideBody .node .caret::before{content:"";width:6px;height:6px;border-right:1.7px solid currentColor;border-bottom:1.7px solid currentColor;box-sizing:border-box;transform:translateX(-1px) rotate(-45deg);transition:transform .14s ease}
 #sideBody .node.open .caret::before,#sideBody .node .caret.open::before{transform:translateY(-1px) rotate(45deg)}
@@ -19,7 +19,7 @@ input:-webkit-autofill{animation-name:aewAutofillStart;animation-duration:.001s}
 #sideBody .node .caret:hover{background:var(--hover);color:var(--fg)}
 /* Engineering Center: native resize grip (no "Resize" button); coloured scan progress.
    The grip sits in a 16px strip below the content: without it the grip overlapped the bottom of the
-   content's scrollbar (Windows scrollbars have a ▼ button there), so grabbing it scrolled the page down. */
+   content's scrollbar (Windows scrollbars have a \u25BC button there), so grabbing it scrolled the page down. */
 .engineering-resizer{display:none!important}
 .engineering-overlay>section{resize:both;overflow:hidden;min-width:min(680px,calc(100vw - 24px));min-height:min(480px,calc(100vh - 24px));max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);padding-bottom:16px;box-sizing:border-box;border-bottom-right-radius:10px!important}
 .engineering-overlay>section::after{content:"";position:absolute;right:3px;bottom:3px;width:11px;height:11px;pointer-events:none;opacity:.55;background:linear-gradient(135deg,transparent 0 45%,var(--fg3) 45% 52%,transparent 52% 66%,var(--fg3) 66% 73%,transparent 73% 87%,var(--fg3) 87% 94%,transparent 94%)}
@@ -49,7 +49,7 @@ input:-webkit-autofill{animation-name:aewAutofillStart;animation-duration:.001s}
 .eng-lib-pending{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--accent) 8%,var(--bg2));font-size:12px}
 .eng-lib-pending span{text-transform:none!important;letter-spacing:0!important;color:var(--fg)!important}
 .eng-lib-pending .btn{flex:none}
-/* Engineering Center: HTTP methods in their usual colours (the labels already carry "method get"… classes) */
+/* Engineering Center: HTTP methods in their usual colours (the labels already carry "method get"\u2026 classes) */
 .engineering-overlay .method.get{--m:var(--get,#00a862)}
 .engineering-overlay .method.post{--m:var(--post,#f2c94c)}
 .engineering-overlay .method.put{--m:var(--put,#2f80ed)}
@@ -79,16 +79,16 @@ input:-webkit-autofill{animation-name:aewAutofillStart;animation-duration:.001s}
 .eng-bu-preview{font:11px var(--mono,monospace)!important;color:var(--fg2)!important;text-transform:none!important;letter-spacing:0!important}
 @media (max-width:820px){.eng-baseurl-grid{grid-template-columns:1fr}}
 .eng-baseurl .eng-bu-active{text-transform:none!important;letter-spacing:0!important;font:12px/1.4 var(--font,inherit)!important;color:var(--fg2)!important}
-/* dropdown menus are portalled to <body> with z-index 1000 — under the Engineering Center overlay (1600) */
+/* dropdown menus are portalled to <body> with z-index 1000 \u2014 under the Engineering Center overlay (1600) */
 .cselect-menu.open{z-index:10050!important}
 .eng-baseurl .cselect-btn{height:32px;font:12.5px var(--font,inherit)!important;text-transform:none!important;letter-spacing:0!important}
-/* tab strip "+" (new request) and "⌄" (all tabs) buttons: a clear hover / pressed / focus state in every theme */
+/* tab strip "+" (new request) and "\u2304" (all tabs) buttons: a clear hover / pressed / focus state in every theme */
 #tabstrip ~ .newtab,.tabstrip-row .newtab,.tabstrip-row .tab-overflow-btn{transition:background-color .14s ease,color .14s ease,border-color .14s ease,transform .1s ease!important;cursor:pointer}
 .tabstrip-row .newtab:hover,.tabstrip-row .tab-overflow-btn:hover,.tabstrip-row .tab-overflow.open .tab-overflow-btn{background:color-mix(in srgb,var(--fg) 14%,transparent)!important;border-color:color-mix(in srgb,var(--fg) 26%,transparent)!important;color:var(--fg)!important}
 .tabstrip-row .newtab:hover{color:var(--accent)!important}
 .tabstrip-row .newtab:active,.tabstrip-row .tab-overflow-btn:active{transform:scale(.92);background:color-mix(in srgb,var(--fg) 16%,transparent)!important}
 .tabstrip-row .newtab:focus-visible,.tabstrip-row .tab-overflow-btn:focus-visible{outline:2px solid var(--accent)!important;outline-offset:-2px}
-/* Tree view: long values without spaces (JSON-in-a-string, token lists…) wrap instead of running
+/* Tree view: long values without spaces (JSON-in-a-string, token lists\u2026) wrap instead of running
    off the right edge, where they were cut off with no way to scroll to them (V58) */
 .res-tree .tnode{overflow-wrap:anywhere;word-break:break-word;min-width:0}
 .res-tree .tval-wrap,.res-tree .j-s{overflow-wrap:anywhere;word-break:break-word}
@@ -98,14 +98,14 @@ input:-webkit-autofill{animation-name:aewAutofillStart;animation-duration:.001s}
    sticky / 44px / z-index rules made it float over the parameter rows while the table scrolled */
 #reqPanel>.side-head{position:static!important;top:auto!important;z-index:auto!important;height:auto!important;min-height:0!important;padding:0 0 6px!important;background:none!important;backdrop-filter:none!important;border:0!important;box-shadow:none!important}
 /* V93: no backdrop blur behind the full-screen Engineering Center / flow overlays. The blur was redone on every
-   scroll frame of the content above it (≈70 ms per frame with a long API Discovery list — dragging the
+   scroll frame of the content above it (\u224870 ms per frame with a long API Discovery list \u2014 dragging the
    scrollbar froze the page); the backdrop is already 78% dark, so it is barely visible anyway. */
 .engineering-overlay,.studio-flow-overlay{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(3,6,16,.84)!important}
-/* V93: while the Engineering Center covers the screen, the app behind it is not drawn at all — its blurred
+/* V93: while the Engineering Center covers the screen, the app behind it is not drawn at all \u2014 its blurred
    panels and (Orbit) animated sky were repainted under every scroll frame of the overlay */
 html.aew-ec-open body>#root{visibility:hidden!important}
 html.aew-ec-open #orbitSky{visibility:hidden!important}
-/* V94: sidebar rows line up like Postman — a folder's name starts where its sibling requests' names start
+/* V94: sidebar rows line up like Postman \u2014 a folder's name starts where its sibling requests' names start
    (its arrow sits in the method column), at every depth and in every theme */
 #sideBody .children>.node[data-folder]>.caret{margin-left:0!important}
 /* console rail button */

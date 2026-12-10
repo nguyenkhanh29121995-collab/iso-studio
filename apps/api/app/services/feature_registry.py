@@ -398,7 +398,7 @@ F("ui.shortcuts", "Keyboard shortcut sheet", "The list of shortcuts (Ctrl+/).", 
 F("ui.railHide", "Hide the tools rail", "Hide / show the right tools rail (Alt+Shift+R).", ui=["#aewRailHide"],
   views=["key:Alt+Shift+R"])
 F("ui.themes", "Themes", "The theme menu and every theme.", ui=[".theme-wrap"])
-for _id, _label in [("dark", "Dark"), ("light", "Light"), ("nord", "Nord"), ("dracula", "Dracula"),
+for _id, _label in [("studio", "Studio"), ("studio-ink", "Studio Ink"), ("dark", "Dark"), ("light", "Light"), ("nord", "Nord"), ("dracula", "Dracula"),
                     ("solarized", "Solarized Dark"), ("solarized-light", "Solarized Light"), ("paper", "Paper"),
                     ("monokai", "Monokai"), ("onedark", "One Dark"), ("gruvbox", "Gruvbox"),
                     ("catppuccin", "Catppuccin"), ("high-contrast", "High Contrast"), ("ghlight", "GitHub Light"),

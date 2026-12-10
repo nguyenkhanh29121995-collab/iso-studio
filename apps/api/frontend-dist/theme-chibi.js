@@ -30,7 +30,7 @@ ${t}{
   --c-streak:linear-gradient(115deg,transparent 0 20%,rgba(255,255,255,.035) 28%,transparent 36%,transparent 60%,rgba(255,255,255,.022) 66%,transparent 72%);
   --c-gloss-btn:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.05) 50%,rgba(0,0,0,.07) 50.5%,rgba(0,0,0,0));
   --c-card-top:rgba(19,28,47,.96);
-  --c-grain:url("/theme-chibi-grain.webp?v=69");   /* V68: pre-rendered noise tile — an SVG feTurbulence filter re-rasterised on repaints */
+  --c-grain:url("/theme-chibi-grain.webp?v=69");   /* V68: pre-rendered noise tile \u2014 an SVG feTurbulence filter re-rasterised on repaints */
   --c-card-body:rgba(15,23,39,.90);
   --c-field:rgba(7,12,23,.78);
   --c-field-edge:rgba(148,163,184,.18);
@@ -374,7 +374,7 @@ ${t} .engineering-overlay{background:rgba(3,6,14,.6)!important}
 ${t} ::-webkit-scrollbar-thumb{background:rgba(148,163,184,.28);background-clip:content-box}
 ${t} ::selection{background:rgba(255,122,26,.35)}
 
-/* ---------- responsive: large → small ---------- */
+/* ---------- responsive: large \u2192 small ---------- */
 @media (max-width:1400px){
   ${t} .command-hint{flex-basis:360px!important}
   ${t} .rtab{min-width:120px}
@@ -402,7 +402,7 @@ ${t} ::selection{background:rgba(255,122,26,.35)}
   ${t} .rtab{min-width:0}
 }
 
-/* ===================== V52.3 — "advanced" interaction layer ===================== */
+/* ===================== V52.3 \u2014 "advanced" interaction layer ===================== */
 @property --c-angle{syntax:'<angle>';inherits:false;initial-value:0deg}
 @keyframes oAngle{to{--c-angle:360deg}}
 @keyframes oSpin{to{transform:rotate(360deg)}}
@@ -498,7 +498,7 @@ ${t} :is(td,.urlwrap,.editor,.side-search,.cmdk) :focus-visible,${t} :is(input,t
   ${t} *,${t} *::before,${t} *::after{animation:none!important;transition:none!important}
 }
 
-/* ===================== V52.4 — "Year 12026" layer ===================== */
+/* ===================== V52.4 \u2014 "Year 12026" layer ===================== */
 @property --c-hue{syntax:'<angle>';inherits:false;initial-value:0deg}
 @property --c-circuit{syntax:'<angle>';inherits:false;initial-value:0deg}
 @keyframes oHue{to{--c-hue:360deg}}
@@ -579,7 +579,7 @@ ${t}.c-lite #chibiSky .cs-par{transition:none}
 }
 
 
-/* ===================== V53 — smoothness + visual integration hotfix ===================== */
+/* ===================== V53 \u2014 smoothness + visual integration hotfix ===================== */
 /* Keep scroll ownership inside the actual editors/panels. The workspace shell itself must
    never become an accidental scroller (this was the thin floating scrollbar at far right). */
 ${t} body,${t} #root,${t} .body,${t} .main{overflow:hidden!important}
@@ -700,9 +700,9 @@ ${t} .chibi-crumbs,${t} .urlbar,${t} .resolved,${t} .pane-req{-webkit-backdrop-f
 ${t} .pane-res{contain:layout paint style}
 ${t} .c-ripple{will-change:transform,opacity}
 
-/* ===================== V60 — sky performance =====================
+/* ===================== V60 \u2014 sky performance =====================
    The galaxy stays exactly as it is. What made the app heavy was 13 live backdrop-filter surfaces
-   (several nested: sidebar→rail/panel, window frame→tab row/crumbs/URL bar/request/response) sitting on
+   (several nested: sidebar\u2192rail/panel, window frame\u2192tab row/crumbs/URL bar/request/response) sitting on
    top of an always-moving sky. Every sky frame (drift, twinkle, parallax, 15 fps canvas) and every drag
    frame forced the browser to re-blur all of them. */
 ${t} .topbar,${t} #leftSidebar,${t} .left-rail,${t} .side-body,${t} .right-rail,${t} .right-sidebar,${t} .footbar,
@@ -713,30 +713,30 @@ ${t} .request-workspace{--c-frame-tint:rgba(9,14,26,.76)}
 /* modal scrim blurs only while it is actually shown */
 ${t} .overlay:not(.show){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 
-/* sky: its own isolated, composited world — never part of page layout or paint invalidation */
+/* sky: its own isolated, composited world \u2014 never part of page layout or paint invalidation */
 ${t} #chibiSky{contain:strict;isolation:isolate;transform:translateZ(0)}
 ${t} #chibiSky .cs-net{mix-blend-mode:normal!important}
 ${t} #chibiSky .cs-par{backface-visibility:hidden}
 
 /* while the user drags / scrolls / resizes, or a dialog is open, the sky holds still
-   (the last frame stays on screen — nothing disappears, it just stops moving for a moment) */
+   (the last frame stays on screen \u2014 nothing disappears, it just stops moving for a moment) */
 /* explicit layer classes: a universal subject (#chibiSky *) made every toggle of c-busy / c-modal on <html>
    re-style the whole document (~170 ms with a large response open) */
 ${t}.c-busy #chibiSky :is(.cs-galaxy,.cs-stars,.cs-par,.cs-par-1,.cs-par-2,.cs-net,.cs-fintech,.cs-fin-grid,.cs-fin-radar,.cs-data-ring,.cs-planets,.cs-solar,.cs-solar-ring),${t}.c-modal #chibiSky :is(.cs-galaxy,.cs-stars,.cs-par,.cs-par-1,.cs-par-2,.cs-net,.cs-fintech,.cs-fin-grid,.cs-fin-radar,.cs-data-ring,.cs-planets,.cs-solar,.cs-solar-ring){animation-play-state:paused!important;transition:none!important}
 ${t}.c-busy .request-workspace::after,${t}.c-busy .pane-res::before,${t}.c-busy .topbar::before{animation-play-state:paused!important}
-/* always-on paint animations (not compositor-driven) are stepped: same look, 4–6× fewer repaints */
+/* always-on paint animations (not compositor-driven) are stepped: same look, 4\u20136\xD7 fewer repaints */
 ${t} .urlwrap:focus-within,${t} .cmdk-input:focus,${t} .cmdk input:focus{animation-timing-function:steps(54)!important}
 ${t} #aewAiDebug,${t} #aewAiTests{animation-timing-function:steps(60)!important}
 ${t} #resStat .pill,${t} #resStat .pill.c-pulse{animation-timing-function:ease-out,steps(40)!important}
 ${t} #resStat .pill:not(.c-pulse){animation-timing-function:steps(40)!important}
 ${t}.c-busy #aewAiDebug,${t}.c-busy #aewAiTests,${t}.c-busy #resStat .pill,${t}.c-busy .urlwrap{animation-play-state:paused!important}
 
-/* ===================== V62 — request tabs + compact URL bar =====================
+/* ===================== V62 \u2014 request tabs + compact URL bar =====================
    Tabs: every tab has exactly the same shape (12px top corners, flat bottom) and one fill clipped
    to that shape. The extra 14px "concave feet" pseudc-elements are gone: with 4px between tabs they
    painted square patches over the neighbouring tab and made corners look uneven / rectangular.
    The active tab joins the card because the card's top edge is drawn with a gap exactly under it
-   (the old 1–2px overlap was clipped by the horizontally scrolling tab strip, so a line remained). */
+   (the old 1\u20132px overlap was clipped by the horizontally scrolling tab strip, so a line remained). */
 ${t} .tabstrip{gap:6px!important;padding:0 12px 0 0!important}
 ${t} .tabstrip>.rtab,${t} .tabstrip>.rtab.active{
   height:40px!important;flex:0 1 196px!important;min-width:118px!important;max-width:240px;padding:0 14px!important;gap:9px!important;margin:0!important;font-size:13.5px!important;
@@ -757,12 +757,12 @@ ${t} .tabstrip-row{height:46px!important;min-height:46px!important}
 ${t} .request-workspace>.chibi-crumbs{box-shadow:none!important}
 ${t} .chibi-crumbs,${t} .request-workspace>#specialPane{border-top-color:transparent!important}
 ${t} .request-workspace>#specialPane{position:relative}
-/* V64: tabs always start at the card's left edge, so the card's top-left corner is always square —
+/* V64: tabs always start at the card's left edge, so the card's top-left corner is always square \u2014
    a rounded corner under an *inactive* first tab left a curved notch of sky between the two */
 ${t} .request-workspace>.chibi-crumbs,${t} .request-workspace>#specialPane,
 ${t} .request-workspace>.chibi-crumbs::before,${t} .request-workspace>.chibi-crumbs::after,${t} .request-workspace>#specialPane::after{border-top-left-radius:0!important}
 /* gradients start at the border edge: with the default padding-box origin the transparent top border
-   showed the repeated *bottom* of the gradient — a dark 1px seam right under the active tab */
+   showed the repeated *bottom* of the gradient \u2014 a dark 1px seam right under the active tab */
 ${t} .request-workspace>#specialPane,${t} .request-workspace>.chibi-crumbs{background-origin:border-box!important;background-repeat:no-repeat!important}
 /* tabs: fill stops inside the (semi-transparent) border, so the rounded border and the fill are the same shape */
 ${t} .tabstrip>.rtab.rtab,${t} .tabstrip>.rtab.active{background-clip:padding-box!important;background-origin:padding-box!important}
@@ -786,24 +786,24 @@ ${t} .chibi-crumbs .oc-path b{font-size:15px!important}
 ${t} #reqTabs .subtab,${t} #resTabs .subtab{height:42px!important;font-size:14px!important}
 @media (max-width:1200px){${t} #methodButton{min-width:96px!important}${t} .tabstrip>.rtab{min-width:104px!important}}
 
-/* ===================== V63 — left sidebar drag tracks the cursor =====================
+/* ===================== V63 \u2014 left sidebar drag tracks the cursor =====================
    A min-width of 330/280/240 px (to make room for the wider labelled rail) froze the sidebar while the
-   runtime kept shrinking it underneath; on release below 58 px it collapsed — the "jump to 0".
+   runtime kept shrinking it underneath; on release below 58 px it collapsed \u2014 the "jump to 0".
    Now the visible width is a continuous function of the runtime width (JS: --c-sbw-vis), so the panel
    follows the cursor all the way down to the rail and collapsing is seamless. */
 ${t} #leftSidebar:not(.collapsed){width:var(--c-sbw-vis,auto)!important;max-width:none!important}
 ${t} #leftSidebar .side-body{min-width:0!important;overflow:hidden auto}
 ${t} #leftSidebar.dragging .side-body{transition:none!important}
 
-/* ===================== V65 — rounded shadows are never cut =====================
+/* ===================== V65 \u2014 rounded shadows are never cut =====================
    .main and .body were overflow:hidden. .request-workspace fills .main exactly and the rails sit at the
-   edges of .body, so their soft, rounded drop shadows were clipped by those rectangles — the shadow
+   edges of .body, so their soft, rounded drop shadows were clipped by those rectangles \u2014 the shadow
    stopped in a straight line at the corners, which reads as broken CSS. The panels clip their own
    content, so the wrappers can let shadows through; #root still clips at the window edge. */
 ${t} .body,${t} .main,${t} #leftSidebar,${t} #rightSidebar,${t} .right-sidebar{overflow:visible!important}
 ${t} .main{contain:none!important}
 
-/* ===================== V68 — performance: compositor-only spotlight, cheaper paints =====================*/
+/* ===================== V68 \u2014 performance: compositor-only spotlight, cheaper paints =====================*/
 .c-spot,.c-spot-rim{display:none}
 ${t} .topbar,${t} .left-rail,${t} .side-body,${t} .right-rail,${t} .footbar{isolation:isolate}
 ${t} .topbar,${t} .left-rail,${t} .right-rail,${t} .footbar{position:relative}
@@ -817,20 +817,20 @@ ${t} .c-spot-rim>.c-spot-glow{width:290px;height:290px;margin:-145px 0 0 -145px;
 ${t} .c-spot-on>.c-spot>.c-spot-glow,${t} .c-spot-on>.c-spot-rim>.c-spot-glow{opacity:1}
 ${t}.c-busy .c-spot-glow,${t}.c-lite .c-spot-glow{opacity:0!important}
 
-/* ===================== V71 — default split =====================
-   The response can again be dragged all the way down (no forced minimum). Instead, the *default* split —
-   used until you drag the splitter yourself (no inline height yet) — accounts for the breadcrumb, URL row
+/* ===================== V71 \u2014 default split =====================
+   The response can again be dragged all the way down (no forced minimum). Instead, the *default* split \u2014
+   used until you drag the splitter yourself (no inline height yet) \u2014 accounts for the breadcrumb, URL row
    and tab strip this theme adds above the request pane, so a laptop-height window still shows the body. */
 ${t} .request-workspace > .pane-req:not([style*="height"]){height:34%!important}
 @media (max-height:800px){${t} .request-workspace > .pane-req:not([style*="height"]){height:28%!important}}
 
-/* ===================== V81 — Chibi 3D "Studio" light layer =====================
+/* ===================== V81 \u2014 Chibi 3D "Studio" light layer =====================
    Replaces the V79 pastel layer and the V80 clean pass. Orbit geometry (floating cards,
    labelled rail, breadcrumb, tab gap, sliding ink) is kept; the look is a crisp light studio:
    #f3f5f9 page, white cards, pink primary, navy secondary, dark code surfaces.
-   S = html[data-theme="chibi"]:not(#aew-chibi-k):not(#aew-chibi-k2) — the two :not(#id) add two ids
+   S = html[data-theme="chibi"]:not(#aew-chibi-k):not(#aew-chibi-k2) \u2014 the two :not(#id) add two ids
    of specificity, so this layer outranks the Orbit-derived base rules, including their #id and
-   :is(#id …) selectors, without touching the base. */
+   :is(#id \u2026) selectors, without touching the base. */
 ${r}{
   color-scheme:light!important;background:#f3f5f9!important;
   --accent:#f0438c;--accent-2:#8b5cf6;--accent-deep:#d9307a;
@@ -1009,11 +1009,11 @@ ${r} #reqPanel .editor .hl .s-comment,${r} #reqPanel .editor .hl .j-c,${r} #reqP
 ${r} #reqPanel .editor .hl .s-keyword{color:#7c3aed!important}
 ${r} #reqPanel .editor .hl .s-string{color:#d9307a!important}
 ${r} #reqPanel .editor .hl .s-number{color:#15803d!important}
-/* V93 — script editor "text shadow" (ghost text) fix.
+/* V93 \u2014 script editor "text shadow" (ghost text) fix.
    Studio's global "*:not(.logo b){-webkit-text-fill-color:currentColor}" (specificity 2,2,2)
    outranked the Chibi rule that keeps the overlay textarea's fill transparent (2,1,1), and the rule
    above then painted that textarea #1b2230. The real textarea text was drawn ON TOP of the coloured
-   highlight mirror, 1px off (textarea border:0 vs .hl 1px border) — which read as a heavy dark shadow
+   highlight mirror, 1px off (textarea border:0 vs .hl 1px border) \u2014 which read as a heavy dark shadow
    under every token in Pre-request / Post-response / AI Tests. Keep the textarea invisible (caret and
    selection only), strip any text-shadow from the mirror, and align both layers pixel-exactly. */
 ${r} #reqPanel .editor textarea.raw,${r} #reqPanel #preScript,${r} #reqPanel #testScript,${r} .editor textarea.raw,
@@ -1022,13 +1022,13 @@ ${r} #reqPanel .editor textarea.raw::placeholder,${r} #reqPanel #preScript::plac
 ${r} .editor .hl,${r} .editor .hl *,${r} #aewTestDock .aew-generated-highlight,${r} #aewTestDock .aew-generated-highlight *,${r} #aewProModal .aew-generated-highlight,${r} #aewProModal .aew-generated-highlight *{text-shadow:none!important;filter:none!important}
 ${r} #reqPanel .editor>.hl,${r} #reqPanel .editor>textarea.raw{border:0!important}
 
-/* V93b — Studio is a LIGHT surface, but it inherited the Chibi-dark syntax palette.
+/* V93b \u2014 Studio is a LIGHT surface, but it inherited the Chibi-dark syntax palette.
    (a) Studio's root --j-* / --code-* were light pastels meant for the dark response code block, so
        every token that uses those vars on a white surface (body/mock editors, AI Tests, headers kv,
        JSON diff, timing, flow run logs, code panel) was near-invisible.
    (b) The dark layer hard-codes near-white token colours for script editors (.s-identifier #e6edf7,
        .s-property #79b8ff, .s-function #56d4dd, .s-operator #d5deeb) and for the AI Tests dock (tk-*),
-       and Studio only overrode keyword/string/number/comment — plain code stayed white-on-white.
+       and Studio only overrode keyword/string/number/comment \u2014 plain code stayed white-on-white.
    Fix: dark-on-light palette at the root; the pastel palette is re-scoped to the containers that are
    actually dark (k-code), and every script / AI-test token gets an explicit readable colour. */
 ${r}{--j-key:#1d4ed8!important;--j-str:#c2185b!important;--j-num:#15803d!important;--j-bool:#7c3aed!important;--j-null:#be123c!important;--j-punct:#475569!important;
@@ -1037,7 +1037,7 @@ ${r} #resPanel .code,${r} #resPanel pre,${r} .res-body,${r} #resPanel>.res-tree,
   --j-key:#a5d6ff;--j-str:#ff7eb6;--j-num:#b9e28c;--j-bool:#c4b5fd;--j-null:#fda4af;--j-punct:#e6e8ee;
   --code-key:#a5d6ff;--code-string:#ff7eb6;--code-number:#b9e28c;--code-keyword:#c4b5fd;--code-comment:#8a93a3}
 
-/* V95 — syntax token CONTRACT. The dark layer's token rules read var(--syn-<role>, <dark default>);
+/* V95 \u2014 syntax token CONTRACT. The dark layer's token rules read var(--syn-<role>, <dark default>);
    a surface only declares the roles below instead of re-targeting every selector (V93b needed ~30
    selector overrides and still missed #aewProModal). Roles: ident prop fn pm kw str num lit comment op
    punc assert chain not title, plus --syn-tint (string/number wash) and --syn-not-bg.
@@ -1064,9 +1064,9 @@ ${r} #aewProModal .tk-comment{color:var(--syn-comment)!important;font-style:ital
 ${r} :is(#aewTestDock,#aewProModal) :is(.tk-kw,.tk-pm,.tk-fn,.tk-var,.tk-field,.tk-assert,.tk-chain,.tk-title,.tk-op,.tk-punc,.tk-comment){background:transparent!important}
 
 
-/* V95 — any highlight-overlay editor (.editor > .hl + textarea: script editors, Mock body …) keeps the
-   textarea see-through: no own text, no own background. The generic field rule :is(… #specialPane
-   input:not(..) …) is (1,3,2) and painted an opaque background over the Mock body highlight; the
+/* V95 \u2014 any highlight-overlay editor (.editor > .hl + textarea: script editors, Mock body \u2026) keeps the
+   textarea see-through: no own text, no own background. The generic field rule :is(\u2026 #specialPane
+   input:not(..) \u2026) is (1,3,2) and painted an opaque background over the Mock body highlight; the
    :not(#_) pair lifts this contract above it. Only applies when a .hl sibling exists, so plain
    textareas are untouched. Enforced by tests/check_v95_theme_contrast.py. */
 ${t} .editor>.hl~textarea.raw:not(#_):not(#__){color:transparent!important;-webkit-text-fill-color:transparent!important;background:transparent!important;text-shadow:none!important}
@@ -1075,11 +1075,11 @@ ${r} .editor>.hl~textarea.raw:not(#_):not(#__){color:transparent!important;-webk
 ${r} .editor>.hl~textarea.raw:not(#_):not(#__)::placeholder{-webkit-text-fill-color:#a3abb9!important}
 ${r} .editor.mock-editor{background:#fff!important;border-radius:12px!important}
 
-/* V93c — Code laboratory picker: ONE field, even border, same height as the icon buttons.
+/* V93c \u2014 Code laboratory picker: ONE field, even border, same height as the icon buttons.
    Studio's generic ".cselect-btn" field rules (border 1.5px, radius 14, focus ring; :is(... #resSearch)
    gives them ID specificity) turned the inner button into a second box inside .code-language, and the
    dark layer's min-height:36px overflowed the 34px wrapper, so overflow:hidden clipped its right/bottom
-   edge — the uneven pink border. The wrapper is the field; the button inside is borderless. */
+   edge \u2014 the uneven pink border. The wrapper is the field; the button inside is borderless. */
 ${r} #codePane .code-toolbar{gap:6px!important;align-items:center!important}
 ${r} #codePane .code-language{height:36px!important;box-sizing:border-box!important;padding:0 0 0 11px!important;gap:6px!important;border:1.5px solid #ebe7f2!important;border-radius:12px!important;background:#fff!important;box-shadow:none!important;overflow:hidden!important}
 ${r} #codePane .code-language:focus-within,${r} #codePane .code-language.aew-has-open,${r} #codePane .code-language:has(.cselect.open){border-color:#f4a9c9!important;box-shadow:0 0 0 3px rgba(240,67,140,.10)!important}
@@ -1186,7 +1186,7 @@ ${r} ::-webkit-scrollbar-track{background:transparent!important}
 ${r} #resPanel .code::-webkit-scrollbar-thumb,${r} #resPanel pre::-webkit-scrollbar-thumb{background:#4a5163!important;background-clip:padding-box!important}
 /* Chromium ignores "-webkit-box-reflect:none" here, so the base reflections are cancelled with a
    fully transparent mask instead. */
-/* ---------- V81.1 — remnant clean-up (found by an orange/dark computed-style scan) ---------- */
+/* ---------- V81.1 \u2014 remnant clean-up (found by an orange/dark computed-style scan) ---------- */
 ${r} #send,${r} .send-button,${r} .left-rail .rail-cap,${r} .brand-mark{-webkit-box-reflect:below 0 linear-gradient(transparent,transparent)!important}
 ${r} .urlwrap .url,${r} .urlwrap input.url{color:transparent!important;-webkit-text-fill-color:transparent!important;background:transparent!important;caret-color:var(--k-pink)!important}
 ${r} .urlwrap .url::placeholder{color:#a3abb9!important;-webkit-text-fill-color:#a3abb9!important}
@@ -1204,7 +1204,7 @@ ${r} :is(.cselect-btn,.srch,#resSearch,input.field,input.inp,.inp,select.sel,tex
 ${r} .modal input:not([type=checkbox]):not([type=radio]):not([type=range]):not(:where([data-aew-plain])),${r} .modal select:not(:where([data-aew-plain])),${r} .modal textarea:not(:where([data-aew-plain])),
 ${r} #specialPane input:not([type=checkbox]):not([type=radio]):not(:where([data-aew-plain])),${r} #specialPane select,${r} #specialPane textarea{background:#fff!important;background-image:none!important;border:1px solid #e0e4ec!important;box-shadow:none!important;color:#1b2230!important}
 ${r} .side-head .linkbtn{background:#fff!important;border:1px solid #e3e7ee!important;color:#334155!important}
-/* ---------- V81.2 — one divider under the sub-tabs + full-size toolbar pills ---------- */
+/* ---------- V81.2 \u2014 one divider under the sub-tabs + full-size toolbar pills ---------- */
 /* The head (.req-tabs-head / .res-head) draws the single full-width divider; the tab strip inside
    it must not draw its own, otherwise two lines appear a few pixels apart. */
 ${r} .req-tabs-head>.subtabs,${r} .res-head>.subtabs,${r} .req-tabs-head .subtabs,${r} .res-head .subtabs{border-bottom:0!important;box-shadow:none!important}
@@ -1215,9 +1215,9 @@ ${r} .res-toolbar #wrapBtn,${r} .res-toolbar #copyRes{display:inline-flex!import
 ${r} .res-toolbar #copyRes{font-weight:500!important}
 ${r} .res-toolbar .aew-more{display:inline-flex!important;align-items:center!important;height:32px!important;width:auto!important}
 ${r} .res-toolbar .aew-more>button{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important;padding:0!important;border-radius:10px!important;font-size:14px!important;line-height:1!important;color:#334155!important}
-/* "API" dark, "Studio" pink — the split point is measured in JS (--k-api-w) */
+/* "API" dark, "Studio" pink \u2014 the split point is measured in JS (--k-api-w) */
 ${r} .logo b{background:linear-gradient(90deg,#1b2230 0,#1b2230 var(--k-api-w,2.15em),#f0438c var(--k-api-w,2.15em),#f0438c 100%)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;-webkit-text-fill-color:transparent!important}
-/* ===================== V82 — Chibi 3D "puffy" pass =====================
+/* ===================== V82 \u2014 Chibi 3D "puffy" pass =====================
    Same layout as V81; this pass is what makes it read as chibi rather than just "light":
    rounder cards, puffy 3D buttons with a coloured bottom edge that presses down on click,
    candy method chips, bubble rail icons, a sparkle-dotted pastel page, a blinking/bobbing
@@ -1309,7 +1309,7 @@ ${r} #reqPanel .editor,${r} .pane-req .editor{border-radius:16px!important;borde
 ${r} .menu,${r} .dropdown,${r} .popover,${r} #themeMenu,${r} .method-menu,${r} .cselect-menu,${r} .ctx-menu,${r} .cmdk,${r} [role="menu"],${r} [role="listbox"],${r} .aew-toast,${r} .modal{border-radius:18px!important;border:2px solid #fff!important;box-shadow:0 3px 0 #ece4f3,0 20px 44px rgba(120,80,140,.18)!important}
 ${r} .menu button,${r} #themeMenu button,${r} .method-menu button,${r} .cselect-menu button,${r} [role="option"]{border-radius:10px!important}
 
-/* V109 — idle cost of the mascots. Their SVGs animated with continuous SMIL <animate> (eye blink, breathing,
+/* V109 \u2014 idle cost of the mascots. Their SVGs animated with continuous SMIL <animate> (eye blink, breathing,
    floating "z"s), which makes Chrome repaint every element showing the image on every frame (~60/s each), and
    the corner mascot's k-bob ran on the main thread. The SMIL is now a stepped <set> sequence on the same timing
    (tools/stepsmil.py: blink in 42 ms steps, "z" fades in 200 ms steps, breathing in 300 ms steps): the image
@@ -1326,7 +1326,7 @@ ${r} .left-rail>button.active::before{display:none!important}
   ${r} #resStat .pill{animation:k-pop .35s cubic-bezier(.34,1.56,.64,1)!important}
   ${r} .c-ink::after{animation:k-pop .3s cubic-bezier(.34,1.56,.64,1)}
 }
-/* ===================== V83 — mascot-only corner + extra chibi touches =====================
+/* ===================== V83 \u2014 mascot-only corner + extra chibi touches =====================
    The "Build / Test / Ship / with joy." text is gone: the corner now holds only the mascot,
    centred under the rail, which hops when hovered. Added: cat ears on the rail badge and the
    avatar, paw prints in the page pattern, a sleeping mascot in the empty response panel, a
@@ -1369,12 +1369,12 @@ ${r} .side-body .node .caret{color:var(--k-pink)!important}
   ${r} .acct-avatar:hover::before{animation:k-wiggle .5s ease-in-out}
 }
 @media (prefers-reduced-motion:reduce){${r} .res-loading .spinner{animation:none!important}}
-/* ---------- V84 — Settings sits right above the mascot ----------
+/* ---------- V84 \u2014 Settings sits right above the mascot ----------
    The base rail stops 104px short of the bottom to leave room for the old 4-line tagline.
    With the mascot only (~47px) that left a big gap, so the rail now stops just above it and
    the Settings button (pushed down by .rail-spacer) lands a few pixels over the mascot.
-   Only where the mascot is shown — the small-screen queries hide it and use the full height. */
-/* ---------- V85 — per-method colours in the method menu, status-coloured pills, even stored-response row ---------- */
+   Only where the mascot is shown \u2014 the small-screen queries hide it and use the full height. */
+/* ---------- V85 \u2014 per-method colours in the method menu, status-coloured pills, even stored-response row ---------- */
 /* Method menu: the runtime colours each option inline (mcolor); the generic menu rule above forced
    them all dark, so each method gets its own colour back plus a candy chip like the tree badges. */
 ${r} #methodMenu{padding:6px!important;min-width:150px}
@@ -1389,13 +1389,13 @@ ${r} #methodMenu .method-option[data-method="OPTIONS"]{color:var(--options)!impo
 ${r} #methodMenu .method-option::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:10px;flex:none;box-shadow:0 0 0 3px color-mix(in srgb,currentColor 18%,transparent)}
 ${r} #methodMenu .method-option:hover{background:color-mix(in srgb,currentColor 10%,#fff)!important}
 ${r} #methodMenu .method-option.selected{background:color-mix(in srgb,currentColor 14%,#fff)!important;box-shadow:inset 0 -2px 0 color-mix(in srgb,currentColor 25%,transparent)!important}
-${r} #methodMenu .method-option.selected::after{content:"✓";margin-left:auto;font-size:12px}
+${r} #methodMenu .method-option.selected::after{content:"\u2713";margin-left:auto;font-size:12px}
 
 /* Status pills (response head + stored responses) take their colour from the status the runtime
-   sets inline — green 2xx, amber 3xx, red 4xx/5xx — and derive tint, rim and 3D edge from it. */
+   sets inline \u2014 green 2xx, amber 3xx, red 4xx/5xx \u2014 and derive tint, rim and 3D edge from it. */
 ${r} #resStat .pill,${r} .saved-res .pill{background:color-mix(in srgb,currentColor 11%,#fff)!important;border:1px solid color-mix(in srgb,currentColor 32%,#fff)!important;box-shadow:0 2px 0 color-mix(in srgb,currentColor 30%,#fff)!important}
 
-/* Stored-response row: a symmetric pill — status chip on the left, View on the right, both ends
+/* Stored-response row: a symmetric pill \u2014 status chip on the left, View on the right, both ends
    equally round and nothing touching the rim. */
 ${r} .saved-res{padding:8px 14px 12px!important}
 ${r} .saved-res .sr-row{display:flex!important;align-items:center!important;gap:10px!important;min-height:44px!important;padding:6px 6px 6px 8px!important;border:1.5px solid #ebe7f2!important;border-radius:999px!important;box-shadow:0 2px 0 #f0ecf5!important;box-sizing:border-box!important;margin:0 0 6px!important}
@@ -1403,7 +1403,7 @@ ${r} .saved-res .sr-row+.sr-row{border-top:1.5px solid #ebe7f2!important}
 ${r} .saved-res .sr-row .pill{display:inline-flex!important;align-items:center;height:26px;padding:0 10px!important;flex:none}
 ${r} .saved-res .sr-row .when{color:#8a93a3!important;margin-left:auto}
 ${r} .saved-res .sr-row button.mini{height:30px!important;min-height:30px!important;padding:0 16px!important;border-radius:999px!important;box-shadow:0 2px 0 var(--k-edge-white)!important;display:inline-flex!important;align-items:center!important;flex:none}
-/* ---------- V86 — light account/bell/overflow menus + no jump when leaving a flow ---------- */
+/* ---------- V86 \u2014 light account/bell/overflow menus + no jump when leaving a flow ---------- */
 /* The base still painted these popups navy (only the generic menus were covered in V81). */
 ${r} .acct-menu,${r} .bell-panel,${r} .theme-menu,${r} .tab-overflow-menu,${r} .aew-more-menu,${r} .dropdown-menu,
 ${r} .engineering-overlay>div:first-child,${r} #aewProModal>div,${r} .aew-help>div,${r} #aewTip{
@@ -1434,7 +1434,7 @@ ${r} .topbar :is(button,.iconbtn):has(>.acct-avatar),${r} .topbar :is(button,.ic
 ${r} .topbar :is(button,.iconbtn):has(>.acct-avatar):hover .acct-avatar{transform:translateY(-1px)}
 /* Crumbs hide in the same style recalc as the URL bar (see renderCrumbs). */
 ${r} .request-workspace>.chibi-crumbs:has(+ .urlbar.special-hidden){display:none!important}
-/* ---------- V88 — readable request body editor + key/value table ---------- */
+/* ---------- V88 \u2014 readable request body editor + key/value table ---------- */
 /* The raw body editor (#bodyEditor, .code-editor) is not an .editor, so it picked up the
    dark-surface JSON palette (light blue keys, pale pink strings) on a white page. It now has
    its own light palette with proper contrast, a soft lilac surface and a real line gutter. */

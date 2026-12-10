@@ -7,8 +7,8 @@ frontend/node_modules/
 frontend/*.tsbuildinfo
 tests/ui/node_modules/
 backups/
-dist/
-build/
+/dist/
+/build/
 *.spec
 
 # Commercial app data must never enter source/bundles

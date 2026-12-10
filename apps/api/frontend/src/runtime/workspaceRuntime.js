@@ -207,7 +207,7 @@ function focusOrOpen(kind,match,build){
 
 const state={
   tabs:[], active:null, side:'collections', history:[], runHistory:[], historyOpen:{}, responses:{},
-  ui:{sidebarWidth:270,sidebarCollapsed:false,
+  ui:{sidebarWidth:320,sidebarCollapsed:false,
     paramWidths:{key:18,value:52,description:30},
     colWidths:{},                       // per table: params, headers, form, urlenc, env
     bodyTableWidths:{key:34,value:66},
@@ -245,7 +245,7 @@ state.tabs.push(newTab(state.collections[0].items[0].req,state.collections[0].it
 state.active=state.tabs[0].id;
 
 const T=()=>state.tabs.find(t=>t.id===state.active);
-window.__AEW={state,T,newSpecialTab:(k,e)=>newSpecialTab(k,e),payload:()=>workspacePayload(nextSaveSeq()),pageId:()=>WS_PAGE_ID,noteServerRev:r=>{ if(typeof r==='number'&&WS_REV!==null&&r!==WS_REV){ announceWorkspaceRev(r); syncWorkspaceFromServer(); } },unloadPayload:()=>{ const b=workspaceSaveBody(nextSaveSeq(),{full:true}); return b.uiOnly?b.body:'{"unload":true,'+b.body.slice(1); },rev:()=>WS_REV,notePatchRev:(b,r,ff)=>noteWorkspacePatchRev(b,r,ff),syncNow:()=>syncWorkspaceFromServer(),syncEditor:ta=>syncEditor(ta),renderAll:()=>renderAll(),saveNow:()=>saveWorkspaceNow(),queueSave:d=>queueWorkspaceSave(d),importCurl:x=>importCurl(x),revertToSaved:t=>revertTabToSaved(t),applyCurl:(x,t)=>applyCurlToTab(x,t),curlToScript:x=>commandToPmSendRequest(x),isHttpCommand:x=>isHttpCommand(x),pmSpec:(x,vars)=>pmRequestSpec(x,v=>pmResolve(v,vars)),contracts:{targets:()=>contractTargets(),check:(id,body)=>checkContractFor(id,body),generate:colId=>generateContractTests(colId),collections:()=>state.collections.map(c=>({id:c.id,name:c.name,discovered:discoveredItems(c.items).length}))},appendToActiveTests:code=>appendToActiveTests(code),openCapturedRequest:(spec,send)=>openCapturedRequest(spec,send),compareResponses:(l,r)=>rdiffOpen(l,r),compareVersions:(from,to,cid)=>{ if(cid) TOOLS.collection=cid; openDiff(from,to); },sendJob:(p,o)=>sendJob(p,o),flows:{reload:()=>new Promise(r=>loadFlows(()=>{ renderSidebar(); r(FLOWS.map(f=>({id:f.id,name:f.name}))); })),open:id=>{ const f=flowById(id); if(f) openFlowTab(f); return !!f; }},flowDebug:{setBreakOnError:on=>flowSetBreakOnError(on),setBreakpoint:(f,n,patch)=>flowSetBp(f,n,patch),snapshot:()=>flowDebugSnapshot(),control:a=>flowDebugControl(a),start:()=>flowDebugStart(),toggleBreakpoint:(f,n)=>flowToggleBp(f,n),subscribe:fn=>{FLOW_DEBUG.listeners.add(fn);return ()=>FLOW_DEBUG.listeners.delete(fn);},flows:()=>FLOWS.map(f=>({id:f.id,name:f.name}))}};
+window.__AEW={state,T,openRequest:id=>studioOpenRequest(id),newSpecialTab:(k,e)=>newSpecialTab(k,e),payload:()=>workspacePayload(nextSaveSeq()),pageId:()=>WS_PAGE_ID,noteServerRev:r=>{ if(typeof r==='number'&&WS_REV!==null&&r!==WS_REV){ announceWorkspaceRev(r); syncWorkspaceFromServer(); } },unloadPayload:()=>{ const b=workspaceSaveBody(nextSaveSeq(),{full:true}); return b.uiOnly?b.body:'{"unload":true,'+b.body.slice(1); },rev:()=>WS_REV,notePatchRev:(b,r,ff)=>noteWorkspacePatchRev(b,r,ff),syncNow:()=>syncWorkspaceFromServer(),syncEditor:ta=>syncEditor(ta),renderAll:()=>renderAll(),saveNow:()=>saveWorkspaceNow(),queueSave:d=>queueWorkspaceSave(d),importCurl:x=>importCurl(x),revertToSaved:t=>revertTabToSaved(t),applyCurl:(x,t)=>applyCurlToTab(x,t),curlToScript:x=>commandToPmSendRequest(x),isHttpCommand:x=>isHttpCommand(x),pmSpec:(x,vars)=>pmRequestSpec(x,v=>pmResolve(v,vars)),contracts:{targets:()=>contractTargets(),check:(id,body)=>checkContractFor(id,body),generate:colId=>generateContractTests(colId),collections:()=>state.collections.map(c=>({id:c.id,name:c.name,discovered:discoveredItems(c.items).length}))},appendToActiveTests:code=>appendToActiveTests(code),openCapturedRequest:(spec,send)=>openCapturedRequest(spec,send),compareResponses:(l,r)=>rdiffOpen(l,r),compareVersions:(from,to,cid)=>{ if(cid) TOOLS.collection=cid; openDiff(from,to); },sendJob:(p,o)=>sendJob(p,o),flows:{reload:()=>new Promise(r=>loadFlows(()=>{ renderSidebar(); r(FLOWS.map(f=>({id:f.id,name:f.name}))); })),open:id=>{ const f=flowById(id); if(f) openFlowTab(f); return !!f; }},flowDebug:{setBreakOnError:on=>flowSetBreakOnError(on),setBreakpoint:(f,n,patch)=>flowSetBp(f,n,patch),snapshot:()=>flowDebugSnapshot(),control:a=>flowDebugControl(a),start:()=>flowDebugStart(),toggleBreakpoint:(f,n)=>flowToggleBp(f,n),subscribe:fn=>{FLOW_DEBUG.listeners.add(fn);return ()=>FLOW_DEBUG.listeners.delete(fn);},flows:()=>FLOWS.map(f=>({id:f.id,name:f.name}))}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // For an <iframe srcdoc="..."> value specifically — NOT esc(). srcdoc is
 // meant to hold real, literal HTML markup that the browser parses and
@@ -5045,7 +5045,7 @@ function leftSidebarOpenWidth(){
   // Same reasoning as rightSidebarOpenWidth(): the destination width, not
   // the possibly-still-animating one. applySidebarWidth() keeps this value
   // in sync on every drag frame and restore.
-  return Math.max(50,Math.round(Number(state.ui.sidebarWidth)||270));
+  return Math.max(50,Math.round(Number(state.ui.sidebarWidth)||320));
 }
 function applySidebarWidth(px){
   // Capped relative to what's actually LEFT of the window after the right
@@ -8043,6 +8043,27 @@ $(document).on('contextmenu','[data-folder]',function(e){
     <button data-node-action="folder-duplicate" data-folder-id="${id}">Duplicate</button>
     <button data-node-action="folder-delete" data-folder-id="${id}">Delete</button>`);
 });
+/* Iso Studio: open a request by id from outside the runtime — the studio shell, or a diagram drawn from a
+   collection (its blocks link back with studio:api/request/<id>). The collection and every folder on the
+   way down are opened first, so the row exists to click. */
+function studioOpenRequest(id){
+  const item=findItem(id); if(!item||isFolder(item)) return false;
+  const col=state.collections.find(c=>c.id===collectionIdForItem(id)); if(!col) return false;
+  let changed=false;
+  if(!col.open){ col.open=true; changed=true; }
+  (function openPath(items){
+    for(const it of items||[]){
+      if(it.id===id) return true;
+      if(isFolder(it)&&openPath(it.items)){ if(it.open===false){ it.open=true; changed=true; } return true; }
+    }
+    return false;
+  })(col.items);
+  if(changed){ renderSidebar(); queueWorkspaceSave(); }
+  if(!$(`[data-open="${id}"]`).length&&TREE_LAZY.size) fillTreeBlocks(false);
+  const row=$(`[data-open="${id}"]`); if(!row.length) return false;
+  row.trigger('click'); try{ row[0].scrollIntoView({block:'nearest'}); }catch(_){ }
+  return true;
+}
 $(document).on('click','[data-node-action]',function(e){
   e.stopPropagation(); const action=$(this).data('node-action');
   const colId=$(this).data('col-id'), reqId=$(this).data('req-id'), folderId=$(this).data('folder-id'); $('.menu').remove();
@@ -13471,6 +13492,8 @@ $('#overlay').on('mousedown',function(e){ if(e.target===this) closeModal(); });
 
 /* theme, offline */
 const THEMES=[
+  {id:'studio',     label:'Studio',      bg:'#f4f1e9', accent:'#0f8f86'},
+  {id:'studio-ink', label:'Studio Ink',  bg:'#1c1b18', accent:'#3cc2b4'},
   {id:'dark',       label:'Dark',        bg:'#1c1c1c', accent:'#ff6c37'},
   {id:'light',      label:'Light',       bg:'#ffffff', accent:'#ff6c37'},
   {id:'nord',       label:'Nord',        bg:'#2e3440', accent:'#88c0d0'},

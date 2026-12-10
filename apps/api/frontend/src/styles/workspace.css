@@ -424,7 +424,7 @@ html.theme-transitioning,html.theme-transitioning *{
 
 /* ---------- layout ---------- */
 .body{flex:1;display:flex;min-height:0;overflow:hidden}
-.sidebar{width:270px;flex:none;background:var(--bg2);
+.sidebar{width:320px;flex:none;background:var(--bg2);
   display:flex;flex-direction:row;min-height:0;min-width:0;transition:width .18s var(--ease-out);
   will-change:width;contain:layout style}
 .sidebar.dragging{transition:none!important}
@@ -2536,7 +2536,7 @@ body.flow-dragging .fnode,body.flow-dragging .fcond,body.col-resizing .pane-req,
    the proven classic drag handlers. Keep personalization inside the panels,
    while restoring their exact flex boxes, rails and splitter hit areas. */
 .sidebar{
-  width:270px;min-width:0!important;overflow:hidden;
+  width:320px;min-width:0!important;overflow:hidden;
   transition:width .18s var(--ease-out)!important;
   will-change:width!important;contain:layout style;
 }

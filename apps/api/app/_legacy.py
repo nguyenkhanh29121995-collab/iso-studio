@@ -11989,7 +11989,7 @@ def main():
         print("!" * 78)
 
     print("API client ready on %s" % url)
-    if LAN_IP:
+    if LAN_IP and arg("--host") not in ("127.0.0.1", "localhost", "::1"):
         print("On the same network, others can reach it at http://%s:%d" % (LAN_IP, PORT))
         print("(they will need their own account — see the account menu once signed in)")
     print("Cache: In-Memory RAM — TTL=%ss, max_entries=%d, entries=%d" % (store.cache.ttl or "never", store.cache.max_entries, store.cache.size))
@@ -12042,7 +12042,8 @@ def main():
     RETENTION_SERVICE.start()
     threading.Thread(target=monitor_loop, daemon=True).start()
     print("Monitors: due ones are checked every 15 seconds")
-    if not DESKTOP_MODE:
+    # Iso Studio: the gateway is the page people open, so the engine does not open a browser of its own
+    if not DESKTOP_MODE and "--no-browser" not in sys.argv and not os.environ.get("AEW_NO_BROWSER"):
         threading.Timer(0.6, lambda: webbrowser.open(url)).start()
     try:
         # 0.0.0.0, not 127.0.0.1 — bound to loopback only, this was reachable from
@@ -12050,7 +12051,7 @@ def main():
         # it, no matter how the firewall or router were configured, because the
         # socket itself was never listening on the machine's real network
         # interface in the first place.
-        bind_host = "127.0.0.1" if DESKTOP_MODE else "0.0.0.0"
+        bind_host = arg("--host") or ("127.0.0.1" if DESKTOP_MODE else "0.0.0.0")   # Iso Studio: --host 127.0.0.1 behind the gateway
 
         class ResponsiveHTTPServer(ThreadingHTTPServer):
             # A remote API can legally remain open for minutes. Those handler

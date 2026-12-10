@@ -30,7 +30,7 @@ ${t}{
   --o-streak:linear-gradient(115deg,transparent 0 20%,rgba(255,255,255,.035) 28%,transparent 36%,transparent 60%,rgba(255,255,255,.022) 66%,transparent 72%);
   --o-gloss-btn:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.05) 50%,rgba(0,0,0,.07) 50.5%,rgba(0,0,0,0));
   --o-card-top:rgba(19,28,47,.96);
-  --o-grain:url("/theme-orbit-grain.webp?v=69");   /* V68: pre-rendered noise tile — an SVG feTurbulence filter re-rasterised on repaints */
+  --o-grain:url("/theme-orbit-grain.webp?v=69");   /* V68: pre-rendered noise tile \u2014 an SVG feTurbulence filter re-rasterised on repaints */
   --o-card-body:rgba(15,23,39,.90);
   --o-field:rgba(7,12,23,.78);
   --o-field-edge:rgba(148,163,184,.18);
@@ -378,7 +378,7 @@ ${t} .engineering-overlay{background:rgba(3,6,14,.6)!important}
 ${t} ::-webkit-scrollbar-thumb{background:rgba(148,163,184,.28);background-clip:content-box}
 ${t} ::selection{background:rgba(255,122,26,.35)}
 
-/* ---------- responsive: large → small ---------- */
+/* ---------- responsive: large \u2192 small ---------- */
 @media (max-width:1400px){
   ${t} .command-hint{flex-basis:360px!important}
   ${t} .rtab{min-width:120px}
@@ -406,7 +406,7 @@ ${t} ::selection{background:rgba(255,122,26,.35)}
   ${t} .rtab{min-width:0}
 }
 
-/* ===================== V52.3 — "advanced" interaction layer ===================== */
+/* ===================== V52.3 \u2014 "advanced" interaction layer ===================== */
 @property --o-angle{syntax:'<angle>';inherits:false;initial-value:0deg}
 @keyframes oAngle{to{--o-angle:360deg}}
 @keyframes oSpin{to{transform:rotate(360deg)}}
@@ -502,7 +502,7 @@ ${t} :is(td,.urlwrap,.editor,.side-search,.cmdk) :focus-visible,${t} :is(input,t
   ${t} *,${t} *::before,${t} *::after{animation:none!important;transition:none!important}
 }
 
-/* ===================== V52.4 — "Year 12026" layer ===================== */
+/* ===================== V52.4 \u2014 "Year 12026" layer ===================== */
 @property --o-hue{syntax:'<angle>';inherits:false;initial-value:0deg}
 @property --o-circuit{syntax:'<angle>';inherits:false;initial-value:0deg}
 @keyframes oHue{to{--o-hue:360deg}}
@@ -583,7 +583,7 @@ ${t}.o-lite #orbitSky .os-par{transition:none}
 }
 
 
-/* ===================== V53 — smoothness + visual integration hotfix ===================== */
+/* ===================== V53 \u2014 smoothness + visual integration hotfix ===================== */
 /* Keep scroll ownership inside the actual editors/panels. The workspace shell itself must
    never become an accidental scroller (this was the thin floating scrollbar at far right). */
 ${t} body,${t} #root,${t} .body,${t} .main{overflow:hidden!important}
@@ -612,17 +612,17 @@ ${t} #cancelSend{height:42px!important}
 ${t} .editor .hl,${t} #aewTestDock .aew-generated-highlight,${t} #aewProModal .aew-generated-highlight{color:#dce6f5!important;text-shadow:none!important;opacity:1!important}
 ${t} .editor .hl *,${t} #aewTestDock .aew-generated-highlight *,${t} #aewProModal .aew-generated-highlight *{text-shadow:none!important}
 
-/* V95 — any highlight-overlay editor (.editor > .hl + textarea: script editors, Mock body …) keeps the
-   textarea see-through: no own text, no own background. The generic field rule :is(… #specialPane
-   input:not(..) …) is (1,3,2) and painted an opaque background over the Mock body highlight; the
+/* V95 \u2014 any highlight-overlay editor (.editor > .hl + textarea: script editors, Mock body \u2026) keeps the
+   textarea see-through: no own text, no own background. The generic field rule :is(\u2026 #specialPane
+   input:not(..) \u2026) is (1,3,2) and painted an opaque background over the Mock body highlight; the
    :not(#_) pair lifts this contract above it. Only applies when a .hl sibling exists, so plain
    textareas are untouched. Enforced by tests/check_v95_theme_contrast.py. */
 ${t} .editor>.hl~textarea.raw:not(#_):not(#__){color:transparent!important;-webkit-text-fill-color:transparent!important;background:transparent!important;text-shadow:none!important}
 ${t} .editor>.hl~textarea.raw:not(#_):not(#__)::placeholder{-webkit-text-fill-color:var(--fg3,#8a93a3)!important}
 
-/* V93c — Code laboratory picker: the wrapper is the single field; the inner button must not draw a
+/* V93c \u2014 Code laboratory picker: the wrapper is the single field; the inner button must not draw a
    second border or overflow the wrapper (the generic field min-height:36px clipped its edge).
-   V95: .code-toolbar added — the generic :is(... #specialPane input:not(..)) field rule is (1,3,2),
+   V95: .code-toolbar added \u2014 the generic :is(... #specialPane input:not(..)) field rule is (1,3,2),
    which out-ranked the previous (1,3,1) selector; caught by tests/check_v95_theme_contrast.py. */
 ${t} #codePane .code-toolbar .code-language .cselect,${t} #codePane .code-toolbar .code-language .cselect-btn,${t} #codePane .code-toolbar .code-language .cselect-btn:hover,${t} #codePane .code-toolbar .code-language .cselect-btn:focus,${t} #codePane .code-toolbar .code-language .cselect.open>.cselect-btn{height:100%!important;min-height:0!important;margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;outline:none!important}
 ${t} .editor .hl .s-identifier,${t} .editor .hl .s-property{color:var(--syn-ident,#dce6f5)!important;opacity:1!important}
@@ -713,18 +713,18 @@ ${t} #resPanel .res-tree .tval-wrap{cursor:default!important}
 /* Performance: preserve the 3D/glass appearance but stop continuously repainting large
    translucent surfaces. Interactive micro-effects and the animated sky remain available. */
 ${t}:not(.o-boot) .request-workspace,${t}:not(.o-boot) .topbar,${t}:not(.o-boot) .left-rail,${t}:not(.o-boot) .side-body,${t}:not(.o-boot) .right-rail,${t}:not(.o-boot) .footbar,${t}:not(.o-boot) .pane-res{animation:none!important}
-/* V113: …but the one-shot entrance (o-boot, 1.3 s) is not a continuous repaint — it was switched off with them */
+/* V113: \u2026but the one-shot entrance (o-boot, 1.3 s) is not a continuous repaint \u2014 it was switched off with them */
 ${t}.o-boot .request-workspace,${t}.o-boot .topbar,${t}.o-boot .left-rail,${t}.o-boot .side-body,${t}.o-boot .right-rail,${t}.o-boot .footbar{animation-name:oMaterialize!important;animation-iteration-count:1!important}
-/* V113: the top bar fits 1366 px and narrower — the account button was pushed past the right edge */
+/* V113: the top bar fits 1366 px and narrower \u2014 the account button was pushed past the right edge */
 @media (max-width:1500px){${t} .topbar .command-hint{min-width:0;max-width:200px;overflow:hidden}${t} .topbar .studio-identity{min-width:0;flex:0 1 auto;overflow:hidden}${t} .topbar .envbar{min-width:0;flex:0 1 auto}${t} .topbar .logo{min-width:0;flex:0 1 auto}}
 ${t} .request-workspace{-webkit-backdrop-filter:blur(8px) saturate(118%);backdrop-filter:blur(8px) saturate(118%)}
 ${t} .orbit-crumbs,${t} .urlbar,${t} .resolved,${t} .pane-req{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 ${t} .pane-res{contain:layout paint style}
 ${t} .o-ripple{will-change:transform,opacity}
 
-/* ===================== V60 — sky performance =====================
+/* ===================== V60 \u2014 sky performance =====================
    The galaxy stays exactly as it is. What made the app heavy was 13 live backdrop-filter surfaces
-   (several nested: sidebar→rail/panel, window frame→tab row/crumbs/URL bar/request/response) sitting on
+   (several nested: sidebar\u2192rail/panel, window frame\u2192tab row/crumbs/URL bar/request/response) sitting on
    top of an always-moving sky. Every sky frame (drift, twinkle, parallax, 15 fps canvas) and every drag
    frame forced the browser to re-blur all of them. */
 ${t} .topbar,${t} #leftSidebar,${t} .left-rail,${t} .side-body,${t} .right-rail,${t} .right-sidebar,${t} .footbar,
@@ -735,30 +735,30 @@ ${t} .request-workspace{--o-frame-tint:rgba(9,14,26,.76)}
 /* modal scrim blurs only while it is actually shown */
 ${t} .overlay:not(.show){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 
-/* sky: its own isolated, composited world — never part of page layout or paint invalidation */
+/* sky: its own isolated, composited world \u2014 never part of page layout or paint invalidation */
 ${t} #orbitSky{contain:strict;isolation:isolate;transform:translateZ(0)}
 ${t} #orbitSky .os-net{mix-blend-mode:normal!important}
 ${t} #orbitSky .os-par{backface-visibility:hidden}
 
 /* while the user drags / scrolls / resizes, or a dialog is open, the sky holds still
-   (the last frame stays on screen — nothing disappears, it just stops moving for a moment) */
+   (the last frame stays on screen \u2014 nothing disappears, it just stops moving for a moment) */
 /* explicit layer classes: a universal subject (#orbitSky *) made every toggle of o-busy / o-modal on <html>
    re-style the whole document (~170 ms with a large response open) */
 ${t}.o-busy #orbitSky :is(.os-galaxy,.os-stars,.os-par,.os-par-1,.os-par-2,.os-net,.os-fintech,.os-fin-grid,.os-fin-radar,.os-data-ring,.os-planets,.os-solar,.os-solar-ring),${t}.o-modal #orbitSky :is(.os-galaxy,.os-stars,.os-par,.os-par-1,.os-par-2,.os-net,.os-fintech,.os-fin-grid,.os-fin-radar,.os-data-ring,.os-planets,.os-solar,.os-solar-ring){animation-play-state:paused!important;transition:none!important}
 ${t}.o-busy .request-workspace::after,${t}.o-busy .pane-res::before,${t}.o-busy .topbar::before{animation-play-state:paused!important}
-/* always-on paint animations (not compositor-driven) are stepped: same look, 4–6× fewer repaints */
+/* always-on paint animations (not compositor-driven) are stepped: same look, 4\u20136\xD7 fewer repaints */
 ${t} .urlwrap:focus-within,${t} .cmdk-input:focus,${t} .cmdk input:focus{animation-timing-function:steps(54)!important}
 ${t} #aewAiDebug,${t} #aewAiTests{animation-timing-function:steps(60)!important}
 ${t} #resStat .pill,${t} #resStat .pill.o-pulse{animation-timing-function:ease-out,steps(40)!important}
 ${t} #resStat .pill:not(.o-pulse){animation-timing-function:steps(40)!important}
 ${t}.o-busy #aewAiDebug,${t}.o-busy #aewAiTests,${t}.o-busy #resStat .pill,${t}.o-busy .urlwrap{animation-play-state:paused!important}
 
-/* ===================== V62 — request tabs + compact URL bar =====================
+/* ===================== V62 \u2014 request tabs + compact URL bar =====================
    Tabs: every tab has exactly the same shape (12px top corners, flat bottom) and one fill clipped
    to that shape. The extra 14px "concave feet" pseudo-elements are gone: with 4px between tabs they
    painted square patches over the neighbouring tab and made corners look uneven / rectangular.
    The active tab joins the card because the card's top edge is drawn with a gap exactly under it
-   (the old 1–2px overlap was clipped by the horizontally scrolling tab strip, so a line remained). */
+   (the old 1\u20132px overlap was clipped by the horizontally scrolling tab strip, so a line remained). */
 ${t} .tabstrip{gap:6px!important;padding:0 12px 0 0!important}
 ${t} .tabstrip>.rtab,${t} .tabstrip>.rtab.active{
   height:40px!important;flex:0 1 196px!important;min-width:118px!important;max-width:240px;padding:0 14px!important;gap:9px!important;margin:0!important;font-size:13.5px!important;
@@ -779,12 +779,12 @@ ${t} .tabstrip-row{height:46px!important;min-height:46px!important}
 ${t} .request-workspace>.orbit-crumbs{box-shadow:none!important}
 ${t} .orbit-crumbs,${t} .request-workspace>#specialPane{border-top-color:transparent!important}
 ${t} .request-workspace>#specialPane{position:relative}
-/* V64: tabs always start at the card's left edge, so the card's top-left corner is always square —
+/* V64: tabs always start at the card's left edge, so the card's top-left corner is always square \u2014
    a rounded corner under an *inactive* first tab left a curved notch of sky between the two */
 ${t} .request-workspace>.orbit-crumbs,${t} .request-workspace>#specialPane,
 ${t} .request-workspace>.orbit-crumbs::before,${t} .request-workspace>.orbit-crumbs::after,${t} .request-workspace>#specialPane::after{border-top-left-radius:0!important}
 /* gradients start at the border edge: with the default padding-box origin the transparent top border
-   showed the repeated *bottom* of the gradient — a dark 1px seam right under the active tab */
+   showed the repeated *bottom* of the gradient \u2014 a dark 1px seam right under the active tab */
 ${t} .request-workspace>#specialPane,${t} .request-workspace>.orbit-crumbs{background-origin:border-box!important;background-repeat:no-repeat!important}
 /* tabs: fill stops inside the (semi-transparent) border, so the rounded border and the fill are the same shape */
 ${t} .tabstrip>.rtab.rtab,${t} .tabstrip>.rtab.active{background-clip:padding-box!important;background-origin:padding-box!important}
@@ -808,24 +808,24 @@ ${t} .orbit-crumbs .oc-path b{font-size:15px!important}
 ${t} #reqTabs .subtab,${t} #resTabs .subtab{height:42px!important;font-size:14px!important}
 @media (max-width:1200px){${t} #methodButton{min-width:96px!important}${t} .tabstrip>.rtab{min-width:104px!important}}
 
-/* ===================== V63 — left sidebar drag tracks the cursor =====================
+/* ===================== V63 \u2014 left sidebar drag tracks the cursor =====================
    A min-width of 330/280/240 px (to make room for the wider labelled rail) froze the sidebar while the
-   runtime kept shrinking it underneath; on release below 58 px it collapsed — the "jump to 0".
+   runtime kept shrinking it underneath; on release below 58 px it collapsed \u2014 the "jump to 0".
    Now the visible width is a continuous function of the runtime width (JS: --o-sbw-vis), so the panel
    follows the cursor all the way down to the rail and collapsing is seamless. */
 ${t} #leftSidebar:not(.collapsed){width:var(--o-sbw-vis,auto)!important;max-width:none!important}
 ${t} #leftSidebar .side-body{min-width:0!important;overflow:hidden auto}
 ${t} #leftSidebar.dragging .side-body{transition:none!important}
 
-/* ===================== V65 — rounded shadows are never cut =====================
+/* ===================== V65 \u2014 rounded shadows are never cut =====================
    .main and .body were overflow:hidden. .request-workspace fills .main exactly and the rails sit at the
-   edges of .body, so their soft, rounded drop shadows were clipped by those rectangles — the shadow
+   edges of .body, so their soft, rounded drop shadows were clipped by those rectangles \u2014 the shadow
    stopped in a straight line at the corners, which reads as broken CSS. The panels clip their own
    content, so the wrappers can let shadows through; #root still clips at the window edge. */
 ${t} .body,${t} .main,${t} #leftSidebar,${t} #rightSidebar,${t} .right-sidebar{overflow:visible!important}
 ${t} .main{contain:none!important}
 
-/* ===================== V68 — performance: compositor-only spotlight, cheaper paints =====================*/
+/* ===================== V68 \u2014 performance: compositor-only spotlight, cheaper paints =====================*/
 .o-spot,.o-spot-rim{display:none}
 ${t} .topbar,${t} .left-rail,${t} .side-body,${t} .right-rail,${t} .footbar{isolation:isolate}
 ${t} .topbar,${t} .left-rail,${t} .right-rail,${t} .footbar{position:relative}
@@ -839,9 +839,9 @@ ${t} .o-spot-rim>.o-spot-glow{width:290px;height:290px;margin:-145px 0 0 -145px;
 ${t} .o-spot-on>.o-spot>.o-spot-glow,${t} .o-spot-on>.o-spot-rim>.o-spot-glow{opacity:1}
 ${t}.o-busy .o-spot-glow,${t}.o-lite .o-spot-glow{opacity:0!important}
 
-/* ===================== V71 — default split =====================
-   The response can again be dragged all the way down (no forced minimum). Instead, the *default* split —
-   used until you drag the splitter yourself (no inline height yet) — accounts for the breadcrumb, URL row
+/* ===================== V71 \u2014 default split =====================
+   The response can again be dragged all the way down (no forced minimum). Instead, the *default* split \u2014
+   used until you drag the splitter yourself (no inline height yet) \u2014 accounts for the breadcrumb, URL row
    and tab strip this theme adds above the request pane, so a laptop-height window still shows the body. */
 ${t} .request-workspace > .pane-req:not([style*="height"]){height:34%!important}
 @media (max-height:800px){${t} .request-workspace > .pane-req:not([style*="height"]){height:28%!important}}

@@ -31,7 +31,8 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True, prefix='aew-themes-
             assert page.evaluate("document.documentElement.getAttribute('data-theme')") not in ('orbit', 'chibi', 'apple', 'apple-dark', 'isometric')
             heavy = {'theme-orbit.js', 'theme-chibi.js', 'theme-apple.js', 'theme-isometric.js'}
             assert not (heavy & set(loaded)), loaded                               # nothing heavy at start
-            assert page.evaluate("Object.keys(AEWThemes.sources()).sort()") == ['apple', 'apple-dark', 'chibi', 'isometric', 'orbit']
+            # Iso Studio: Studio and Studio Ink are drawn by theme-isometric.js too
+            assert page.evaluate("Object.keys(AEWThemes.sources()).sort()") == ['apple', 'apple-dark', 'chibi', 'isometric', 'orbit', 'studio', 'studio-ink']
             # pick Orbit: its script loads and styles the page
             page.evaluate("()=>{ document.documentElement.setAttribute('data-theme','orbit'); return AEWThemes.ensure('orbit'); }")
             assert 'theme-orbit.js' in loaded and 'theme-chibi.js' not in loaded, loaded
