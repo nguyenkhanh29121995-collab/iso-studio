@@ -6,6 +6,7 @@
  *   • keeps the shell's theme (studio | studio-ink): the saved workspace theme must not win when it loads;
  *   • answers the shell over postMessage (same origin only):
  *       studio:theme {theme}             studio:open-request {id}      studio:open-collection {id}
+ *       studio:lang {lang}               en | vi (aew-i18n-vi.js)
  *       studio:maps {collectionIds}      studio:run-collection {reqId, id} → studio:run-started {reqId, runId, requests}
  *       studio:command {id}              new-request | import | engineering | admin | collections | environments |
                                         history | flows | palette
@@ -75,6 +76,7 @@
     if (e.origin !== location.origin || e.source !== window.parent || !e.data || typeof e.data.type !== 'string') return;
     var m = e.data;
     if (m.type === 'studio:theme' && THEMES[m.theme]) { wanted = m.theme; applyTheme(); return; }
+    if (m.type === 'studio:lang') { if (window.AEWI18n) window.AEWI18n.set(m.lang); return; }
     if (m.type === 'studio:open-request' && m.id) {
       whenReady(function (a) { var ok = a.openRequest ? a.openRequest(String(m.id)) : false; post({ type: 'studio:opened', kind: 'request', id: m.id, ok: !!ok }); });
       return;
@@ -130,7 +132,12 @@
   // the active tab changes often and in many ways: a cheap check on clicks and keys keeps the button right
   document.addEventListener('click', function () { setTimeout(syncMapButton, 0); }, true);
   document.addEventListener('keyup', function () { setTimeout(syncMapButton, 0); }, true);
-  whenReady(function () { syncMapButton(); });
+  // …and whenever the tab strip changes (a request opened from the shell, a tab closed by a shortcut)
+  whenReady(function () {
+    syncMapButton();
+    var strip = document.getElementById('tabstrip');
+    if (strip && window.MutationObserver) new MutationObserver(function () { syncMapButton(); }).observe(strip, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+  });
 
   whenReady(function () { post({ type: 'studio:ready', app: 'api', t0: performance.timeOrigin }); });
 })();

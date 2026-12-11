@@ -5,3 +5,6 @@ shell/dist/
 apps/diagram/dist-studio/
 *.log
 .DS_Store
+.studio-data-e2e/
+apps/diagram/e2e-studio/.auth.json
+apps/diagram/test-results/

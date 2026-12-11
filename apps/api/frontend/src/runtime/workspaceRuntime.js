@@ -5045,8 +5045,9 @@ function leftSidebarOpenWidth(){
   // Same reasoning as rightSidebarOpenWidth(): the destination width, not
   // the possibly-still-animating one. applySidebarWidth() keeps this value
   // in sync on every drag frame and restore.
-  return Math.max(50,Math.round(Number(state.ui.sidebarWidth)||320));
+  return Math.max(50,Math.round(Math.min(Number(state.ui.sidebarWidth)||320,SIDEBAR_SHOWN||Infinity)));
 }
+var SIDEBAR_SHOWN=0;   // var: read by sidebarOpenWidth() before this line runs
 function applySidebarWidth(px){
   // Capped relative to what's actually LEFT of the window after the right
   // sidebar's current share and the center's guaranteed minimum — a plain
@@ -5056,11 +5057,14 @@ function applySidebarWidth(px){
   // separately and must not be inferred from the old 180px boundary.
   const roomForLeft=window.innerWidth-rightSidebarOpenWidth()-MIN_MAIN_PX;
   const cap=Math.max(180,Math.min(roomForLeft,window.innerWidth*0.7));
-  state.ui.sidebarWidth=Math.max(50,Math.min(Math.round(cap),Math.round(px)));
+  // The cap is about THIS window only: keep the width the user chose and show the capped one, so opening
+  // the workspace on a phone (or a narrow pane) does not save a squeezed sidebar for every other screen.
+  state.ui.sidebarWidth=Math.max(50,Math.round(px));
+  SIDEBAR_SHOWN=Math.max(50,Math.min(Math.round(cap),state.ui.sidebarWidth));
   // Skipped while collapsed — the .collapsed CSS class's own width has to
   // win then, and an inline style here would outrank it and defeat the
   // collapse entirely (inline beats a class regardless of source order).
-  if(!$('#leftSidebar').hasClass('collapsed')) $('.sidebar').css('width',state.ui.sidebarWidth+'px');
+  if(!$('#leftSidebar').hasClass('collapsed')) $('.sidebar').css('width',SIDEBAR_SHOWN+'px');
 }
 /* Re-sizes any root data-table columns against their CURRENT container width.
    renderDataTable() snapshots column px at render time; when the panes shrink

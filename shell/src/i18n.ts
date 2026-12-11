@@ -53,7 +53,7 @@ const VI: Record<string, string> = {
   'These settings apply to the whole studio: the API workspace and the diagram editor follow them.': 'Các cài đặt này áp dụng cho toàn studio: không gian API và trình vẽ sơ đồ đều làm theo.',
   'Appearance': 'Giao diện', 'Theme': 'Giao diện', 'Paper': 'Giấy', 'Cream paper, ink lines': 'Giấy kem, nét mực', 'Ink': 'Mực', 'Dark, for long sessions': 'Nền tối, cho phiên làm việc dài',
   'Match system': 'Theo hệ thống', 'Follows your computer': 'Theo cài đặt của máy', 'Language': 'Ngôn ngữ',
-  'The studio and the diagram editor switch language. The API workspace is in English.': 'Studio và trình vẽ sơ đồ đổi ngôn ngữ. Không gian API dùng tiếng Anh.',
+  'All three parts of the studio switch language. Code, URLs and your own names stay as they are.': 'Cả ba phần của studio đổi ngôn ngữ. Mã, URL và tên do bạn đặt được giữ nguyên.',
   'Account': 'Tài khoản', 'Accounts are kept by the API engine. The diagram editor signs you in with the same account.': 'Tài khoản do API engine quản lý. Trình vẽ sơ đồ đăng nhập bằng cùng tài khoản đó.',
   'Diagram account: connected.': 'Tài khoản sơ đồ: đã kết nối.', 'Diagram account: not connected — diagrams stay in this browser.': 'Tài khoản sơ đồ: chưa kết nối — sơ đồ chỉ lưu trong trình duyệt này.',
   'Check again': 'Kiểm tra lại', 'single sign-on': 'đăng nhập một lần', 'on': 'bật', 'off': 'tắt', 'Keyboard': 'Bàn phím',
@@ -66,6 +66,7 @@ const VI: Record<string, string> = {
   'That map is gone. Draw a new one.': 'Không còn bản đồ đó. Hãy vẽ bản đồ mới.',
   'This collection already has a map ({name}). Update it to keep its project and other pages, or draw a new one.':
     'Collection này đã có bản đồ ({name}). Cập nhật để giữ nguyên dự án và các trang khác, hoặc vẽ một bản đồ mới.',
+  '+{n} more': '+{n} nữa', '{list} — search them all': '{list} — tìm trong tất cả',
 };
 
 const NOUNS: Record<string, [string, string, string]> = {

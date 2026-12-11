@@ -44,6 +44,13 @@ services:
       API_DATABASE_URL: postgresql://studio:${POSTGRES_PASSWORD:-change-me}@db:5432/apiclient
       # one shared secret between the gateway and the Diagram engine (single sign-on); generated when empty
       STUDIO_SSO_SECRET: ${STUDIO_SSO_SECRET:-}
+      # gateway: HTTPS (PEM files inside the container), proxy trust, access log, sign-in limits
+      TLS_CERT: ${TLS_CERT:-}
+      TLS_KEY: ${TLS_KEY:-}
+      TRUST_PROXY: ${TRUST_PROXY:-0}
+      GATEWAY_ACCESS_LOG: ${GATEWAY_ACCESS_LOG:--}
+      LOGIN_RATE_MAX: ${LOGIN_RATE_MAX:-10}
+      LOGIN_RATE_WINDOW_S: ${LOGIN_RATE_WINDOW_S:-300}
       # AI features of the diagram editor (optional; the key stays on the server)
       AI_API_KEY: ${AI_API_KEY:-}
       AI_PROVIDER: ${AI_PROVIDER:-}

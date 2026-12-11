@@ -16,9 +16,19 @@ function shortUrl(u: string) {
 /** Blocks for the hero: collections on the left lot (height = number of requests), diagrams on the right
  *  (height = number of pages), a dashed path from a collection to the map drawn from it. */
 function benchFor(collections: ApiCollection[], diagrams: DiagramMeta[]) {
-  const cols = collections.slice(0, 6), diags = diagrams.slice(0, 6);
+  // a lot has six places: with more, the five that matter most stand and the sixth says how many are left
+  // (collections with a map first, then the largest; diagrams most recently changed first)
+  const maps = drawnMaps();
+  const LOT = 6;
+  const rankedCols = [...collections].sort((a, b) => (maps[b.id] ? 1 : 0) - (maps[a.id] ? 1 : 0) || b.requests.length - a.requests.length);
+  const rankedDiags = [...diagrams].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  const cols = rankedCols.slice(0, collections.length > LOT ? LOT - 1 : LOT), diags = rankedDiags.slice(0, diagrams.length > LOT ? LOT - 1 : LOT);
   const at = (i: number, gx0: number) => ({ gx: gx0 + (i % 2) * 2.1, gy: 0.8 + Math.floor(i / 2) * 2.1 });
   const blocks: BenchBlock[] = [];
+  const more = (n: number, i: number, gx0: number, key: string, noun: 'collection' | 'diagram') => blocks.push({
+    key, ...at(i, gx0), size: 1, height: 14, tone: 'ghost', label: t('+{n} more', { n }), title: t('{list} — search them all', { list: plural(n, noun) }),
+    onOpen: () => setState({ paletteOpen: true }),
+  });
   cols.forEach((c, i) => blocks.push({
     key: 'c:' + c.id, ...at(i, 0.75), size: 1, height: 16 + Math.min(c.requests.length, 18) * 3.4, tone: 'api',
     label: c.name, sub: String(c.requests.length), title: `${c.name} — ${plural(c.requests.length, 'request')}`,
@@ -29,11 +39,12 @@ function benchFor(collections: ApiCollection[], diagrams: DiagramMeta[]) {
     label: d.name, sub: d.pages > 1 ? String(d.pages) : undefined, title: `${d.name} — ${plural(d.pages, 'page')}`,
     onOpen: () => go('draw', ['project', d.id]),
   }));
+  if (collections.length > LOT) more(collections.length - cols.length, cols.length, 0.75, 'c:more', 'collection');
+  if (diagrams.length > LOT) more(diagrams.length - diags.length, diags.length, 6.2, 'd:more', 'diagram');
   if (!cols.length) blocks.push({ key: 'c:new', gx: 1.8, gy: 1.8, size: 1, height: 18, tone: 'ghost', label: t('Add a collection'), onOpen: () => go('api', ['do', 'import']) });
   if (!diags.length) blocks.push({ key: 'd:new', gx: 7.3, gy: 1.8, size: 1, height: 18, tone: 'ghost', label: t('New diagram'), onOpen: () => go('draw', ['new', 'blank']) });
-  const maps = drawnMaps();
   const links = cols.flatMap((c) => { const m = maps[c.id]; return m && diags.some((d) => d.id === m.diagramId) ? [{ from: 'c:' + c.id, to: 'd:' + m.diagramId }] : []; });
-  const rows = Math.max(Math.ceil(cols.length / 2), Math.ceil(diags.length / 2), 2);
+  const rows = Math.max(Math.ceil(Math.min(collections.length, LOT) / 2), Math.ceil(Math.min(diagrams.length, LOT) / 2), 2);
   const zones: BenchZone[] = [
     { gx: 0.3, gy: 0.3, w: 4.4, h: rows * 2.1 + 0.1, label: t('API collections') },
     { gx: 5.7, gy: 0.3, w: 4.4, h: rows * 2.1 + 0.1, label: t('Diagrams') },
@@ -60,7 +71,17 @@ export function Home() {
 
   // the Diagram module starts in the background: its projects (kept in this browser) fill the list, and
   // opening it later is instant
-  useEffect(() => { const id = setTimeout(() => mount('draw'), 900); return () => clearTimeout(id); }, []);
+  // (when the browser is idle — later on a phone, and not at all when the user asked to save data)
+  useEffect(() => {
+    if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
+    const wait = narrowQuery?.matches ? 2500 : 900;
+    let idle = 0;
+    const id = setTimeout(() => {
+      const ric = (window as Window & { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+      if (ric) idle = ric(() => mount('draw'), { timeout: 4000 }); else mount('draw');
+    }, wait);
+    return () => { clearTimeout(id); if (idle) (window as Window & { cancelIdleCallback?: (n: number) => void }).cancelIdleCallback?.(idle); };
+  }, []);
 
   const cols = collections ?? [];
   const diags = diagrams ?? [];

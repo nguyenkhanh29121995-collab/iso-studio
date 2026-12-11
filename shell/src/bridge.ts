@@ -28,7 +28,7 @@ let seq = 0;
 export const moduleUrl = (app: App) => {
   const theme = getState().resolvedTheme;
   return app === 'api'
-    ? `/app/?studio=1&theme=${theme === 'ink' ? 'studio-ink' : 'studio'}`
+    ? `/app/?studio=1&theme=${theme === 'ink' ? 'studio-ink' : 'studio'}&lang=${getState().lang}`
     : `/diagram/?studio=1&theme=${theme === 'ink' ? 'dark' : 'paper'}&lang=${getState().lang}`;
 };
 
@@ -64,7 +64,7 @@ export function pushTheme() {
   send('api', { type: 'studio:theme', theme: theme === 'ink' ? 'studio-ink' : 'studio' });
   send('draw', { type: 'studio:theme', theme: theme === 'ink' ? 'dark' : 'paper' });
 }
-export const pushLang = () => send('draw', { type: 'studio:lang', lang: getState().lang });
+export const pushLang = () => { const lang = getState().lang; send('draw', { type: 'studio:lang', lang }); send('api', { type: 'studio:lang', lang }); };
 
 function appOf(source: MessageEventSource | null): App | null {
   for (const app of ['api', 'draw'] as App[]) if (frames[app]?.contentWindow === source) return app;
@@ -86,6 +86,7 @@ export function installBridge(onNavigate: (href: string) => void) {
         const w = frames[app]?.contentWindow;
         for (const q of queue[app].splice(0)) w?.postMessage(q, location.origin);
         pushTheme();
+        if (app === 'api') pushLang();
         if (app === 'draw') { pushLang(); const d = m.doc as { id: string; name: string } | undefined; if (d) setState({ openDiagram: { id: d.id, name: d.name } }); void refreshLocalDiagrams(); }
         break;
       }

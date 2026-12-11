@@ -77,7 +77,7 @@ export function Settings() {
             <button type="button" role="radio" aria-checked={lang === 'en'} className={lang === 'en' ? 'on' : ''} onClick={() => setLang('en')}>English</button>
             <button type="button" role="radio" aria-checked={lang === 'vi'} className={lang === 'vi' ? 'on' : ''} onClick={() => setLang('vi')}>Tiếng Việt</button>
           </div>
-          <p className="muted small">{t('The studio and the diagram editor switch language. The API workspace is in English.')}</p>
+          <p className="muted small">{t('All three parts of the studio switch language. Code, URLs and your own names stay as they are.')}</p>
         </section>
 
         <section className="card setting">

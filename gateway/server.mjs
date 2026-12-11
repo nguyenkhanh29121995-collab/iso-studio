@@ -15,8 +15,12 @@
  * is built with base /diagram/ and VITE_API_URL=/diagram instead. No dependencies: node:http + node:net.
  */
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
+import { appendFileSync } from 'node:fs';
 import http from 'node:http';
+import https from 'node:https';
+import { accessLine, baseHeaders, LOGIN_PATHS, linkedSessions, parseCookies, rateLimiter, setCookieValue, shellCsp, withoutCookies } from './guard.mjs';
 import net from 'node:net';
+import zlib from 'node:zlib';
 import { dirname, extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -33,7 +37,20 @@ const cfg = {
   diagramDev: env.DIAGRAM_DEV_URL ? new URL(env.DIAGRAM_DEV_URL) : null,
   ssoSecret: env.STUDIO_SSO_SECRET || '',
   quiet: env.GATEWAY_QUIET === '1',
+  // HTTPS served by the gateway itself (PEM files); otherwise put it behind your own TLS proxy
+  tlsCert: env.TLS_CERT || '', tlsKey: env.TLS_KEY || '',
+  // only behind a proxy you run: take the client address from X-Forwarded-For (rate limits, logs)
+  trustProxy: env.TRUST_PROXY === '1',
+  accessLog: env.GATEWAY_ACCESS_LOG || '',            // a file; '-' = standard output; empty = off
+  loginMax: Number(env.LOGIN_RATE_MAX || 10),          // sign-in attempts per address …
+  loginWindowMs: Number(env.LOGIN_RATE_WINDOW_S || 300) * 1000,   // … in this many seconds
 };
+const HTTPS = !!(cfg.tlsCert && cfg.tlsKey);
+const BASE = baseHeaders({ https: HTTPS });
+const logins = rateLimiter({ max: cfg.loginMax, windowMs: cfg.loginWindowMs });
+const sessions = linkedSessions({ apiMe: (cookie) => fetchJson(cfg.api, '/api/me', cookie).then((r) => (r.status === 200 ? r.body : null)) });
+/** The browser's address: the socket, or the first X-Forwarded-For entry when the gateway sits behind a proxy you trust. */
+const clientIp = (req) => (cfg.trustProxy && req.headers['x-forwarded-for'] ? String(req.headers['x-forwarded-for']).split(',')[0].trim() : req.socket.remoteAddress || '');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
@@ -43,19 +60,50 @@ const MIME = {
   '.txt': 'text/plain; charset=utf-8', '.wasm': 'application/wasm',
 };
 const HOP = new Set(['connection', 'keep-alive', 'proxy-authenticate', 'proxy-authorization', 'te', 'trailer', 'transfer-encoding', 'upgrade']);
+/* ------------------------------------------------------------------ compression
+   The Diagram app's main bundle is ~800 KB and the API page loads dozens of scripts: compressed they are a
+   quarter of that. Static files are compressed once and kept; engine answers with a known length are
+   compressed on the way through; streams (server-sent events, long answers without a length) pass as they are. */
+const COMPRESSIBLE = /^(text\/(?!event-stream)|application\/(javascript|json|xml|manifest\+json|wasm)|image\/svg)/i;
+function pickEncoding(req) {
+  const a = String(req.headers['accept-encoding'] || '');
+  return /\bbr\b/.test(a) ? 'br' : /\bgzip\b/.test(a) ? 'gzip' : '';
+}
+const packed = new Map();   // file|mtime|encoding → Buffer
+let packedBytes = 0;
+function packedFile(file, st, enc) {
+  const key = `${file}|${st.mtimeMs}|${enc}`;
+  let buf = packed.get(key);
+  if (!buf) {
+    const raw = readFileSync(file);
+    buf = enc === 'br'
+      ? zlib.brotliCompressSync(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: raw.length } })
+      : zlib.gzipSync(raw, { level: 9 });
+    if (packedBytes > 200 * 1024 * 1024) { packed.clear(); packedBytes = 0; }
+    packed.set(key, buf); packedBytes += buf.length;
+  }
+  return buf;
+}
 const log = (...a) => { if (!cfg.quiet) console.log(new Date().toISOString().slice(11, 19), ...a); };
 
 /* ------------------------------------------------------------------ static files */
-function sendFile(req, res, file, { immutable = false, html = false } = {}) {
+function sendFile(req, res, file, { immutable = false, html = false, csp = '' } = {}) {
   const st = statSync(file);
   const type = MIME[extname(file).toLowerCase()] || 'application/octet-stream';
   const etag = `"${st.size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}"`;
   const headers = {
-    'Content-Type': type, 'Content-Length': st.size, ETag: etag, 'X-Content-Type-Options': 'nosniff',
+    ...BASE, 'Content-Type': type, 'Content-Length': st.size, ETag: etag,
     'Cache-Control': immutable ? 'public, max-age=31536000, immutable' : html ? 'no-cache' : 'public, max-age=300',
   };
-  if (html) headers['Referrer-Policy'] = 'same-origin';
+  if (csp) headers['Content-Security-Policy'] = csp;
   if (req.headers['if-none-match'] === etag) { res.writeHead(304, headers); return res.end(); }
+  const enc = st.size > 1024 && COMPRESSIBLE.test(type) ? pickEncoding(req) : '';
+  if (enc) {
+    const buf = packedFile(file, st, enc);
+    res.writeHead(200, { ...headers, 'Content-Encoding': enc, 'Content-Length': buf.length, Vary: 'Accept-Encoding' });
+    return res.end(req.method === 'HEAD' ? undefined : buf);
+  }
+  if (COMPRESSIBLE.test(type)) headers.Vary = 'Accept-Encoding';
   res.writeHead(200, headers);
   if (req.method === 'HEAD') return res.end();
   createReadStream(file).pipe(res);
@@ -76,7 +124,15 @@ function serveShell(req, res, path) {
     const f = fileUnder(cfg.shellDir, path);
     return f ? sendFile(req, res, f, { immutable: /-[\w-]{8,}\.\w+$/.test(f) }) : plain(res, 404, 'Not found');
   }
-  return sendFile(req, res, join(cfg.shellDir, 'index.html'), { html: true });
+  const index = join(cfg.shellDir, 'index.html');
+  return sendFile(req, res, index, { html: true, csp: shellCspFor(index) });
+}
+/** The shell page's CSP, worked out again only when the built page changes. */
+let cspCache = { mtime: 0, csp: '' };
+function shellCspFor(file) {
+  const m = statSync(file).mtimeMs;
+  if (m !== cspCache.mtime) cspCache = { mtime: m, csp: shellCsp(readFileSync(file, 'utf8')) };
+  return cspCache.csp;
 }
 
 function serveDiagram(req, res, path) {
@@ -91,12 +147,12 @@ function serveDiagram(req, res, path) {
 }
 
 function plain(res, status, text) {
-  res.writeHead(status, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.writeHead(status, { ...BASE, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(text);
 }
 function json(res, status, body, extra = {}) {
   const b = JSON.stringify(body);
-  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Length': Buffer.byteLength(b), ...extra });
+  res.writeHead(status, { ...BASE, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Length': Buffer.byteLength(b), ...extra });
   res.end(b);
 }
 
@@ -106,6 +162,8 @@ function forwardHeaders(req, target, extra = {}) {
   for (const [k, v] of Object.entries(req.headers)) {
     const key = k.toLowerCase();
     if (HOP.has(key) || key.startsWith('x-studio-')) continue;   // only the gateway may vouch for a person
+    // a browser could claim any address: X-Forwarded-* is only passed on from a proxy you run (TRUST_PROXY=1)
+    if (!cfg.trustProxy && key.startsWith('x-forwarded-')) continue;
     h[key] = v;
   }
   const ip = req.socket.remoteAddress || '';
@@ -120,13 +178,29 @@ function forwardHeaders(req, target, extra = {}) {
   return { ...h, ...extra };
 }
 
-function proxy(req, res, target, path, extra = {}) {
+function proxy(req, res, target, path, extra = {}, { onResponse, addHeaders } = {}) {
   const up = http.request({
     protocol: target.protocol, hostname: target.hostname, port: target.port, method: req.method, path,
     headers: forwardHeaders(req, target, extra),
   }, (r) => {
     const headers = {};
+    const own = new Set(Object.keys(r.headers).map((k) => k.toLowerCase()));
+    for (const [k, v] of Object.entries(BASE)) if (!own.has(k.toLowerCase())) headers[k] = v;
     for (const [k, v] of Object.entries(r.headers)) if (!HOP.has(k.toLowerCase())) headers[k] = v;
+    if (addHeaders) for (const [k, v] of Object.entries(addHeaders)) headers[k] = headers[k] ? [].concat(headers[k], v) : v;
+    onResponse?.(r);
+    const length = Number(r.headers['content-length'] || 0);
+    const enc = r.statusCode === 200 && req.method !== 'HEAD' && !r.headers['content-encoding'] && length > 1024 && COMPRESSIBLE.test(String(r.headers['content-type'] || '')) ? pickEncoding(req) : '';
+    if (enc) {
+      delete headers['content-length']; delete headers['Content-Length'];
+      headers['content-encoding'] = enc;
+      headers.vary = headers.vary ? `${headers.vary}, Accept-Encoding` : 'Accept-Encoding';
+      res.writeHead(r.statusCode || 502, r.statusMessage, headers);
+      const z = enc === 'br' ? zlib.createBrotliCompress({ params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 } }) : zlib.createGzip({ level: 6 });
+      z.on('error', () => res.destroy());
+      r.pipe(z).pipe(res);
+      return;
+    }
     res.writeHead(r.statusCode || 502, r.statusMessage, headers);
     r.pipe(res);
   });
@@ -183,8 +257,10 @@ async function studioSignIn(req, res) {
       protocol: cfg.diagram.protocol, hostname: cfg.diagram.hostname, port: cfg.diagram.port, method: 'POST', path: '/api/auth/studio',
       headers: forwardHeaders(req, cfg.diagram, { 'content-type': 'application/json', 'content-length': '2', 'x-requested-with': 'isodraw', 'x-studio-secret': cfg.ssoSecret, 'x-studio-user': who }),
     }, (r) => {
-      const headers = {};
+      const headers = { ...BASE };
       for (const [k, v] of Object.entries(r.headers)) if (!HOP.has(k.toLowerCase())) headers[k] = v;
+      // this Diagram session now belongs to that API session (see guard.mjs: one account)
+      if ((r.statusCode || 500) < 300) sessions.remember(setCookieValue(r.headers['set-cookie'], 'isodraw_sid'), u.id);
       res.writeHead(r.statusCode || 502, headers);
       r.pipe(res);
     });
@@ -202,19 +278,38 @@ async function health(req, res) {
     r.on('error', (e) => ok({ up: false, error: e.code || e.message }));
   });
   const [api, diagram] = await Promise.all([ping(cfg.api, '/api/ping'), ping(cfg.diagram, '/api/health')]);
-  json(res, 200, { ok: api.up && diagram.up, gateway: { up: true, version: VERSION, sso: !!cfg.ssoSecret }, api, diagram });
+  // 503 until both engines answer: load balancers, Docker and test runners wait for a real start
+  json(res, api.up && diagram.up ? 200 : 503, { ok: api.up && diagram.up, gateway: { up: true, version: VERSION, sso: !!cfg.ssoSecret }, api, diagram });
 }
 
 const VERSION = (() => { try { return JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version; } catch { return '0.0.0'; } })();
 
 /* ------------------------------------------------------------------ router */
-const server = http.createServer((req, res) => {
+async function route(req, res) {
   const url = new URL(req.url || '/', 'http://x');
   const path = url.pathname;
   try {
     if (path === '/healthz') return void health(req, res);
+    // sign-in attempts: a limit per address in front of both engines
+    if (req.method === 'POST' && LOGIN_PATHS.has(path)) {
+      const ip = clientIp(req);
+      const r = logins.hit(ip);
+      if (!r.ok) {
+        log('sign-in limit', ip, path);
+        return json(res, 429, { ok: false, error: `Too many sign-in attempts. Try again in ${Math.ceil(r.retryAfter / 60)} min.`, retryAfter: r.retryAfter }, { 'Retry-After': String(r.retryAfter) });
+      }
+      return proxy(req, res, path.startsWith('/diagram/') ? cfg.diagram : cfg.api, path.startsWith('/diagram/') ? req.url.slice('/diagram'.length) : req.url, {}, {
+        onResponse: (up) => { if ((up.statusCode || 500) < 300) logins.reset(ip); },
+      });
+    }
     if (path.startsWith('/diagram/api/')) {
       if (path === '/diagram/api/auth/studio' && req.method === 'POST') return void studioSignIn(req, res);
+      // one account: a Diagram session from the studio's sign-on ends with its API session
+      if (await sessions.mustDrop(req.headers.cookie)) {
+        return proxy(req, res, cfg.diagram, req.url.slice('/diagram'.length), { cookie: withoutCookies(req.headers.cookie, ['isodraw_sid']) }, {
+          addHeaders: { 'Set-Cookie': `isodraw_sid=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${HTTPS ? '; Secure' : ''}` },
+        });
+      }
       return proxy(req, res, cfg.diagram, req.url.slice('/diagram'.length));
     }
     if (path === '/diagram') { res.writeHead(301, { Location: '/diagram/' + url.search }); return res.end(); }
@@ -227,7 +322,22 @@ const server = http.createServer((req, res) => {
     log('error', path, e);
     if (!res.headersSent) json(res, 500, { ok: false, error: 'Gateway error' });
   }
-});
+}
+
+function onRequest(req, res) {
+  if (cfg.accessLog) {
+    const t0 = performance.now();
+    res.on('finish', () => {
+      const line = accessLine(req, res, performance.now() - t0, clientIp(req));
+      if (cfg.accessLog === '-') console.log(line);
+      else try { appendFileSync(cfg.accessLog, line + '\n'); } catch { /* the log must never take the studio down */ }
+    });
+  }
+  void route(req, res);
+}
+const server = HTTPS
+  ? https.createServer({ cert: readFileSync(cfg.tlsCert), key: readFileSync(cfg.tlsKey) }, onRequest)
+  : http.createServer(onRequest);
 
 server.on('upgrade', (req, socket, head) => {
   const path = (req.url || '/');
@@ -239,7 +349,7 @@ server.keepAliveTimeout = 65_000;
 server.headersTimeout = 70_000;
 
 server.listen(cfg.port, cfg.host, () => {
-  log(`Iso Studio gateway on http://localhost:${cfg.port}`);
+  log(`Iso Studio gateway on ${HTTPS ? 'https' : 'http'}://localhost:${cfg.port}`);
   log(`  API engine      ${cfg.api.origin}`);
   log(`  Diagram engine  ${cfg.diagram.origin}${cfg.ssoSecret ? '  (single sign-on on)' : ''}`);
 });

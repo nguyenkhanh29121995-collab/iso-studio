@@ -64,6 +64,24 @@ Trình duyệt ──► gateway :8080
 - **Hai module chạy trong khung (iframe) cùng origin** và nói chuyện với shell bằng `postMessage`:
   `apps/api/frontend/public/studio-bridge.js` và `apps/diagram/src/state/studio.ts`. Shell lo giao diện sáng/tối, ngôn ngữ, điều hướng, phím tắt toàn studio; mỗi module vẫn giữ nguyên toàn bộ chức năng của nó.
 - **Vẽ một collection** (Trang chủ, tìm kiếm, `Ctrl Shift K`): collection API → bản đồ API isometric — client, mỗi host một khối gateway, mỗi tài nguyên một bảng liệt kê các lệnh gọi. Biến `{{…}}` được điền từ môi trường chọn. Khối gắn link `studio:api/request/<id>` / `studio:api/collection/<id>`: bấm "Open link" trên sơ đồ là mở đúng request trong module API.
+- **Bản đồ API sống** (`shell/src/maps.ts`). Trang bản đồ có thanh riêng:
+  - **Cập nhật**: vẽ lại theo collection hiện tại, ngay trong dự án cũ (một bước hoàn tác).
+  - **Chạy tất cả**: gửi mỗi request một lần bằng chính collection runner của module API (cùng auth, biến, script). Bảng và host được tô dần theo kết quả: nhãn trạng thái, thước đo tỉ lệ thành công, `· 200 · 120 ms` cạnh từng lệnh gọi. Xong lượt chạy, mỗi tài nguyên có thêm bảng các trường lấy từ response JSON 2xx của nó.
+  - **Mở trong API**: quay về collection.
+  - Chiều ngược lại: request thuộc collection đã có bản đồ có nút **Map** cạnh Docs, bấm vào là mở bản đồ và chọn đúng bảng.
+  - Vẽ từ OpenAPI: nhập file OpenAPI thành collection (Import) rồi vẽ collection đó.
+- **Một tài khoản.** Phiên Draw tạo qua đăng nhập một lần chỉ còn hiệu lực khi phiên API còn: đăng xuất ở API, hoặc tài khoản API bị khoá hay đổi người, thì Draw cũng mất phiên ở request kế tiếp (`gateway/guard.mjs`). Phiên Draw của khách vào thẳng bằng link chia sẻ không bị ảnh hưởng.
+
+### Gateway: bảo mật và hiệu năng
+
+| Biến | Mặc định | Tác dụng |
+|---|---|---|
+| `TLS_CERT`, `TLS_KEY` | trống | Gateway tự phục vụ HTTPS (file PEM), bật HSTS. Để trống nếu đã có proxy TLS phía trước. |
+| `TRUST_PROXY` | `0` | `1`: lấy địa chỉ trình duyệt từ `X-Forwarded-For` của proxy bạn chạy. Mặc định gateway bỏ các header `X-Forwarded-*` do trình duyệt gửi. |
+| `LOGIN_RATE_MAX`, `LOGIN_RATE_WINDOW_S` | `10`, `300` | Số lần đăng nhập mỗi địa chỉ trong một khoảng thời gian, cho cả hai module. Đăng nhập đúng thì đếm lại từ đầu. |
+| `GATEWAY_ACCESS_LOG` | trống (`-` trong Docker) | Nhật ký truy cập, mỗi request một dòng: file, hoặc `-` để ghi ra log. Không ghi query string. |
+
+Gateway luôn thêm `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options: SAMEORIGIN`, `Permissions-Policy`, và CSP chặt cho trang shell (chỉ script của chính nó). File tĩnh và response của engine được nén brotli/gzip: bundle chính của Draw giảm từ khoảng 800 KB xuống khoảng 230 KB.
 
 ## Giao diện
 
@@ -72,7 +90,7 @@ Một ngôn ngữ thiết kế cho cả ba phần, lấy từ design system v1.8
 - **Shell**: cột điều hướng màu mực bên trái — mỗi module là một khối isometric, module đang dùng đứng trên tấm lime. Trang chủ vẽ cả không gian làm việc thành một "bàn làm việc" isometric: collection (tím) và sơ đồ (xanh mint), chiều cao khối theo số request / số trang, đường nét đứt nối collection với bản đồ vẽ từ nó.
 - **API workspace**: hai theme mới **Studio** và **Studio Ink** (`theme-isometric.js` nay chạy hoàn toàn bằng token; theme Isometric cũ giữ nguyên). Trong studio, logo và nút đổi theme của API workspace ẩn đi (shell lo phần đó); sidebar mặc định rộng hơn (320 px) để đọc được tên request.
 - **Draw**: giữ nguyên giao diện Iso Draw; trong studio chỉ ẩn khối logo.
-- Sáng (**Paper**), tối (**Ink**) hoặc theo hệ thống — đổi một chỗ, cả ba phần đổi theo. Tiếng Anh / Tiếng Việt cho shell và module vẽ.
+- Sáng (**Paper**), tối (**Ink**) hoặc theo hệ thống — đổi một chỗ, cả ba phần đổi theo. Tiếng Anh / Tiếng Việt cho cả shell, module API và module vẽ.
 - Điện thoại: cột điều hướng thành thanh dưới; Trang chủ xếp một cột.
 
 | Module API | Bản đồ API vẽ từ một collection | Điện thoại |
@@ -100,6 +118,9 @@ Mỗi ứng dụng vẫn có bộ lệnh và bộ test đầy đủ của riêng
 **apps/api**
 - `frontend/build/aewPublicAssets.mjs` được khôi phục: quy tắc `build/` trong `.gitignore` đã chặn luôn file này nên repo cũ không tự build được giao diện. Quy tắc nay là `/build/`.
 - Theme **Studio** / **Studio Ink**; mọi màu trong `theme-isometric.js` thành token.
+- `aew-i18n-vi.js`: tiếng Việt cho giao diện của module API (dịch phần chữ giao diện trên trang; tên request, URL, mã, response giữ nguyên).
+- Độ rộng sidebar: mở trên điện thoại không còn lưu một sidebar bị bóp hẹp cho mọi màn hình khác.
+- Build lặp lại cho ra đúng các file cũ (`aew-build.json` không còn ghi thời điểm build).
 - `studio-bridge.js`; `window.__AEW.openRequest(id)` mở request theo id (mở luôn collection/thư mục chứa nó). Trên điện thoại (≤ 720 px) thanh trên cùng gọn lại một hàng: tài khoản đã có ở thanh dưới của studio; trợ giúp và cài đặt proxy chỉ hiện trên màn hình rộng.
 - `app.py --host … --no-browser` (sau gateway: chỉ nghe 127.0.0.1, không tự mở trình duyệt).
 
@@ -109,4 +130,5 @@ Mỗi ứng dụng vẫn có bộ lệnh và bộ test đầy đủ của riêng
 - Khi module Draw không hiển thị (đang ở Trang chủ hay API), vòng vẽ 3D tạm dừng (`SceneRenderer.setPaused`) — không tốn CPU cho thứ không ai nhìn.
 - `src/state/studio.ts`: cầu nối với shell, link `studio:`, bộ vẽ bản đồ API từ collection (test: `tests/core/studio-map.test.ts`); bản dịch tiếng Việt trong `src/i18n-vi-studio.ts`.
 - Bảng Dữ liệu (Format → Data) trước đây viết cứng tiếng Anh; nay đi qua `t()` và có bản tiếng Việt.
+- Thanh bản đồ API (`src/ui/StudioMapBar.tsx`); `collectionPage`, `paintResults` trong `src/state/studio.ts`.
 - Bỏ script `prepare` (`git config core.hooksPath .githooks`): monorepo có một gốc git, hook tự push của repo cũ không còn chạy. CI cũ trong `apps/*/.github` cũng không còn chạy; CI của monorepo ở `.github/workflows/ci.yml`.

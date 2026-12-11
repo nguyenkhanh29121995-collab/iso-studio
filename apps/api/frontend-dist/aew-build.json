@@ -3,6 +3,7 @@
     "aew-dialog.js": "ab7bcffc9f",
     "aew-editor-core.js": "10938c6623",
     "aew-heavy-worker-v7.js": "d27f365c7e",
+    "aew-i18n-vi.js": "1c09039b0a",
     "aew-performance-v7.js": "311298878c",
     "aew-runtime-v8.js": "0bc2630a60",
     "aew-shared.js": "8cf6c7eb8a",
@@ -45,7 +46,7 @@
     "save-location.js": "b9d1cd4e12",
     "script-sandbox.js": "7a946687fb",
     "snippet-live.js": "d0e0ce2c14",
-    "studio-bridge.js": "d85dccb6b2",
+    "studio-bridge.js": "f81239e040",
     "theme-apple.js": "fea5d7426d",
     "theme-chibi-galaxy.webp": "6b21c41599",
     "theme-chibi-grain.webp": "89547d3c98",
@@ -65,5 +66,5 @@
     "workspace-settings-enhancement.js": "4bf0994bb0"
   },
   "monaco": "0.56.0",
-  "sourceHash": "0bbbc4b9c2366833"
+  "sourceHash": "fb07cca770c0bbb2"
 }

@@ -16,6 +16,7 @@
     "test:watch": "vitest",
     "i18n:check": "vitest run tests/core/i18n-complete.test.ts",
     "e2e": "playwright test",
+    "e2e:studio": "playwright test -c playwright.studio.config.ts",
     "e2e:prod": "npm run build && (vite preview --port 5181 --strictPort &) && sleep 2 && E2E_BASE_URL=http://localhost:5181 playwright test",
     "e2e:visual": "playwright test e2e/visual.spec.ts --project=desktop",
     "e2e:visual:update": "playwright test e2e/visual.spec.ts --project=desktop --update-snapshots",
