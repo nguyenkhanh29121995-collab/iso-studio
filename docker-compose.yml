@@ -34,7 +34,14 @@ services:
       cache: { condition: service_healthy }
     ports:
       - "${STUDIO_PORT:-8080}:8080"
+    # every other setting of .env (mail, OAuth, AI, retention…) reaches the engines; the ones below win
+    env_file:
+      - path: .env
+        required: false
     environment:
+      # fixed inside the container, whatever .env says for npm start
+      PORT: "8080"
+      STUDIO_DATA_DIR: /data
       # Diagram engine (Iso Draw Studio server)
       DATABASE_URL: postgres://studio:${POSTGRES_PASSWORD:-change-me}@db:5432/isodraw
       REDIS_URL: redis://cache:6379
