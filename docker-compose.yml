@@ -1,6 +1,10 @@
 # docker compose up --build   →  http://localhost:8080
-# First run: the API engine creates an "admin" account; its password is in the logs
-# (docker compose logs studio | grep password) and in the data volume (api/admin-initial-password.txt).
+# Admin account: STUDIO_ADMIN_USERNAME / STUDIO_ADMIN_PASSWORD in .env (else a random password in the logs).
+# Data lives in the volumes iso-studio_pgdata and iso-studio_studiodata:
+# `docker compose down` keeps them; `docker compose down -v` DELETES them.
+# A fixed project name: the data volumes are iso-studio_pgdata, … whatever the folder is called
+# (without it they were named after the folder, so the same project unzipped elsewhere started empty).
+name: iso-studio
 services:
   db:
     image: ${IMAGE_REGISTRY:-}postgres:16-alpine
@@ -35,6 +39,9 @@ services:
     ports:
       - "${STUDIO_PORT:-8080}:8080"
     # every other setting of .env (mail, OAuth, AI, retention…) reaches the engines; the ones below win
+    # lets the container reach a PostgreSQL running on this computer (host.docker.internal), on Linux too
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     env_file:
       - path: .env
         required: false
@@ -43,7 +50,8 @@ services:
       PORT: "8080"
       STUDIO_DATA_DIR: /data
       # Diagram engine (Iso Draw Studio server)
-      DATABASE_URL: postgres://studio:${POSTGRES_PASSWORD:-change-me}@db:5432/isodraw
+      # set ISODRAW_DATABASE_URL in .env to keep diagrams in a PostgreSQL you already run
+      DATABASE_URL: ${ISODRAW_DATABASE_URL:-postgres://studio:${POSTGRES_PASSWORD:-change-me}@db:5432/isodraw}
       REDIS_URL: redis://cache:6379
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080/diagram}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
@@ -52,7 +60,11 @@ services:
       STUDIO_ADMIN_PASSWORD: ${STUDIO_ADMIN_PASSWORD:-}
       STUDIO_ADMIN_NAME: ${STUDIO_ADMIN_NAME:-}
       # API engine (API Engineering Workspace)
-      API_DATABASE_URL: postgresql://studio:${POSTGRES_PASSWORD:-change-me}@db:5432/apiclient
+      # set API_DATABASE_URL in .env to use the API workspace you already have, e.g. a PostgreSQL on this computer:
+      #   API_DATABASE_URL=postgresql://postgres:PASSWORD@host.docker.internal:5432/apiclient
+      API_DATABASE_URL: ${API_DATABASE_URL:-postgresql://studio:${POSTGRES_PASSWORD:-change-me}@db:5432/apiclient}
+      # never fall back to an empty SQLite file when PostgreSQL cannot be reached: stop and say so
+      API_WORKSPACE_REQUIRE_POSTGRES: "1"
       # one shared secret between the gateway and the Diagram engine (single sign-on); generated when empty
       STUDIO_SSO_SECRET: ${STUDIO_SSO_SECRET:-}
       # gateway: HTTPS (PEM files inside the container), proxy trust, access log, sign-in limits

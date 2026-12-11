@@ -75,6 +75,21 @@ npm run seed:demo -- --password 'MẬT_KHẨU_ADMIN'
 npm run seed:demo -- --password "MẬT_KHẨU_ADMIN"
 ```
 
+### Giữ dữ liệu cũ
+
+Studio không tự tìm dữ liệu của bản API Engineering Workspace hay Iso Draw cũ. Hãy chỉ cho nó trong `.env`:
+
+| Bạn đang có | Thêm vào `.env` |
+|---|---|
+| PostgreSQL `apiclient` (ví dụ container `apiclient-postgres`, cổng 5432), chạy bằng `npm start` | `API_DATABASE_URL=postgresql://postgres:MAT_KHAU@localhost:5432/apiclient` |
+| Như trên, nhưng chạy studio bằng Docker | `API_DATABASE_URL=postgresql://postgres:MAT_KHAU@host.docker.internal:5432/apiclient` |
+| PostgreSQL của Iso Draw | `DATABASE_URL=…` (npm start) hoặc `ISODRAW_DATABASE_URL=…` (Docker, dùng `host.docker.internal`) |
+
+- Khi đã đặt database mà không kết nối được, studio dừng và báo lỗi, không lặng lẽ mở một workspace trống.
+- Docker: dữ liệu nằm trong volume `iso-studio_pgdata` và `iso-studio_studiodata`, tên cố định dù thư mục tên gì. `docker compose down` giữ dữ liệu; `docker compose down -v` **xoá** dữ liệu.
+- Đừng đổi `POSTGRES_PASSWORD` sau lần chạy Docker đầu tiên.
+- Sơ đồ lưu trong trình duyệt gắn với địa chỉ: sơ đồ đã vẽ ở bản Iso Draw cũ (ví dụ `localhost:5173`) không hiện ở `localhost:8080`. Hãy Export ở bản cũ rồi Import vào studio.
+
 ### 7. Khi cập nhật mã mới
 
 ```bash

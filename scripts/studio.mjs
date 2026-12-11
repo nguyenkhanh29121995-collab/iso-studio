@@ -81,7 +81,8 @@ process.on('SIGTERM', () => { stopping = true; stopAll(0); });
 
 // ---- API engine: API Engineering Workspace (Python standard library only)
 const apiArgs = ['app.py', String(API_PORT), '--data-dir', join(DATA, 'api'), '--host', env.API_ENGINE_HOST || '127.0.0.1', '--no-browser'];
-if (env.API_DATABASE_URL) apiArgs.push('--db', env.API_DATABASE_URL);
+// a database you named must be used: if it cannot be reached, stop rather than open an empty SQLite workspace
+if (env.API_DATABASE_URL) { apiArgs.push('--db', env.API_DATABASE_URL); env.API_WORKSPACE_REQUIRE_POSTGRES ??= '1'; }
 run('api', python, apiArgs, {
   // DATABASE_URL belongs to the Diagram engine; the API engine would read it too, so it gets its own (--db)
   cwd: join(ROOT, 'apps/api'), env: { PYTHONUNBUFFERED: '1', AEW_NO_BROWSER: '1', DATABASE_URL: '' },
