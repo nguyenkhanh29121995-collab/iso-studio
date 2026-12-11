@@ -240,6 +240,15 @@ lên `origin`. Nhiều lần lưu liên tiếp gộp thành một commit. Tuỳ 
 - Token lưu trong Git Credential Manager của Windows, không nằm trong dự án. Push lỗi (mất mạng, hết hạn token) thì
   5 phút thử lại một lần; nhật ký ở `.git/auto-sync.log`.
 
+Trên máy này autosync tự chạy ẩn mỗi lần đăng nhập Windows (Task Scheduler › **IsoStudio Git AutoSync**; dừng giữa chừng
+thì một phút sau tự chạy lại), nên không cần `npm run autosync`. Trong PowerShell:
+
+```powershell
+Get-ScheduledTask 'IsoStudio Git AutoSync'                              # xem trạng thái
+Stop-ScheduledTask 'IsoStudio Git AutoSync'                             # tạm dừng tới lần đăng nhập sau
+Unregister-ScheduledTask 'IsoStudio Git AutoSync' -Confirm:$false       # gỡ hẳn
+```
+
 ## Những gì đã sửa trong hai ứng dụng
 
 **apps/api**
