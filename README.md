@@ -93,7 +93,7 @@ Một ngôn ngữ thiết kế cho cả ba phần, lấy từ design system v1.8
 - Sáng (**Paper**), tối (**Ink**) hoặc theo hệ thống — đổi một chỗ, cả ba phần đổi theo. Tiếng Anh / Tiếng Việt cho cả shell, module API và module vẽ.
 - Điện thoại: cột điều hướng thành thanh dưới; Trang chủ xếp một cột.
 
-| Module API | Bản đồ API vẽ từ một collection | Điện thoại |
+| Module API | Bản đồ API sau khi "Chạy tất cả" | Điện thoại |
 |---|---|---|
 | ![API](docs/screenshots/api.png) | ![Bản đồ API](docs/screenshots/draw-api-map.png) | ![Điện thoại](docs/screenshots/phone-home.png) |
 
