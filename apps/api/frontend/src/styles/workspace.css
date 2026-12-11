@@ -3437,3 +3437,14 @@ html:not(#\#):not(#\#) *:hover{scrollbar-color:var(--aew-scroll-thumb-hover) tra
   html:not(#\#):not(#\#) *:hover::-webkit-scrollbar-thumb{background:var(--aew-scroll-thumb-hover)!important;background-clip:padding-box!important}
   html:not(#\#):not(#\#) *::-webkit-scrollbar-thumb:hover,html:not(#\#):not(#\#) *::-webkit-scrollbar-thumb:active{background:var(--aew-scroll-thumb-active)!important;background-clip:padding-box!important}
 }
+
+/* Phones: request and response cannot share one short screen (the response body got ~50px). The workspace
+   scrolls instead: the request keeps a usable height, the response gets most of a screen below it. */
+@media (max-width:720px){
+  .request-workspace{overflow-y:auto;overscroll-behavior:contain}
+  .request-workspace>.splitter{display:none}
+  .request-workspace>.pane-req{flex:0 0 auto!important;height:46vh!important;min-height:260px}
+  .request-workspace>.pane-res:not(.collapsed){flex:0 0 auto!important;height:82vh!important;min-height:440px}
+  .pane-res .res-toolbar{flex-wrap:wrap;row-gap:6px}
+  .pane-res #savedResPanel{max-height:96px}
+}

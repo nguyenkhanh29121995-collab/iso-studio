@@ -19,6 +19,8 @@ Lần đầu: đăng nhập bằng `admin` với mật khẩu API engine tạo r
 Muốn có sẵn dữ liệu mẫu để thử: `npm run seed:demo -- --password '<mật khẩu admin>'` (3 collection gọi API công khai thật, 2 môi trường).
 
 **Docker** (kèm PostgreSQL và Redis): `cp .env.example .env && docker compose up --build` → http://localhost:8080
+- Mật khẩu admin lần đầu: `docker compose logs studio | grep password`.
+- Mạng công ty có proxy ký lại HTTPS (npm báo lỗi chứng chỉ khi build): đặt `EXTRA_CA_FILE=/đường/dẫn/ca-cong-ty.pem` trong `.env`. Chứng chỉ chỉ được gắn lúc cài gói, không nằm trong image.
 
 | Biến môi trường | Ý nghĩa |
 |---|---|

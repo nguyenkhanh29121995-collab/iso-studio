@@ -27,6 +27,8 @@ services:
       context: .
       args:
         IMAGE_REGISTRY: ${IMAGE_REGISTRY:-}
+      # company proxy that re-signs HTTPS: EXTRA_CA_FILE=/path/to/ca.pem (an empty file means none)
+      secrets: [extra_ca]
     depends_on:
       db: { condition: service_healthy }
       cache: { condition: service_healthy }
@@ -52,3 +54,6 @@ services:
 volumes:
   pgdata:
   studiodata:
+secrets:
+  extra_ca:
+    file: ${EXTRA_CA_FILE:-./docker/no-extra-ca.pem}

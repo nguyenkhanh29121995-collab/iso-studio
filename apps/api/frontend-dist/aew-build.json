@@ -1,5 +1,4 @@
 {
-  "builtAt": "2026-12-10T18:36:40.612Z",
   "publicFiles": {
     "aew-dialog.js": "ab7bcffc9f",
     "aew-editor-core.js": "10938c6623",
@@ -66,5 +65,5 @@
     "workspace-settings-enhancement.js": "4bf0994bb0"
   },
   "monaco": "0.56.0",
-  "sourceHash": "9eddb259fc6582c2"
+  "sourceHash": "a20a64de67f7f073"
 }

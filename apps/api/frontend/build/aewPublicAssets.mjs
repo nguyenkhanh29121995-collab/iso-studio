@@ -14,7 +14,6 @@
  *  - aewPreloadRuntime() adds a modulepreload for the lazily imported workspace runtime chunk.
  */
 import { createHash } from 'node:crypto';
-import { transform } from 'esbuild';
 import { cpSync, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 
@@ -79,6 +78,7 @@ export default function aewPublicAssets() {
       for (const full of walk(publicDir)) {
         if (!full.endsWith('.js')) continue;
         const out = join(outDir, relative(publicDir, full));
+        const { transform } = await import('esbuild');   // only when building: the hash helper must load without it
         const { code } = await transform(readFileSync(full, 'utf8'), { loader: 'js', minify: true, legalComments: 'none', target: 'es2020' });
         writeFileSync(out, code);
       }
@@ -87,7 +87,8 @@ export default function aewPublicAssets() {
       const monaco = monacoVersion(root);
       const vs = join(root, 'node_modules', 'monaco-editor', 'min', 'vs');
       if (existsSync(vs)) cpSync(vs, join(outDir, 'monaco', 'vs'), { recursive: true });
-      const manifest = { builtAt: new Date().toISOString(), publicFiles, monaco, sourceHash: sourceHash(root) };
+      // no build time in here: building the same sources twice gives the same files, so git stays clean
+      const manifest = { publicFiles, monaco, sourceHash: sourceHash(root) };
       writeFileSync(join(outDir, 'aew-build.json'), JSON.stringify(manifest, null, 2) + '\n');
     },
   };

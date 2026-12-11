@@ -12,17 +12,20 @@ COPY shell/package*.json shell/
 COPY apps/diagram/package*.json apps/diagram/
 COPY apps/diagram/server/package*.json apps/diagram/server/
 COPY apps/api/frontend/package*.json apps/api/frontend/
-RUN npm ci --prefix shell --no-audit --no-fund \
+# Behind a company proxy that re-signs HTTPS: EXTRA_CA_FILE=/path/to/ca.pem docker compose build
+# (the certificate is mounted only while installing; it is not kept in the image)
+RUN --mount=type=secret,id=extra_ca,required=false \
+    if [ -s /run/secrets/extra_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/extra_ca npm_config_cafile=/run/secrets/extra_ca; fi \
+ && npm ci --prefix shell --no-audit --no-fund \
  && npm ci --prefix apps/diagram --no-audit --no-fund --ignore-scripts \
  && npm ci --prefix apps/diagram/server --no-audit --no-fund \
  && npm ci --prefix apps/api/frontend --no-audit --no-fund
 COPY . .
 RUN node scripts/build.mjs && npm prune --prefix apps/diagram/server --omit=dev
 
-# ---- runtime: Node 22 + Python 3 (standard library; psycopg for PostgreSQL)
+# ---- runtime: Node 22 + Python 3 (standard library; psycopg 3 from Debian for PostgreSQL — no pip needed)
 FROM ${IMAGE_REGISTRY}node:22-bookworm-slim
-RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-pip tzdata wget \
- && pip3 install --no-cache-dir --break-system-packages "psycopg[binary]>=3.2,<4" \
+RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-psycopg tzdata wget \
  && rm -rf /var/lib/apt/lists/*
 ENV NODE_ENV=production PYTHON=python3 STUDIO_DATA_DIR=/data PORT=8080 TZ=Asia/Ho_Chi_Minh
 WORKDIR /studio

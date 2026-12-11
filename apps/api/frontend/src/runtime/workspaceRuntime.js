@@ -8046,6 +8046,11 @@ $(document).on('contextmenu','[data-folder]',function(e){
 /* Iso Studio: open a request by id from outside the runtime — the studio shell, or a diagram drawn from a
    collection (its blocks link back with studio:api/request/<id>). The collection and every folder on the
    way down are opened first, so the row exists to click. */
+// Phones: request and response are stacked in one scrolling column, so Send brings the response into view.
+if(!window.__aewPhoneSendScroll){ window.__aewPhoneSendScroll=true;
+  document.addEventListener('click',e=>{ if(!(e.target&&e.target.closest&&e.target.closest('#send'))) return;
+    if(!window.matchMedia||!matchMedia('(max-width:720px)').matches) return;
+    setTimeout(()=>{ const r=document.querySelector('.request-workspace>.pane-res'); if(r) r.scrollIntoView({block:'start',behavior:'smooth'}); },60); },true); }
 function studioOpenRequest(id){
   const item=findItem(id); if(!item||isFolder(item)) return false;
   const col=state.collections.find(c=>c.id===collectionIdForItem(id)); if(!col) return false;
