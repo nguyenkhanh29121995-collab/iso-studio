@@ -4,15 +4,14 @@ import { setCloudDiagrams, refreshLocalDiagrams } from './bridge';
 import { getState, setState, type User } from './store';
 
 export async function bootSession() {
-  const user = await api.currentUser();
-  if (user) return enter(user);
-  setState({ auth: 'signedOut', firstRun: await api.loginHelp() });
+  const me = await api.currentUser();
+  if (me?.user) return enter(me.user);
+  setState({ auth: 'signedOut', drawOnly: !!me?.drawOnly, firstRun: await api.loginHelp() });
 }
 
+/** Signed in (to the Diagram engine, which keeps the studio's accounts): both modules know the person now. */
 export async function enter(user: User) {
-  setState({ auth: 'signedIn', user, diagramAccount: 'pending' });
-  const linked = await api.connectDiagramAccount();
-  setState({ diagramAccount: linked ? 'ok' : 'off' });
+  setState({ auth: 'signedIn', user, diagramAccount: 'ok', drawOnly: false });
   await refreshData();
 }
 

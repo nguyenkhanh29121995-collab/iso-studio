@@ -45,7 +45,7 @@ export function rateLimiter({ max = 10, windowMs = 5 * 60_000, now = () => Date.
 }
 
 /** Sign-in routes of both engines (behind the gateway's paths). */
-export const LOGIN_PATHS = new Set(['/api/login', '/diagram/api/auth/login', '/diagram/api/auth/register', '/diagram/api/auth/2fa', '/diagram/api/auth/forgot']);
+export const LOGIN_PATHS = new Set(['/api/login', '/diagram/api/auth/login', '/diagram/api/auth/login/2fa', '/diagram/api/auth/register', '/diagram/api/auth/2fa', '/diagram/api/auth/forgot']);
 
 /* ------------------------------------------------------------------ headers */
 /** Hashes of the inline scripts of an HTML page, for a CSP that allows exactly those. */
@@ -79,43 +79,33 @@ export function baseHeaders({ https = false } = {}) {
 
 /* ------------------------------------------------------------------ one account */
 /**
- * A Diagram session that the studio's single sign-on made is only good while the API session it came from is.
- * The gateway sees every sign-on, so it remembers which Diagram session belongs to which API user; on later
- * Diagram requests, mustDrop(cookieHeader) is true when that API session has ended or now belongs to someone
- * else, and the gateway then forwards the request without the Diagram session (and clears it in the browser).
- * Diagram sessions the gateway did not make (shared links, guests who signed in to the Diagram engine
- * directly) are left alone. API answers are cached briefly so the engine is not asked on every request.
+ * The studio's accounts live in the Diagram engine. For the API engine the gateway says who the person is:
+ * get(cookieHeader) reads the Diagram session (cookie isodraw_sid) through diagramMe and answers the person —
+ * {id, email, name, admin, studio} — or null (no session, ended, guest). Answers are cached briefly (a short
+ * time for "nobody") so the Diagram engine is not asked on every request; forget(token) drops one at sign-out.
  */
-export function linkedSessions({ apiMe, ttlMs = 15_000, now = () => Date.now(), apiCookie = 'session', diagramCookie = 'isodraw_sid', maxLinks = 20_000 }) {
-  const links = new Map();   // Diagram session token → API user id
-  const cache = new Map();   // API session token → {at, id|null}
-  async function apiUser(cookieHeader, token) {
-    const hit = cache.get(token);
-    if (hit && now() - hit.at < ttlMs) return hit.id;
-    const a = token ? await apiMe(cookieHeader) : null;
-    const id = a?.ok && a.user ? String(a.user.id) : null;
-    if (cache.size > 5000) cache.clear();
-    cache.set(token, { at: now(), id });
-    return id;
-  }
+export function studioIdentities({ diagramMe, ttlMs = 10_000, emptyTtlMs = 2_000, now = () => Date.now(), cookie = 'isodraw_sid', max = 20_000 }) {
+  const cache = new Map();   // Diagram session token → {at, who}
   return {
-    remember(diagramToken, apiUserId) {
-      if (!diagramToken || !apiUserId) return;
-      if (links.size >= maxLinks) links.delete(links.keys().next().value);
-      links.set(diagramToken, String(apiUserId));
+    async get(cookieHeader) {
+      const token = parseCookies(cookieHeader)[cookie] || '';
+      if (!token) return null;
+      const hit = cache.get(token);
+      if (hit && now() - hit.at < (hit.who ? ttlMs : emptyTtlMs)) return hit.who;
+      const me = await diagramMe(`${cookie}=${token}`);
+      const u = me?.user;
+      const who = u && u.id && !u.guest
+        ? { id: String(u.id), email: u.email || '', name: u.name || '', admin: !!u.admin, studio: !!u.studio }
+        : null;
+      if (cache.size >= max) cache.delete(cache.keys().next().value);
+      cache.set(token, { at: now(), who });
+      return who;
     },
-    async mustDrop(cookieHeader) {
-      const c = parseCookies(cookieHeader);
-      const owner = links.get(c[diagramCookie] || '');
-      if (!owner) return false;
-      const id = await apiUser(cookieHeader, c[apiCookie] || '');
-      if (id === owner) return false;
-      links.delete(c[diagramCookie]);
-      return true;
-    },
-    forget(diagramToken) { links.delete(diagramToken); },
+    forget(cookieHeader) { const token = parseCookies(cookieHeader)[cookie]; if (token) cache.delete(token); },
   };
 }
+/** X-Studio-User: the person, as base64url JSON. */
+export const identityHeader = (who) => Buffer.from(JSON.stringify(who)).toString('base64url');
 /** The token of a Set-Cookie header (or list of them) for the named cookie, if any. */
 export function setCookieValue(setCookie, name) {
   for (const line of [].concat(setCookie || [])) {

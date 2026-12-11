@@ -346,7 +346,7 @@ test('the simulation panel and the timeline resize from both edges; tabs keep th
     await set(open);
     const el = page.locator(body);
     await expect(el).toBeVisible();
-    const a = (await el.boundingBox())!, min = body === '.sim-panel' ? 560 : 500;
+    const a = (await el.boundingBox())!, min = 560; // v1.40: one minimum width for both tabs
     await drag(`${body} > .float-edge.r`, -160);
     const b = (await el.boundingBox())!;
     expect(Math.abs(b.x - a.x)).toBeLessThan(2);                             // the left edge stays

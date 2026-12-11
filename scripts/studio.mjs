@@ -9,6 +9,8 @@
  *                                          every diagram is still saved in the browser)
  *   REDIS_URL=redis://…                   the Diagram engine's cache (optional)
  *   API_DATABASE_URL=postgresql://…       the API engine in PostgreSQL (default: SQLite in .studio-data/api)
+ *   STUDIO_DATABASE_URL=postgresql://…    one database for both engines, each in its own schema
+ *                                         (isodraw, apiclient; made when missing) — see scripts/database.mjs
  *
  * Settings can also live in a .env file next to package.json (same names; the real environment wins), e.g.
  *   STUDIO_ADMIN_USERNAME=admin  STUDIO_ADMIN_PASSWORD=…   the admin account, kept in step at every start
@@ -16,10 +18,12 @@
  * Data lives in .studio-data/ (API workspace database, single sign-on secret). Ctrl+C stops everything.
  */
 import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { engineUrls, prepareDatabase } from './database.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const env = process.env;
@@ -41,9 +45,12 @@ const DATA = resolve(ROOT, env.STUDIO_DATA_DIR || '.studio-data');
 const PORT = Number(env.PORT || 8080);
 const API_PORT = Number(env.API_ENGINE_PORT || 8000);
 const DIAGRAM_PORT = Number(env.DIAGRAM_ENGINE_PORT || 8787);
+// in Docker the gateway listens on 8080 inside the container; people open STUDIO_PORT on their computer
+const SHOWN_PORT = existsSync('/.dockerenv') && env.STUDIO_PORT ? env.STUDIO_PORT : PORT;
 mkdirSync(join(DATA, 'api'), { recursive: true });
 
-// one secret per installation, shared by the gateway and the Diagram engine (never sent to a browser)
+// one secret per installation, shared by the gateway and both engines (never sent to a browser): with it the
+// Diagram engine keeps the studio's accounts and the API engine trusts the person the gateway names
 const secretFile = join(DATA, 'sso-secret');
 const SSO = env.STUDIO_SSO_SECRET || (existsSync(secretFile) ? readFileSync(secretFile, 'utf8').trim() : (() => {
   const s = randomBytes(32).toString('base64url'); writeFileSync(secretFile, s + '\n', { mode: 0o600 }); return s;
@@ -51,6 +58,31 @@ const SSO = env.STUDIO_SSO_SECRET || (existsSync(secretFile) ? readFileSync(secr
 
 const python = env.PYTHON || (process.platform === 'win32' ? 'py' : 'python3');
 const diagramServer = join(ROOT, 'apps/diagram/server');
+
+// ---- one database for the whole studio (STUDIO_DATABASE_URL): each engine in its own schema of it.
+// DATABASE_URL / API_DATABASE_URL, when set, still give one engine another database.
+// Docker: without STUDIO_DATABASE_URL the studio uses its own PostgreSQL (service db); the password is
+// encoded here, so any character can be in POSTGRES_PASSWORD
+if (!env.STUDIO_DATABASE_URL && env.STUDIO_BUNDLED_DB_HOST) {
+  env.STUDIO_DATABASE_URL = `postgresql://studio:${encodeURIComponent(env.POSTGRES_PASSWORD || 'change-me')}@${env.STUDIO_BUNDLED_DB_HOST}:5432/iso-studio`;
+}
+if (env.STUDIO_DATABASE_URL) {
+  try {
+    const urls = engineUrls(env.STUDIO_DATABASE_URL, { drawSchema: env.STUDIO_DRAW_SCHEMA || undefined, apiSchema: env.STUDIO_API_SCHEMA || undefined, inContainer: existsSync('/.dockerenv') });
+    const dropped = await prepareDatabase(createRequire(join(diagramServer, 'package.json'))('pg'), urls, { reset: env.STUDIO_RESET_DATABASE });
+    if (dropped.length) {
+      // a new start: what this computer kept about the old accounts goes too (the sign-on secret stays)
+      for (const f of [join(DATA, 'diagram-accounts.json'), join(DATA, 'api', 'admin-initial-password.txt')]) rmSync(f, { force: true });
+      console.log(`  STUDIO_RESET_DATABASE=${env.STUDIO_RESET_DATABASE}: the database was emptied (schemas dropped: ${dropped.join(', ')}); every table is made again`);
+    }
+    if (!env.DATABASE_URL) env.DATABASE_URL = urls.draw; else console.log('  Draw module: DATABASE_URL is set, so it does not use STUDIO_DATABASE_URL');
+    if (!env.API_DATABASE_URL) env.API_DATABASE_URL = urls.api; else console.log('  API module: API_DATABASE_URL is set, so it does not use STUDIO_DATABASE_URL');
+    console.log(`  Database: ${urls.base.replace(/\/\/([^:@/]+):[^@]*@/, '//$1:***@')}  (schemas ${urls.schemas.draw}, ${urls.schemas.api})`);
+  } catch (e) {
+    console.error(`\n  ${e.message}\n`);
+    process.exit(1);
+  }
+}
 const builtServer = join(diagramServer, 'dist/main.js');
 const children = [];
 const COLORS = { api: '\x1b[35m', diagram: '\x1b[36m', gateway: '\x1b[33m' };
@@ -85,13 +117,14 @@ const apiArgs = ['app.py', String(API_PORT), '--data-dir', join(DATA, 'api'), '-
 if (env.API_DATABASE_URL) { apiArgs.push('--db', env.API_DATABASE_URL); env.API_WORKSPACE_REQUIRE_POSTGRES ??= '1'; }
 run('api', python, apiArgs, {
   // DATABASE_URL belongs to the Diagram engine; the API engine would read it too, so it gets its own (--db)
-  cwd: join(ROOT, 'apps/api'), env: { PYTHONUNBUFFERED: '1', AEW_NO_BROWSER: '1', DATABASE_URL: '' },
+  cwd: join(ROOT, 'apps/api'), env: { PYTHONUNBUFFERED: '1', AEW_NO_BROWSER: '1', DATABASE_URL: '', STUDIO_SSO_SECRET: SSO },
 });
 
 // ---- Diagram engine: Iso Draw Studio server (accounts, projects, sharing, live co-editing)
 const diagramEnv = {
   PORT: String(DIAGRAM_PORT), HOST: env.DIAGRAM_ENGINE_HOST || '127.0.0.1', STUDIO_SSO_SECRET: SSO, TRUST_PROXY: '1',
-  ...(env.DATABASE_URL ? {} : { STORE: 'memory' }), ...(env.REDIS_URL ? {} : { CACHE: 'memory' }),
+  // without PostgreSQL the engine runs in memory; it keeps the studio's accounts, so those go to a file
+  ...(env.DATABASE_URL ? {} : { STORE: 'memory', ACCOUNTS_FILE: join(DATA, 'diagram-accounts.json') }), ...(env.REDIS_URL ? {} : { CACHE: 'memory' }),
 };
 if (existsSync(builtServer)) run('diagram', process.execPath, [builtServer], { cwd: diagramServer, env: diagramEnv });
 else run('diagram', process.execPath, ['--import', 'tsx', 'src/main.ts'], { cwd: diagramServer, env: diagramEnv });
@@ -102,5 +135,5 @@ run('gateway', process.execPath, [join(ROOT, 'gateway/server.mjs')], {
 });
 
 console.log(env.STUDIO_ADMIN_PASSWORD
-  ? `\n  Iso Studio → http://localhost:${PORT}\n  Sign in as "${env.STUDIO_ADMIN_USERNAME || 'admin'}" with the password set in .env (STUDIO_ADMIN_PASSWORD)\n`
-  : `\n  Iso Studio → http://localhost:${PORT}\n  First run: sign in as "admin" with the password in ${join(DATA, 'api', 'admin-initial-password.txt')}\n`);
+  ? `\n  Iso Studio → http://localhost:${SHOWN_PORT}\n  Sign in as "${env.STUDIO_ADMIN_USERNAME || 'admin'}" with the password set in .env (STUDIO_ADMIN_PASSWORD)\n`
+  : `\n  Iso Studio → http://localhost:${SHOWN_PORT}\n  First run: sign in as "admin" with the password in ${join(DATA, 'api', 'admin-initial-password.txt')}\n  (or set STUDIO_ADMIN_PASSWORD in .env)\n`);

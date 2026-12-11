@@ -226,6 +226,8 @@ export const VI_ADMIN: Record<string, string> = {
   'This server requires admins to use two-factor authentication. Turn it on in the Account dialog, then open the Admin panel again.': 'Server này yêu cầu admin dùng xác thực 2 lớp. Bật nó trong hộp thoại Tài khoản rồi mở lại Trang quản trị.',
   'Open Account': 'Mở Tài khoản',
   'Role & security': 'Vai trò & bảo mật',
+  'Can use the API module': 'Được dùng module API', 'staff always can': 'nhân sự quản trị luôn được dùng',
+  'Guest accounts have the Draw module only': 'Tài khoản khách chỉ dùng được module Vẽ',
   'Role': 'Vai trò',
   'Two-factor': 'Xác thực 2 lớp',
   'Reset two-factor': 'Đặt lại xác thực 2 lớp',

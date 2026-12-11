@@ -12,3 +12,5 @@ export function readMotionHeight(): number {
 export function writeMotionHeight(height: number) {
   try { const saved = JSON.parse(localStorage.getItem(KEY) || '{}'); localStorage.setItem(KEY, JSON.stringify({ ...saved, height })); } catch { /* private browsing */ }
 }
+/** v1.40 — the narrowest the panel gets, the same in both tabs (docked at the bottom or top / on a side) */
+export const MOTION_MIN_W = { bottom: 560, side: 420 } as const;

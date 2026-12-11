@@ -1,10 +1,55 @@
+# Iso Studio — one .gitignore for the whole repository (paths are from the repository root)
+
+# dependencies, builds, caches
 node_modules/
-.studio-data/
-.env
-shell/dist/
-apps/diagram/dist-studio/
+__pycache__/
+*.pyc
+*.tsbuildinfo
+*.local
+*.rdb
 *.log
 .DS_Store
+.idea/
+shell/dist/
+apps/diagram/dist/
+apps/diagram/dist-studio/
+apps/diagram/test-results/
+apps/diagram/playwright-report/
+apps/api/frontend/src/runtime/.classic-extract.js
+apps/api/frontend-dist.bak/
+apps/api/dist/
+apps/api/build/
+apps/api/*.spec
+apps/api/tests/ui/node_modules/
+apps/api/.venv-tests/
+apps/api/build-log.txt
+apps/api/build-report.txt
+apps/api/build-result.zip
+
+# secrets — never in history (.env.example / .env.studio are the templates)
+.env
+.env.*
+!.env.example
+!.env.studio
+.workspace-secrets.key
+license-private.key
+*.aewlic
+admin-initial-password.txt
+.claude/settings.local.json
+
+# local data of the running studio and of each engine
+.studio-data/
 .studio-data-e2e/
 apps/diagram/e2e-studio/.auth.json
-apps/diagram/test-results/
+backups/
+apps/api/workspace.db
+apps/api/workspace.db-*
+apps/api/logs/
+apps/api/recovery/
+apps/api/diagnostics/
+apps/api/config/
+apps/api/cache/
+apps/api/.trial
+
+# company CA certificate for docker builds behind a re-signing proxy (see Dockerfile)
+docker/extra-ca.pem

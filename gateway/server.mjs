@@ -5,11 +5,14 @@
  *   /_shell/*              shell assets
  *   /app/                  the API workspace page (API engine "/")
  *   /diagram/api/*         Diagram engine API, HTTP and WebSocket (the /diagram prefix is removed)
- *   /diagram/api/auth/studio   single sign-on: the API engine session is checked here, then the
- *                          Diagram engine gets the person in X-Studio-User with the shared secret
  *   /diagram/*             Diagram app (static build, SPA fallback)
  *   /healthz               gateway + both engines
  *   everything else        API engine, unchanged (/api/*, /assets/*, helper scripts, /mock/*, /monaco/*)
+ *
+ * One account: the studio's accounts live in the Diagram engine (sign-in there). Every request to the API engine
+ * gets the person of the Diagram session in X-Studio-User, with the shared secret (X-Studio-Secret); the API
+ * engine has no sign-in of its own then. At start the gateway moves the API engine's older accounts to the
+ * Diagram engine (syncAccounts).
  *
  * The API engine keeps the root because its page and ~60 helper scripts use absolute paths; the Diagram app
  * is built with base /diagram/ and VITE_API_URL=/diagram instead. No dependencies: node:http + node:net.
@@ -18,7 +21,7 @@ import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { appendFileSync } from 'node:fs';
 import http from 'node:http';
 import https from 'node:https';
-import { accessLine, baseHeaders, LOGIN_PATHS, linkedSessions, parseCookies, rateLimiter, setCookieValue, shellCsp, withoutCookies } from './guard.mjs';
+import { accessLine, baseHeaders, identityHeader, LOGIN_PATHS, rateLimiter, shellCsp, studioIdentities } from './guard.mjs';
 import net from 'node:net';
 import zlib from 'node:zlib';
 import { dirname, extname, join, normalize, resolve, sep } from 'node:path';
@@ -48,7 +51,13 @@ const cfg = {
 const HTTPS = !!(cfg.tlsCert && cfg.tlsKey);
 const BASE = baseHeaders({ https: HTTPS });
 const logins = rateLimiter({ max: cfg.loginMax, windowMs: cfg.loginWindowMs });
-const sessions = linkedSessions({ apiMe: (cookie) => fetchJson(cfg.api, '/api/me', cookie).then((r) => (r.status === 200 ? r.body : null)) });
+const people = studioIdentities({ diagramMe: (cookie) => fetchJson(cfg.diagram, '/api/auth/me', cookie).then((r) => (r.status === 200 ? r.body : null)) });
+/** Headers that tell the API engine who the person is (none without a Diagram session or without the secret). */
+async function identityFor(req) {
+  if (!cfg.ssoSecret) return {};
+  const who = await people.get(req.headers.cookie);
+  return who ? { 'x-studio-user': identityHeader(who), 'x-studio-secret': cfg.ssoSecret } : {};
+}
 /** The browser's address: the socket, or the first X-Forwarded-For entry when the gateway sits behind a proxy you trust. */
 const clientIp = (req) => (cfg.trustProxy && req.headers['x-forwarded-for'] ? String(req.headers['x-forwarded-for']).split(',')[0].trim() : req.socket.remoteAddress || '');
 
@@ -213,9 +222,9 @@ function proxy(req, res, target, path, extra = {}, { onResponse, addHeaders } = 
   req.pipe(up);
 }
 
-function proxyUpgrade(req, socket, head, target, path) {
+function proxyUpgrade(req, socket, head, target, path, extra = {}) {
   const up = net.connect(Number(target.port) || 80, target.hostname, () => {
-    const headers = forwardHeaders(req, target);
+    const headers = forwardHeaders(req, target, extra);
     headers.connection = 'Upgrade';
     headers.upgrade = req.headers.upgrade;
     const lines = [`${req.method} ${path} HTTP/1.1`, ...Object.entries(headers).flatMap(([k, v]) => (Array.isArray(v) ? v.map((x) => `${k}: ${x}`) : [`${k}: ${v}`]))];
@@ -227,11 +236,12 @@ function proxyUpgrade(req, socket, head, target, path) {
   up.on('error', end); socket.on('error', end);
 }
 
-/** GET a JSON document from an engine with the caller's cookies (used to read the API engine session). */
-function fetchJson(target, path, cookie) {
+/** A JSON document from an engine: GET with the caller's cookies (who is signed in), or POST a body (account move). */
+function fetchJson(target, path, cookie, { method = 'GET', body, headers = {} } = {}) {
   return new Promise((resolveP) => {
-    const r = http.request({ protocol: target.protocol, hostname: target.hostname, port: target.port, path, method: 'GET',
-      headers: { cookie: cookie || '', accept: 'application/json' }, timeout: 5000 }, (res) => {
+    const data = body === undefined ? null : Buffer.from(JSON.stringify(body));
+    const r = http.request({ protocol: target.protocol, hostname: target.hostname, port: target.port, path, method,
+      headers: { cookie: cookie || '', accept: 'application/json', ...(data ? { 'content-type': 'application/json', 'content-length': data.length } : {}), ...headers }, timeout: 15000 }, (res) => {
       let body = '';
       res.setEncoding('utf8');
       res.on('data', (c) => { body += c; });
@@ -239,34 +249,26 @@ function fetchJson(target, path, cookie) {
     });
     r.on('timeout', () => r.destroy(new Error('timeout')));
     r.on('error', () => resolveP({ status: 0, body: null }));
-    r.end();
+    r.end(data ?? undefined);
   });
 }
 
-/* ------------------------------------------------------------------ single sign-on */
-async function studioSignIn(req, res) {
-  if (!cfg.ssoSecret) return json(res, 404, { ok: false, error: 'Single sign-on is off (STUDIO_SSO_SECRET is not set)' });
-  const me = await fetchJson(cfg.api, '/api/me', req.headers.cookie);
-  if (me.status !== 200 || !me.body?.ok || !me.body.user) return json(res, 401, { ok: false, error: 'Sign in to the studio first', authRequired: true });
-  const u = me.body.user;
-  const who = Buffer.from(JSON.stringify({ id: u.id, username: u.username, displayName: u.displayName, role: u.role, email: u.email })).toString('base64url');
-  // drain the (empty) body, then call the Diagram engine as a JSON write like any other
-  req.resume();
-  req.on('end', () => {
-    const up = http.request({
-      protocol: cfg.diagram.protocol, hostname: cfg.diagram.hostname, port: cfg.diagram.port, method: 'POST', path: '/api/auth/studio',
-      headers: forwardHeaders(req, cfg.diagram, { 'content-type': 'application/json', 'content-length': '2', 'x-requested-with': 'isodraw', 'x-studio-secret': cfg.ssoSecret, 'x-studio-user': who }),
-    }, (r) => {
-      const headers = { ...BASE };
-      for (const [k, v] of Object.entries(r.headers)) if (!HOP.has(k.toLowerCase())) headers[k] = v;
-      // this Diagram session now belongs to that API session (see guard.mjs: one account)
-      if ((r.statusCode || 500) < 300) sessions.remember(setCookieValue(r.headers['set-cookie'], 'isodraw_sid'), u.id);
-      res.writeHead(r.statusCode || 502, headers);
-      r.pipe(res);
-    });
-    up.on('error', (e) => json(res, 502, { ok: false, error: `Diagram engine is not reachable (${e.code || e.message})`, engineDown: true }));
-    up.end('{}');
-  });
+/* ------------------------------------------------------------------ one account */
+/** The API engine's accounts that are not in the Diagram engine yet move there (with their password), and the
+ *  API engine learns which account each became. Runs at start, again until both engines have answered. */
+async function syncAccounts(attempt = 0) {
+  if (!cfg.ssoSecret) return;
+  const secret = { 'x-studio-secret': cfg.ssoSecret, 'x-requested-with': 'isodraw' };
+  const retry = () => { if (attempt < 120) setTimeout(() => void syncAccounts(attempt + 1), 5000).unref(); };
+  const list = await fetchJson(cfg.api, '/api/studio/accounts', '', { headers: secret });
+  if (list.status !== 200 || !list.body?.ok) return retry();
+  const accounts = list.body.accounts || [];
+  if (!accounts.length) return;
+  const moved = await fetchJson(cfg.diagram, '/api/auth/studio/import', '', { method: 'POST', body: { accounts }, headers: secret });
+  if (moved.status !== 200 || !moved.body?.links) { log('account move: the Diagram engine answered', moved.status); return retry(); }
+  const linked = await fetchJson(cfg.api, '/api/studio/accounts/link', '', { method: 'POST', body: { links: moved.body.links }, headers: secret });
+  if (linked.status !== 200) { log('account move: the API engine answered', linked.status); return retry(); }
+  log(`accounts: ${linked.body?.linked ?? 0} account(s) of the API engine now sign in through the studio`);
 }
 
 /* ------------------------------------------------------------------ health */
@@ -298,26 +300,21 @@ async function route(req, res) {
         log('sign-in limit', ip, path);
         return json(res, 429, { ok: false, error: `Too many sign-in attempts. Try again in ${Math.ceil(r.retryAfter / 60)} min.`, retryAfter: r.retryAfter }, { 'Retry-After': String(r.retryAfter) });
       }
-      return proxy(req, res, path.startsWith('/diagram/') ? cfg.diagram : cfg.api, path.startsWith('/diagram/') ? req.url.slice('/diagram'.length) : req.url, {}, {
+      return proxy(req, res, path.startsWith('/diagram/') ? cfg.diagram : cfg.api, path.startsWith('/diagram/') ? req.url.slice('/diagram'.length) : req.url, path.startsWith('/diagram/') ? {} : await identityFor(req), {
         onResponse: (up) => { if ((up.statusCode || 500) < 300) logins.reset(ip); },
       });
     }
     if (path.startsWith('/diagram/api/')) {
-      if (path === '/diagram/api/auth/studio' && req.method === 'POST') return void studioSignIn(req, res);
-      // one account: a Diagram session from the studio's sign-on ends with its API session
-      if (await sessions.mustDrop(req.headers.cookie)) {
-        return proxy(req, res, cfg.diagram, req.url.slice('/diagram'.length), { cookie: withoutCookies(req.headers.cookie, ['isodraw_sid']) }, {
-          addHeaders: { 'Set-Cookie': `isodraw_sid=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${HTTPS ? '; Secure' : ''}` },
-        });
-      }
+      // signing out (or in as someone else): the API engine must not keep seeing the old person
+      if (path.startsWith('/diagram/api/auth/')) people.forget(req.headers.cookie);
       return proxy(req, res, cfg.diagram, req.url.slice('/diagram'.length));
     }
     if (path === '/diagram') { res.writeHead(301, { Location: '/diagram/' + url.search }); return res.end(); }
     if (path.startsWith('/diagram/')) return serveDiagram(req, res, path);
     if (path === '/' || path === '/index.html' || path.startsWith('/_shell/')) return serveShell(req, res, path);
     if (path === '/app') { res.writeHead(301, { Location: '/app/' + url.search }); return res.end(); }
-    if (path === '/app/') return proxy(req, res, cfg.api, '/' + url.search);
-    return proxy(req, res, cfg.api, req.url);
+    if (path === '/app/') return proxy(req, res, cfg.api, '/' + url.search, await identityFor(req));
+    return proxy(req, res, cfg.api, req.url, await identityFor(req));
   } catch (e) {
     log('error', path, e);
     if (!res.headersSent) json(res, 500, { ok: false, error: 'Gateway error' });
@@ -343,7 +340,7 @@ server.on('upgrade', (req, socket, head) => {
   const path = (req.url || '/');
   if (path.startsWith('/diagram/api/')) return proxyUpgrade(req, socket, head, cfg.diagram, path.slice('/diagram'.length));
   if (cfg.diagramDev && path.startsWith('/diagram/')) return proxyUpgrade(req, socket, head, cfg.diagramDev, path);
-  return proxyUpgrade(req, socket, head, cfg.api, path);
+  void identityFor(req).then((extra) => proxyUpgrade(req, socket, head, cfg.api, path, extra), () => socket.destroy());
 });
 server.keepAliveTimeout = 65_000;
 server.headersTimeout = 70_000;
@@ -351,6 +348,7 @@ server.headersTimeout = 70_000;
 server.listen(cfg.port, cfg.host, () => {
   log(`Iso Studio gateway on ${HTTPS ? 'https' : 'http'}://localhost:${cfg.port}`);
   log(`  API engine      ${cfg.api.origin}`);
-  log(`  Diagram engine  ${cfg.diagram.origin}${cfg.ssoSecret ? '  (single sign-on on)' : ''}`);
+  log(`  Diagram engine  ${cfg.diagram.origin}${cfg.ssoSecret ? '  (keeps the studio accounts)' : ''}`);
+  void syncAccounts();
 });
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => server.close(() => process.exit(0)));

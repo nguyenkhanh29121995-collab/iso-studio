@@ -5,11 +5,11 @@ ROOT=Path(__file__).resolve().parents[1]
 checks={}
 
 # Milestone artifacts / backend services
-checks['P0 correctness docs']=(ROOT/'P0_CORRECTNESS_HARDENING.md').exists()
+checks['P0 correctness docs']=(ROOT.parents[1]/'docs/prompts/api/P0_CORRECTNESS_HARDENING.md').exists()
 checks['P1 concurrency service']=(ROOT/'app/services/request_executor.py').exists()
 checks['P2 HTTP pool']=(ROOT/'app/services/http_pool.py').exists()
 checks['P3 frontend lifecycle']=(ROOT/'frontend/src/runtime/lifecycle.js').exists()
-checks['P4 discovery 2']=(ROOT/'P4_DISCOVERY_2_IMPLEMENTATION.md').exists()
+checks['P4 discovery 2']=(ROOT.parents[1]/'docs/prompts/api/P4_DISCOVERY_2_IMPLEMENTATION.md').exists()
 checks['P5 AI executor']=(ROOT/'app/services/ai_executor.py').exists()
 checks['P6 observability']=(ROOT/'app/services/observability_runtime.py').exists() and (ROOT/'app/services/retention.py').exists()
 checks['P7 performance baseline']=(ROOT/'app/services/performance_baseline.py').exists() and (ROOT/'tools/perf_baseline.py').exists()

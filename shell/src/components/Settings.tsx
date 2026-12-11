@@ -46,7 +46,6 @@ export function Settings() {
   const lang = useStudio((s) => s.lang);
   const user = useStudio((s) => s.user);
   const health = useStudio((s) => s.health);
-  const account = useStudio((s) => s.diagramAccount);
   const setTheme = (id: ThemeChoice) => { setState({ theme: id, resolvedTheme: resolveTheme(id) }); pushTheme(); };
   const setLang = (l: 'en' | 'vi') => { setState({ lang: l }); pushLang(); };
   const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
@@ -93,7 +92,7 @@ export function Settings() {
               <button type="button" className="btn" onClick={() => void signOutEverywhere()}><LogOut size={16} /> {t('Sign out')}</button>
             </div>
           </div>
-          <p className="muted small">{t('Accounts are kept by the API engine. The diagram editor signs you in with the same account.')} {account === 'ok' ? t('Diagram account: connected.') : account === 'off' ? t('Diagram account: not connected — diagrams stay in this browser.') : ''}</p>
+          <p className="muted small">{t('One account for the whole studio: both modules use it. Administrators manage people in Admin → Users.')}</p>
         </section>
 
         <section className="card setting">

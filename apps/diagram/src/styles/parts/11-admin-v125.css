@@ -37,7 +37,7 @@
   display: inline-block; position: relative; width: var(--admin-check-size); height: var(--admin-check-size);
   min-width: var(--admin-check-size); max-width: var(--admin-check-size); min-height: var(--admin-check-size); max-height: var(--admin-check-size);
   flex: 0 0 var(--admin-check-size); padding: 0; margin: 0; border: 1.5px solid var(--ink); border-radius: 4px;
-  background: var(--panel); box-shadow: 1px 1px 0 var(--line); vertical-align: middle; cursor: pointer;
+  background: var(--panel); box-shadow: 1px 1px 0 var(--line); vertical-align: middle; cursor: var(--cur-pointer);
   transform: none; transition: background-color .12s, border-color .12s;
 }
 .admin-page input[type="checkbox"]:not(.pswitch input):is(:checked, :indeterminate) { background: var(--lime); }
@@ -46,7 +46,7 @@
 .admin-page input[type="checkbox"]:not(.pswitch input):indeterminate::after { opacity: 1; width: 9px; height: 2px; top: 50%; background: #2b2a27; border: 0; transform: translate(-50%, -50%); }
 .admin-page input[type="checkbox"]:not(.pswitch input):focus { outline: none; }
 .admin-page input[type="checkbox"]:not(.pswitch input):focus-visible { outline: 2px solid var(--sel); outline-offset: 2px; }
-.admin-page input[type="checkbox"]:not(.pswitch input):disabled { opacity: .55; cursor: not-allowed; }
+.admin-page input[type="checkbox"]:not(.pswitch input):disabled { opacity: .55; cursor: var(--cur-not-allowed); }
 .admin-page .pswitch { width: 38px; height: 21px; min-width: 38px; max-width: 38px; flex: 0 0 38px; box-sizing: border-box; }
 .admin-page .pswitch input[type="checkbox"] { position: absolute; inset: 0; width: 100%; height: 100%; min-width: 0; min-height: 0; max-width: none; max-height: none; margin: 0; padding: 0; opacity: 0; z-index: 1; }
 .admin-page .pswitch .knob { pointer-events: none; box-sizing: border-box; }
@@ -200,10 +200,10 @@
    optional local card rearrangement. Tables and individual form fields are not draggable. */
 .admin-page .admin-layout-toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px; margin:0 0 12px; min-width:0; }
 .admin-page .admin-layout-toolbar .muted { flex:1 1 160px; }
-.admin-page [data-admin-movable] { position:relative; outline:1px dashed var(--accent-line,var(--line)); outline-offset:-1px; cursor:grab; }
+.admin-page [data-admin-movable] { position:relative; outline:1px dashed var(--accent-line,var(--line)); outline-offset:-1px; cursor:var(--cur-grab); }
 .admin-page [data-admin-movable]::before { content:'⠿'; position:absolute; z-index:4; top:3px; right:4px; border:1px solid var(--line); background:var(--panel); color:var(--ink-2); border-radius:4px; padding:1px 5px; font-size:16px; line-height:18px; pointer-events:none; }
 .admin-page [data-admin-movable]:focus-visible { outline:2px solid var(--sel); }
-.admin-page .admin-card-dragging { opacity:.48; cursor:grabbing; }
+.admin-page .admin-card-dragging { opacity:.48; cursor:var(--cur-grabbing); }
 .admin-page [data-admin-drop="before"] { box-shadow:0 -4px 0 var(--sel)!important; }
 .admin-page [data-admin-drop="after"] { box-shadow:0 4px 0 var(--sel)!important; }
 .admin-page [style*="--admin-masonry-order"] { order:var(--admin-masonry-order,0); }
@@ -378,5 +378,5 @@
 .admin-page .group-edit-status { min-height: 28px; display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-2); margin-bottom: 8px; }
 .admin-page .group-edit-status.locked { color: var(--ink); background: var(--panel-2); border-radius: var(--r-sm); padding-inline: 8px; }
 .admin-page .group-edit-fields:disabled > .au-cols { opacity: .58; }
-.admin-page .group-edit-fields:disabled :is(input,button,select,textarea,label) { cursor: not-allowed; }
+.admin-page .group-edit-fields:disabled :is(input,button,select,textarea,label) { cursor: var(--cur-not-allowed); }
 .admin-page .group-edit-fields:disabled :is(button,input,select,textarea):disabled { pointer-events: none; }

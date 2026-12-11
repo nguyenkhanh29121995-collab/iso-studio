@@ -12,6 +12,7 @@ import { ALL_SHAPES_ON, type ShapeRules } from '../../core/shapeAccess';
 import { TREE, useLock } from './shared';
 import { DeleteUser, ROLE_HINT, ROLE_LABEL, ROLES, UserSessions, ViewAs } from './AdminPeople';
 import { downloadBlob } from './shared';
+import { STUDIO_BUILD } from '../../state/studio';
 
 /** Per-user editor: personal feature off-list, personal limits, rename /
  *  email / password, and deletion. Overrides can only DISABLE — the global
@@ -109,6 +110,7 @@ export function UserEditor({ user, scope, onChanged, onDeleted }: { user: C.Admi
             {ROLES.map((r) => <option key={r} value={r}>{t(ROLE_LABEL[r])}</option>)}
           </Select>
           <small className="muted">{t(ROLE_HINT[user.role ?? 'user'])} {t('Group managers are set in Groups.')}</small></label>
+        {STUDIO_BUILD && <StudioAccess user={user} canEdit={scope === 'admin'} />}
         <div className="acts">
           <span className="muted small">{t('Two-factor')}: <b>{user.twoFactor ? t('On') : t('Off')}</b></span>
           {user.twoFactor && <button type="button" className="btn sm" disabled={busy !== ''} onClick={() => void run('2fa', async () => { await C.adminEditUserFull(user.id, { reset2fa: true }); onChanged(); }, t('Two-factor reset — they can sign in with the password and set it up again'))}>{t('Reset two-factor')}</button>}
@@ -231,5 +233,26 @@ export function SubSec({ title, hint, children, grid = true }: { title: string; 
       </header>
       <div className={grid ? 'asub-body' : 'asub-body plain'}>{children}</div>
     </section>
+  );
+}
+
+/** Iso Studio: may this account use the API module too? Staff always may; accounts an administrator made,
+ *  moved from the API engine or from the company directory may until turned off here; self sign-ups and
+ *  social sign-ins (people a diagram is shared with) may not until turned on here. */
+function StudioAccess({ user, canEdit }: { user: C.AdminUser; canEdit: boolean }) {
+  const [state, setState] = useState<{ member: boolean; staff: boolean; guest: boolean } | null>(null);
+  const [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  useEffect(() => { let on = true; C.adminStudioAccess(user.id).then((r) => { if (on) setState(r); }).catch((e: Error) => { if (on) setErr(e.message); }); return () => { on = false; }; }, [user.id]);
+  if (err) return <p className="err small" role="alert">{err}</p>;
+  if (!state || state.guest) return null;
+  const toggle = async (member: boolean) => {
+    setBusy(true); setErr('');
+    try { const r = await C.adminSetStudioAccess(user.id, member); setState({ ...state, member: r.member }); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+  };
+  return (
+    <label className="au-feat" data-admin-key="studio-access">
+      <input type="checkbox" className="pcheck" checked={state.member} disabled={busy || !canEdit || state.staff} onChange={(e) => void toggle(e.target.checked)} />
+      <span>{t('Can use the API module')}{state.staff ? <small className="muted"> — {t('staff always can')}</small> : null}</span>
+    </label>
   );
 }

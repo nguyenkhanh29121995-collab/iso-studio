@@ -2,7 +2,7 @@ import { Select } from './Select';
 import { Icon } from './Icon';
 import { useFloatDrag } from './useFloatDrag';
 import { MotionCorner, MotionTabs } from './MotionTabs';
-import { MOTION_DEFAULT_H } from './motionHeight';
+import { clampMotionHeight, MOTION_DEFAULT_H, MOTION_MIN_W } from './motionHeight';
 import { useWide } from './sim/useWide';
 import { useServerConfig } from '../state/config';
 import { t } from '../i18n';
@@ -37,7 +37,7 @@ export function TimelineEditor({ spec: saved, editable }: { spec?: TimelineSpec;
       const saved = JSON.parse(localStorage.getItem('isodraw.timeline.layout') || '{}');
       // width is kept in px (not a share of the stage): resizing the side panels must not stretch or
       // squeeze a timeline that still fits; CSS max-width only narrows it when the stage gets too small
-      return { height: Math.max(220, Math.min(700, Number(saved.height) || MOTION_DEFAULT_H)), labelWidth: Math.max(140, Math.min(480, Number(saved.labelWidth) || 240)),
+      return { height: clampMotionHeight(Number(saved.height) || MOTION_DEFAULT_H), labelWidth: Math.max(140, Math.min(480, Number(saved.labelWidth) || 240)),
         widthPx: Number(saved.widthPx) >= 500 && Number(saved.widthPx) <= 8000 ? Math.round(Number(saved.widthPx)) : undefined as number | undefined };
     } catch { return { height: MOTION_DEFAULT_H, labelWidth: 240, widthPx: undefined as number | undefined }; }
   });
@@ -48,7 +48,7 @@ export function TimelineEditor({ spec: saved, editable }: { spec?: TimelineSpec;
   // v1.35: the timeline is a tab of the simulation panel — same dock, same place and width (see MotionTabs)
   const dock = useEditor((s) => s.settings.simDock ?? 'bottom');
   const side = dock === 'left' || dock === 'right';
-  const drag = useFloatDrag(side ? 'simPanel.side' : 'simPanel', wide, { minWidth: side ? 420 : 500, movable: dock === 'bottom' });
+  const drag = useFloatDrag(side ? 'simPanel.side' : 'simPanel', wide, { minWidth: side ? MOTION_MIN_W.side : MOTION_MIN_W.bottom, movable: dock === 'bottom' });
   const setPanel = (el: HTMLElement | null) => { panel.current = el; drag.ref.current = el; };
   const resizing = useRef<{ id: number; kind: 'height' | 'label'; start: number; value: number } | null>(null);
   // Paint progress in the playback frame even when the 3D canvas delays a React commit.
@@ -73,7 +73,8 @@ export function TimelineEditor({ spec: saved, editable }: { spec?: TimelineSpec;
     const drag = resizing.current;
     if (!drag || drag.id !== event.pointerId) return;
     if (drag.kind === 'height') {
-      const height = Math.round(Math.max(220, Math.min(innerHeight * .7, drag.value + drag.start - event.clientY)));
+      // docked at the top the grip is on the bottom edge: dragging down makes it taller
+      const height = clampMotionHeight(drag.value + (dock === 'top' ? event.clientY - drag.start : drag.start - event.clientY));
       if (height < drag.value - 8) setDetailsOpen(false);
       setLayout((old) => ({ ...old, height }));
     }
@@ -173,8 +174,9 @@ export function TimelineEditor({ spec: saved, editable }: { spec?: TimelineSpec;
 
   return <section ref={setPanel} className={'timeline-body' + (drag.dragging ? ' dragging' : '')} aria-label={t('Animation timeline')}
     style={{ height: layout.height, width: '100%', '--timeline-label-width': `${layout.labelWidth}px`, ...(wide ? drag.style : {}) } as CSSProperties}>
-    <button type="button" className="timeline-height-grip" aria-label={t('Resize timeline height')} title={t('Drag to resize timeline height')}
-      onPointerDown={(event) => resizeStart(event, 'height')} onPointerMove={resizeMove} onPointerUp={resizeEnd} onPointerCancel={resizeEnd} />
+    {!side && <button type="button" className={'timeline-height-grip' + (dock === 'top' ? ' at-bottom' : '') + (resizing.current?.kind === 'height' ? ' sizing' : '')} aria-label={t('Resize timeline height')} title={t('Drag to resize timeline height')}
+      onPointerDown={(event) => resizeStart(event, 'height')} onPointerMove={resizeMove} onPointerUp={resizeEnd} onPointerCancel={resizeEnd}
+      onKeyDown={(event) => { if (event.key === 'ArrowUp' || event.key === 'ArrowDown') { event.preventDefault(); const height = clampMotionHeight(layout.height + ((event.key === 'ArrowUp') !== (dock === 'top') ? 20 : -20)); setLayout((old) => ({ ...old, height })); } }} />}
     {wide && <>
       {dock !== 'left' && <button type="button" className="float-edge l" {...drag.edge('left')} aria-label={t('Resize the timeline from its left edge')}
         title={t('Drag to change the width · ← → · double-click: default width')} />}

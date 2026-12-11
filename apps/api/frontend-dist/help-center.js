@@ -122,6 +122,6 @@ pm.environment.set("token", json.token);</pre>
 .aew-tour-card h4{margin:2px 0 6px;font-size:14.5px}.aew-tour-card p{margin:0 0 12px;color:var(--fg2);font-size:13px;line-height:1.55}
 .aew-tour-step{font-size:11px;color:var(--fg3)}
 .aew-tour-actions{display:flex;align-items:center;gap:6px}
-.aew-welcome{position:fixed;left:84px;bottom:46px;z-index:9000;width:320px;background:var(--bg3,var(--bg2));border:1px solid var(--line2,var(--line));border-radius:var(--r-lg,12px);box-shadow:var(--shadow,0 18px 50px rgba(0,0,0,.4));padding:14px 16px;color:var(--fg);animation:popInUp .18s var(--ease,ease)}
-.aew-welcome p{margin:6px 0 12px;color:var(--fg2);font-size:12.5px;line-height:1.5}.aew-welcome div{display:flex;gap:6px;align-items:center}
+.aew-welcome{position:fixed;left:84px;bottom:46px;z-index:9000;width:max-content;min-width:320px;max-width:min(420px,calc(100vw - 100px));background:var(--bg3,var(--bg2));border:1px solid var(--line2,var(--line));border-radius:var(--r-lg,12px);box-shadow:var(--shadow,0 18px 50px rgba(0,0,0,.4));padding:14px 16px;color:var(--fg);animation:popInUp .18s var(--ease,ease)}
+.aew-welcome p{margin:6px 0 12px;color:var(--fg2);font-size:12.5px;line-height:1.5}.aew-welcome div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.aew-welcome div button{white-space:nowrap;flex:0 0 auto}
 `,R=document.createElement("style");R.id="aew-help-style",R.textContent=X,(document.head||document.documentElement).appendChild(R),window.AEWHelp={version:"v26-help-center",open:w,tour:E,welcome:()=>U(!0),_steps:M}})();

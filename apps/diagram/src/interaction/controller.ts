@@ -63,6 +63,8 @@ export class InteractionController {
   private handleEls = new Map<string, HTMLDivElement>();
   private targetPort?: { nodeId: Id; portId: string };
   private hoverPointer?: { x: number; y: number };
+  /** where the mouse last moved over the canvas (handles included), for Alt/⌥ pressed without moving */
+  private lastPointer?: { x: number; y: number };
   private lastTap = { id: '', t: 0 };
   private longPress = 0;
   private space = false;
@@ -109,9 +111,9 @@ export class InteractionController {
       e.preventDefault();
       this.space = true;
       this.syncMoveMode();
-      host.style.cursor = 'grab';
+      host.style.cursor = 'var(--cur-grab)';
     });
-    on(window, 'keyup', (e) => { if (e.key === ' ' && this.space) { e.preventDefault(); this.space = false; this.syncMoveMode(); host.style.cursor = this.moveOnly ? 'move' : ''; } });
+    on(window, 'keyup', (e) => { if (e.key === ' ' && this.space) { e.preventDefault(); this.space = false; this.syncMoveMode(); host.style.cursor = this.moveOnly ? 'var(--cur-move)' : ''; } });
     const modifierKey = (e: KeyboardEvent) => {
       if (e.key !== 'Control' && e.key !== 'Meta') return;
       if (e.type === 'keydown' && (isTyping(e) || (e.target as HTMLElement | null)?.closest?.('[role="dialog"]'))) return;
@@ -121,6 +123,13 @@ export class InteractionController {
     };
     on(window, 'keydown', modifierKey, { capture: true });
     on(window, 'keyup', modifierKey, { capture: true });
+    // Alt/⌥ pressed or released while the pointer rests on a block: the hand appears/disappears at once
+    const altKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Alt' || (e.type === 'keydown' && isTyping(e))) return;
+      this.refreshAltCursor(e);
+    };
+    on(window, 'keydown', altKey, { capture: true });
+    on(window, 'keyup', altKey, { capture: true });
     this.unsub.push(r.onFrame(() => this.updateHandles()));
   }
 
@@ -143,7 +152,7 @@ export class InteractionController {
       window.dispatchEvent(new CustomEvent('isodraw:peek', { detail: null }));
       window.dispatchEvent(new CustomEvent('isodraw:tooltip', { detail: null }));
     }
-    this.host.style.cursor = on ? 'move' : this.space ? 'grab' : '';
+    this.host.style.cursor = on ? 'var(--cur-move)' : this.space ? 'var(--cur-grab)' : '';
     this.r.invalidate();
   }
   dispose() { this.moveModifier = false; this.cancel(); this.unsub.forEach((f) => f()); this.overlay.remove(); this.marquee.remove(); }
@@ -161,7 +170,7 @@ export class InteractionController {
     if (['dragging', 'resizing', 'rotating', 'waypoint', 'reconnecting'].includes(k)) st().cancel();
     this.ptrs.clear(); this.finishOrbit(false);
     this.syncMoveMode();
-    this.host.style.cursor = this.moveOnly ? 'move' : '';
+    this.host.style.cursor = this.moveOnly ? 'var(--cur-move)' : '';
     return k !== 'idle';
   }
 
@@ -170,6 +179,30 @@ export class InteractionController {
   private rightMoved = false;
   /** an Alt/⌥ press on a linked shape: followed on release if the pointer did not move (v1.37.4) */
   private altLink: { link: string; x: number; y: number; pointerId: number } | null = null;
+  /** the canvas cursor hover() chose before the Alt/⌥ link hand replaced it */
+  private baseCursor = '';
+  /** the block hover() last found under the pointer (the one Alt/⌥ would open) */
+  private hoverNode?: Id;
+  /** Alt/⌥ (alone) over a block that opens a link — sub-process page, web or mail: the pointing hand */
+  private altOpens(m: { altKey: boolean; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }, nodeId?: Id) {
+    if (!m.altKey || m.ctrlKey || m.metaKey || m.shiftKey || this.space || this.moveOnly || !nodeId) return false;
+    const s = st();
+    if (s.present || s.tool !== 'select') return false;
+    return !!currentPage(s).nodes.find((n) => n.id === nodeId)?.link;
+  }
+  /** the pointer sits on a connection dot / blue arrow of a linked block (they draw over the block) */
+  private altHandle(target: EventTarget | null, m: { altKey: boolean; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }) {
+    const h = (target as HTMLElement | null)?.closest?.<HTMLElement>('.h[data-act="port"], .h[data-act="arrow"]');
+    this.host.classList.toggle('alt-link', !!h && this.altOpens(m, h.dataset.id));
+  }
+  private refreshAltCursor(e: KeyboardEvent) {
+    const p = this.lastPointer;
+    if (!p || this.s.k !== 'idle' || this.rdrag) return;
+    const target = document.elementFromPoint(p.x, p.y);
+    if (!target || !this.host.contains(target)) return;
+    if (target !== this.r.gl.domElement) { this.altHandle(target, e); return; }
+    this.host.style.cursor = this.altOpens(e, this.hoverNode) ? 'var(--cur-pointer)' : this.baseCursor;
+  }
   private orbitButtonMask() { return this.rdrag?.button === 2 ? 2 : 1; }
   private finishOrbit(openPending: boolean) {
     const drag = this.rdrag;
@@ -215,7 +248,7 @@ export class InteractionController {
       if (linked) {
         this.altLink = { link: linked, x: e.clientX, y: e.clientY, pointerId: e.pointerId };
         // 2D: nothing else starts (no selection change, no drag); 3D: the orbit below starts as usual
-        if (editor.mode !== '3d') { this.host.style.cursor = 'pointer'; return; }
+        if (editor.mode !== '3d') { this.host.style.cursor = 'var(--cur-pointer)'; return; }
       }
     }
     // Clear selection on the first blank click, including when that click also
@@ -392,7 +425,7 @@ export class InteractionController {
     }
   }
 
-  private startPan(e: PointerEvent) { this.s = { k: 'panning', last: { x: e.clientX, y: e.clientY } }; this.host.style.cursor = 'grabbing'; }
+  private startPan(e: PointerEvent) { this.s = { k: 'panning', last: { x: e.clientX, y: e.clientY } }; this.host.style.cursor = 'var(--cur-grabbing)'; }
 
   /* ------------------------------------------------------------------ pointer move */
 
@@ -410,7 +443,7 @@ export class InteractionController {
         return;
       }
       const dx = e.clientX - rd.sx, dy = e.clientY - rd.sy;
-      if (!rd.moved && Math.hypot(dx, dy) > 5) { rd.moved = true; this.host.style.cursor = st().mode === '3d' ? 'grabbing' : 'move'; }
+      if (!rd.moved && Math.hypot(dx, dy) > 5) { rd.moved = true; this.host.style.cursor = st().mode === '3d' ? 'var(--cur-grabbing)' : 'var(--cur-move)'; }
       if (rd.moved) {
         const v = this.r.view;
         if (st().mode === '3d') {
@@ -607,7 +640,7 @@ export class InteractionController {
     this.moveGesture = false;
     this.moveModifier = e.ctrlKey || e.metaKey;
     this.syncMoveMode();
-    this.host.style.cursor = this.moveOnly ? 'move' : '';
+    this.host.style.cursor = this.moveOnly ? 'var(--cur-move)' : '';
     this.r.showGuides([]);
     const pg = page();
     switch (s.k) {
@@ -741,8 +774,11 @@ export class InteractionController {
   }
 
   private hover(e: PointerEvent) {
-    if (e.pointerType !== 'mouse' || e.target !== this.r.gl.domElement) return;
-    if (this.moveOnly) { this.host.style.cursor = 'move'; return; }
+    if (e.pointerType !== 'mouse') return;
+    this.lastPointer = { x: e.clientX, y: e.clientY };
+    if (e.target !== this.r.gl.domElement) { this.altHandle(e.target, e); return; }
+    this.host.classList.remove('alt-link');
+    if (this.moveOnly) { this.hoverNode = undefined; this.host.style.cursor = 'var(--cur-move)'; return; }
     this.hoverPointer = { x: e.clientX, y: e.clientY };
     const hit = this.r.pick(e.clientX, e.clientY, st().tool === 'connect' || st().present);
     const pg = page();
@@ -760,10 +796,12 @@ export class InteractionController {
       col = this.tableRowAt(hovered.id, hit.point, e);
     }
     if (id !== cur || col !== st().hoverCol) st().set({ hover: id, hoverCol: col });
-    this.host.style.cursor = this.space ? 'grab' : st().tool === 'connect' ? (hit.nodeId ? 'crosshair' : '') : SHAPE_FOR_TOOL[st().tool] ? 'crosshair' : hit.nodeId ? 'move' : hit.edgeId ? 'pointer' : st().tool === 'select' && st().mode === '3d' && this.host.classList.contains('orbit-active') && !(e.shiftKey || e.ctrlKey || e.metaKey) ? 'grab' : '';
-    // Ctrl/⌘ over a linked shape: show the pointing hand that says "click to open"
-    const linkedHere = hit.nodeId ? pg.nodes.find((x) => x.id === hit.nodeId)?.link : undefined;
-    if (linkedHere && (e.ctrlKey || e.metaKey) && !this.space) this.host.style.cursor = 'pointer';
+    this.host.style.cursor = this.space ? 'var(--cur-grab)' : st().tool === 'connect' ? (hit.nodeId ? 'var(--cur-crosshair)' : '') : SHAPE_FOR_TOOL[st().tool] ? 'var(--cur-crosshair)' : hit.nodeId ? 'var(--cur-move)' : hit.edgeId ? 'var(--cur-pointer)' : st().tool === 'select' && st().mode === '3d' && this.host.classList.contains('orbit-active') && !(e.shiftKey || e.ctrlKey || e.metaKey) ? 'var(--cur-grab)' : '';
+    // Alt/⌥ over a linked shape (sub-process page, web or mail link): the pointing hand that says
+    // "click to open" — Alt+click is what follows the link since v1.37.4 (Ctrl/⌘+click selects)
+    this.baseCursor = this.host.style.cursor;
+    this.hoverNode = hit.nodeId;
+    if (this.altOpens(e, hit.nodeId)) this.host.style.cursor = 'var(--cur-pointer)';
     const n = hit.nodeId ? pg.nodes.find((x) => x.id === hit.nodeId) : undefined, ed = hit.edgeId ? pg.edges.find((x) => x.id === hit.edgeId) : undefined;
     // a block that opens another page (sub-process): a small live preview of that page instead of
     // the plain tooltip (SubPeek in the UI shows it after a short pause)
@@ -956,7 +994,7 @@ export class InteractionController {
           const p = turn(ax * t.width / 2, ay * t.height / 2, angle);
           const q = this.r.planeToScreen(cx + p.x, cy + p.y, cz + top);
           const index = ((Math.round(Math.atan2(q.y - center.y, q.x - center.x) / (Math.PI / 4)) % 4) + 4) % 4;
-          const cursor = ['ew-resize', 'nwse-resize', 'ns-resize', 'nesw-resize'][index];
+          const cursor = ['var(--cur-ew-resize)', 'var(--cur-nwse-resize)', 'var(--cur-ns-resize)', 'var(--cur-nesw-resize)'][index];
           out.push({ key: 'r' + ax + ay, cls: 'h-rs', x: cx + p.x, y: cy + p.y, z: cz + top, data: { act: 'resize', id: n.id, ax, ay, cursor } });
         }
         if (n.kind !== 'group') {

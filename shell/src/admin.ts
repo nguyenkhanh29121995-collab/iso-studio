@@ -1,18 +1,18 @@
 /** The studio's one admin panel (#/admin/<item>): one menu for both engines. Each item is a section of the admin panel
  *  an engine already has, shown full page in that module's frame (studio:admin {section}); the shell draws the menu.
- *  Accounts belong to the API engine (the studio signs in there), so Users is listed once, from it — the Diagram
- *  engine's own user list is not offered here. */
+ *  Accounts live in the Diagram engine (the studio signs in there): Users and Groups are its sections, and they
+ *  apply to both modules — the API engine follows the account (name, email, admin role, enabled). */
 import { mount, send, type App } from './bridge';
 
 export type AdminGroup = 'Accounts' | 'API module' | 'Draw module';
 export interface AdminItem { id: string; app: App; section: string; label: string; group: AdminGroup }
 
 export const ADMIN_ITEMS: AdminItem[] = [
-  { id: 'users', app: 'api', section: 'users', label: 'Users', group: 'Accounts' },
+  { id: 'users', app: 'draw', section: 'users', label: 'Users', group: 'Accounts' },
+  { id: 'draw-groups', app: 'draw', section: 'groups', label: 'Groups', group: 'Accounts' },
   { id: 'api-features', app: 'api', section: 'features', label: 'Features', group: 'API module' },
   { id: 'api-system', app: 'api', section: 'system', label: 'System & maintenance', group: 'API module' },
   { id: 'draw-overview', app: 'draw', section: 'overview', label: 'Overview', group: 'Draw module' },
-  { id: 'draw-groups', app: 'draw', section: 'groups', label: 'Groups', group: 'Draw module' },
   { id: 'draw-broadcast', app: 'draw', section: 'broadcast', label: 'Messages to people', group: 'Draw module' },
   { id: 'draw-projects', app: 'draw', section: 'projects', label: 'Projects & sharing', group: 'Draw module' },
   { id: 'draw-features', app: 'draw', section: 'features', label: 'Features', group: 'Draw module' },

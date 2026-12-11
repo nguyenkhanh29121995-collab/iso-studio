@@ -1,3 +1,4 @@
+import { isStudioMember, setStudioMember } from '../studio.js';
 import type { AdminMonitor } from '../adminMonitor.js';
 /** Admin & group-manager API (/api/admin/…): stats, users, per-user overrides, groups, audit log,
  *  backup / restore and the app settings. Split out of app.ts; the helpers it needs come in through
@@ -252,6 +253,22 @@ export function registerAdminRoutes(d: AdminDeps) {
     for (const ch of changed) await audit(c, ch === 'password' ? 'user.password' : ch.startsWith('role') ? 'user.role' : ch === '2fa-reset' ? 'user.2fa_reset' : ch.startsWith('mcp:') ? 'user.must_change_password' : 'user.edit', patch.email ?? target.email,
       ch === 'name' ? { name: patch.name } : ch.startsWith('role') ? { role, from: target.role ?? 'user' } : ch === 'email' ? { from: target.email } : ch.startsWith('mcp:') ? { on: ch === 'mcp:true' } : undefined);
     return { ok: true };
+  });
+  /** Iso Studio: may this account use the API module too? (staff always may) */
+  r.get('/api/admin/users/:id/studio', async (c) => {
+    if (!cfg.studioSsoSecret) throw new HttpError(404, 'Not found');
+    const { target } = await staffTarget(c, 'users');
+    return { member: await isStudioMember(store, target, !!staffRole(target)), staff: !!staffRole(target), guest: isGuestEmail(target.email) };
+  });
+  r.put('/api/admin/users/:id/studio', async (c) => {
+    if (!cfg.studioSsoSecret) throw new HttpError(404, 'Not found');
+    await needAdmin(c, 'admin');
+    const { target } = await staffTarget(c, 'admin');
+    if (isGuestEmail(target.email)) throw new HttpError(400, 'Guest accounts have the Draw module only');
+    const b = await json<{ member?: boolean }>(c);
+    await setStudioMember(store, target.id, b.member === true, now());
+    await audit(c, 'user.studio_access', target.email, { on: b.member === true });
+    return { ok: true, member: await isStudioMember(store, target, !!staffRole(target)) };
   });
   /** Admin deletes a user and everything they own. */
   r.delete('/api/admin/users/:id', async (c) => {

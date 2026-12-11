@@ -11,6 +11,8 @@ import { attachPresence } from './presence.js';
 import { createCollab } from './collab.js';
 import { localBus, pgBus, redisBus } from './bus.js';
 import { mergeSettings } from './settings.js';
+import { bootstrapStudioAdmin } from './studio.js';
+import { keepAccountsInFile } from './store/accountsFile.js';
 
 const env = loadEnv();
 const store: Store = env.store === 'postgres' ? new PostgresStore(env.databaseUrl!) : new MemoryStore();
@@ -21,6 +23,10 @@ if (redisCache && !(await redisCache.ready(5000))) console.warn('[server] Redis 
 if (env.store === 'memory') console.warn('[server] STORE=memory — data is lost on restart. Set DATABASE_URL for PostgreSQL.');
 
 await store.migrate();
+// Iso Studio without PostgreSQL: the studio's accounts are kept in a file (ACCOUNTS_FILE), diagrams are not
+if (store instanceof MemoryStore && process.env.ACCOUNTS_FILE) keepAccountsInFile(store, process.env.ACCOUNTS_FILE);
+// Iso Studio: the admin account from .env (this engine keeps the studio's accounts)
+if (env.app.studioSsoSecret && env.app.studioAdmin) await bootstrapStudioAdmin(store, env.app.studioAdmin, Date.now());
 // live co-editing rooms (Yjs): one per project someone has open, saved to the database a moment after each change
 // messages between API processes: Redis when configured, otherwise PostgreSQL LISTEN/NOTIFY
 const bus = env.redisUrl ? redisBus(env.redisUrl) : env.store === 'postgres' ? pgBus(env.databaseUrl!) : localBus();

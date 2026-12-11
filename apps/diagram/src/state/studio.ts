@@ -328,7 +328,8 @@ function closeAdminForShell() {
   setAdminForShell(false);
   if (was && st().dialog === 'admin') st().set({ dialog: null });
 }
-/** Inside the shell's admin page a section that lives elsewhere in it (Users: the studio's accounts) is opened there. */
+/** Inside the shell's admin page, Users (the studio's accounts, kept by this engine) is the shell's own menu item:
+ *  going there from inside this panel moves the shell's menu, which then shows the section here. */
 export function adminSectionElsewhere(section: string): boolean {
   if (!adminForShell || section !== 'users') return false;
   post({ type: 'studio:navigate', href: 'studio:admin/users' });

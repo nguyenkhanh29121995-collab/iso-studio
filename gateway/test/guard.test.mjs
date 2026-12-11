@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { accessLine, baseHeaders, inlineScriptHashes, linkedSessions, parseCookies, rateLimiter, setCookieValue, shellCsp, withoutCookies } from '../guard.mjs';
+import { accessLine, baseHeaders, identityHeader, inlineScriptHashes, parseCookies, rateLimiter, setCookieValue, shellCsp, studioIdentities, withoutCookies } from '../guard.mjs';
 
 test('cookies: read, drop one, read a Set-Cookie', () => {
   assert.deepEqual(parseCookies('a=1; session=xyz;  isodraw_sid=q=1'), { a: '1', session: 'xyz', isodraw_sid: 'q=1' });
@@ -31,19 +31,22 @@ test('shell CSP allows exactly its inline scripts', () => {
   assert.equal(baseHeaders()['Strict-Transport-Security'], undefined);
 });
 
-test('one account: a sign-on session ends with its API session', async () => {
-  const api = { 'session=s1': { ok: true, user: { id: 'u1' } }, 'session=s2': { ok: true, user: { id: 'u2' } } };
-  let asked = 0;
-  const L = linkedSessions({ apiMe: async (cookie) => { asked++; return api[cookie.split('; ').find((p) => p.startsWith('session=')) || ''] ?? null; } });
-  L.remember('d1', 'u1');
-  assert.equal(await L.mustDrop('session=s1; isodraw_sid=d1'), false, 'same person');
-  assert.equal(await L.mustDrop('session=s1; isodraw_sid=d1'), false);
+test('one account: the Diagram session says who the person is, for the API engine', async () => {
+  const people = { 'isodraw_sid=d1': { user: { id: 'u1', email: 'lan@studio.local', name: 'Lan', admin: true, studio: true } }, 'isodraw_sid=g1': { user: { id: 'u9', guest: true } } };
+  let asked = 0, t = 0;
+  const I = studioIdentities({ diagramMe: async (cookie) => { asked++; return people[cookie] ?? null; }, now: () => t });
+  assert.deepEqual(await I.get('session=old; isodraw_sid=d1'), { id: 'u1', email: 'lan@studio.local', name: 'Lan', admin: true, studio: true });
+  assert.equal((await I.get('isodraw_sid=d1')).id, 'u1');
   assert.equal(asked, 1, 'cached');
-  assert.equal(await L.mustDrop('session=s2; isodraw_sid=d1'), true, 'someone else signed in to the API');
-  L.remember('d2', 'u1');
-  assert.equal(await L.mustDrop('isodraw_sid=d2'), true, 'signed out of the API');
-  assert.equal(await L.mustDrop('isodraw_sid=guest'), false, 'not made by the studio: left alone');
-  assert.equal(await L.mustDrop('session=s1'), false);
+  assert.equal(await I.get('isodraw_sid=g1'), null, 'guests have no API account');
+  assert.equal(await I.get('session=s1'), null, 'no Diagram session');
+  assert.equal(asked, 2);
+  I.forget('isodraw_sid=d1');
+  delete people['isodraw_sid=d1'];
+  assert.equal(await I.get('isodraw_sid=d1'), null, 'signed out');
+  t += 1_000; await I.get('isodraw_sid=d1'); assert.equal(asked, 3, '"nobody" is cached briefly');
+  t += 5_000; await I.get('isodraw_sid=d1'); assert.equal(asked, 4);
+  assert.equal(JSON.parse(Buffer.from(identityHeader({ id: 'u1' }), 'base64url').toString()).id, 'u1');
 });
 
 test('access log has no query string', () => {

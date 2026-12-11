@@ -36,7 +36,7 @@ export function MotionTabs() {
 export function MotionCorner({ which }: { which: 'sim' | 'timeline' }) {
   const wide = useWide();
   const dock = useEditor((s) => s.settings.simDock ?? 'bottom');
-  const close = which === 'sim' ? t('Close the simulation') : t('Close timeline');
+  const close = which === 'sim' ? t('Close simulation') : t('Close timeline');
   return <div className="motion-corner">
     {wide && <DockMenu value={dock} choices={PANEL_DOCKS()} onChange={(d) => useEditor.getState().setSettings({ simDock: d })} label={t('Dock the panel')} />}
     <button type="button" className="ib" aria-label={close} title={close}

@@ -566,7 +566,7 @@ Server changes: migrations `017_admin_search_combined.sql` and `018_admin_totals
 - Demand-driven authenticated monitoring SSE, shared collector and slow REST fallback; existing collaboration preserved.
 - Config/notification request coalescing, bounded room directory cache, disconnect cleanup.
 - Fluid admin workspace, responsive dashboard cards and stable checkbox/switch/bulk selection styling.
-- See `docs/UPDATE_1.25.0.md` for cadence, limitations and verification.
+- See `../../docs/prompts/diagram/UPDATE_1.25.0.md` for cadence, limitations and verification.
 
 ## 1.24.9 — Extended shape library and unified date/time fields
 - Add 500 distinct Font Awesome Free vector symbols in 20 domain packs; synchronize server shape permissions, support filled glyphs in the palette, 2D/3D canvas and SVG export. Existing shape geometry is reused. Draw.io custom shape metadata preserves the type when round-tripping through this application.
@@ -620,7 +620,7 @@ Server changes: migrations `017_admin_search_combined.sql` and `018_admin_totals
 
 # Changelog
 
-Chi tiết từng đợt nằm trong `docs/UPDATE_2026-11-29.md`; đây là bản tóm tắt theo phiên bản.
+Chi tiết từng đợt nằm trong `../../docs/prompts/diagram/UPDATE_2026-11-29.md`; đây là bản tóm tắt theo phiên bản.
 
 ## 1.24.1 — 3D hover, monitoring, save shortcut và DBML identity
 
@@ -630,7 +630,7 @@ Chi tiết từng đợt nằm trong `docs/UPDATE_2026-11-29.md`; đây là bả
 - Ctrl/Cmd+S thuộc ứng dụng khi focus ngoài canvas; đồng bộ nội dung DBML trước lưu. Không kích hoạt lưu khi read-only, Present hoặc đang cấu hình shortcut.
 - Copy/paste và duplicate layer không dùng chung DBML identity; xóa bản sao không xóa khai báo đang được bảng khác sử dụng.
 - Khai báo tên bảng trùng cùng schema được đánh dấu lỗi đỏ. Khi code trùng tên, giữ diagram hợp lệ gần nhất và yêu cầu sửa code trước khi chỉnh các đối tượng DBML. Copy/paste tự thêm hậu tố để tránh tên trùng.
-- Thêm test hồi quy DBML; xem `docs/UPDATE_1.24.1.md` về phạm vi kiểm thử.
+- Thêm test hồi quy DBML; xem `../../docs/prompts/diagram/UPDATE_1.24.1.md` về phạm vi kiểm thử.
 
 ## 1.24.0 — Chia sẻ trong tổ chức: project nhóm, quyền xem / sửa / quản lý, người sửa từng trang
 

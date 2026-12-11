@@ -19,7 +19,7 @@ import { useWide } from './useWide';
 import { APPEAR_LABEL, SimStepForm } from './SimStepForm';
 import { SimStrip } from './SimStrip';
 import { MotionCorner, MotionTabs } from '../MotionTabs';
-import { clampMotionHeight, readMotionHeight, writeMotionHeight } from '../motionHeight';
+import { clampMotionHeight, MOTION_MIN_W, readMotionHeight, writeMotionHeight } from '../motionHeight';
 
 const fmt = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
 /** " (Alt+Shift+S)" on the Preview button's tooltip, as the user has it bound */
@@ -55,7 +55,7 @@ export function SimPanel() {
   // top it resizes from both edges; on a side it takes the canvas height and resizes from its inner edge
   const dock = useEditor((s) => s.settings.simDock ?? 'bottom');
   const side = dock === 'left' || dock === 'right';
-  const drag = useFloatDrag(side ? 'simPanel.side' : 'simPanel', wide, { minWidth: side ? 340 : 560, movable: dock === 'bottom' });
+  const drag = useFloatDrag(side ? 'simPanel.side' : 'simPanel', wide, { minWidth: side ? MOTION_MIN_W.side : MOTION_MIN_W.bottom, movable: dock === 'bottom' });
   const wasRunning = useRef<boolean | null>(null);
   useEffect(() => {
     if (wasRunning.current === running) return;
@@ -67,18 +67,18 @@ export function SimPanel() {
     if (d === 'left' || d === 'right') return;
     setFormOpen(!running);
   }, [running]);
-  // v1.35: folding or opening the form glides the panel to its new height instead of jumping
-  // (FLIP: the top bar starts where it was and slides). The 1.34 "keep the bar under the pointer"
-  // gap is gone — it could leave a folded panel hanging in the middle of the canvas.
-  const lastTop = useRef<number | null>(null);
+  // folding or opening the form changes only the panel's height: the edge it is docked to (the bottom, or the top when
+  // docked at the top) stays where it is and the other edge glides. (v1.35 slid the whole panel with a transform, which
+  // first put the bottom edge where the top bar had been and then dropped it: the panel seemed to jump.)
+  const lastH = useRef<number | null>(null);
   useLayoutEffect(() => {
     const el = drag.ref.current; if (!el) return;
-    const before = lastTop.current, now = el.getBoundingClientRect().top;
-    lastTop.current = now;
+    const before = lastH.current, now = el.getBoundingClientRect().height;
+    lastH.current = now;
     if (before === null || Math.abs(now - before) < 2 || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    el.animate?.([{ transform: `translateY(${before - now}px)` }, { transform: 'translateY(0)' }], { duration: 220, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+    el.animate?.([{ height: `${before}px`, overflow: 'hidden' }, { height: `${now}px`, overflow: 'hidden' }], { duration: 200, easing: 'cubic-bezier(.2, .8, .2, 1)' });
   }, [formOpen]); // eslint-disable-line react-hooks/exhaustive-deps
-  useLayoutEffect(() => { const el = drag.ref.current; if (el) lastTop.current = el.getBoundingClientRect().top; });
+  useLayoutEffect(() => { const el = drag.ref.current; if (el) lastH.current = el.getBoundingClientRect().height; });
   // the canvas just got bigger or smaller: frame the step again in the room it has now, unless
   // the camera was moved by hand
   useEffect(() => {
@@ -95,7 +95,7 @@ export function SimPanel() {
   useEffect(() => () => { if (!useEditor.getState().present) simStop(); }, []);
 
   // the panel's grips, the same with and without steps (v1.36.1)
-  const heightGrip = <button type="button" className="timeline-height-grip" aria-label={t('Resize the panel height')} title={t('Drag to resize the panel height')}
+  const heightGrip = <button type="button" className={'timeline-height-grip' + (dock === 'top' ? ' at-bottom' : '') + (sizing.current ? ' sizing' : '')} aria-label={t('Resize the panel height')} title={t('Drag to resize the panel height')}
       onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); sizing.current = { id: e.pointerId, y: e.clientY, h: height }; }}
       onPointerMove={(e) => { const z = sizing.current; if (z && z.id === e.pointerId) setHeight(clampMotionHeight(z.h + (dock === 'top' ? e.clientY - z.y : z.y - e.clientY))); }}
       onPointerUp={(e) => { if (sizing.current?.id === e.pointerId) { sizing.current = null; writeMotionHeight(height); } }}

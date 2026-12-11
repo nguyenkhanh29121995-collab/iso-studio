@@ -35,4 +35,6 @@ export const VI_STUDIO: Record<string, string> = {
   'Run all': 'Chạy tất cả',
   'Open the collection in the API workspace': 'Mở collection trong module API',
   'Open in API': 'Mở trong API',
+  // a server message (admin.ts), so it lives in the app part
+  'Guest accounts have the Draw module only': 'Tài khoản khách chỉ dùng được module Vẽ',
 };

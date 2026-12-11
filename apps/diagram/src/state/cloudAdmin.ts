@@ -22,6 +22,9 @@ export async function adminUserPage(o: UserQuery) {
 export async function adminUserSummary(id: string) { return (await api<{ user: AdminUser }>('GET', '/api/admin/users/' + encodeURIComponent(id) + '/summary')).user; }
 export async function adminUsersCsv(o: UserQuery): Promise<Blob> { return fileFrom('/api/admin/users.csv' + qs({ ...o, limit: undefined, offset: undefined })); }
 export async function adminEditUserFull(id: string, patch: { name?: string; email?: string; password?: string; role?: UserRole; reset2fa?: boolean; mustChangePassword?: boolean }) { await api('PUT', `/api/admin/users/${id}`, patch); }
+/** Iso Studio: may this account use the API module too? */
+export async function adminStudioAccess(id: string) { return await api<{ member: boolean; staff: boolean; guest: boolean }>('GET', `/api/admin/users/${encodeURIComponent(id)}/studio`); }
+export async function adminSetStudioAccess(id: string, member: boolean) { return await api<{ ok: boolean; member: boolean }>('PUT', `/api/admin/users/${encodeURIComponent(id)}/studio`, { member }); }
 export async function adminGroups() { return (await api<{ groups: AdminGroupSummary[] }>('GET', '/api/admin/groups')).groups; }
 export async function adminGroup(id: string) { return await api<AdminGroupDetail>('GET', `/api/admin/groups/${id}`); }
 export async function adminCreateGroup(name: string) { return await api<AdminGroupDetail>('POST', '/api/admin/groups', { name }); }

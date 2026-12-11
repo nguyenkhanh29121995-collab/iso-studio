@@ -12,10 +12,10 @@ COPY shell/package*.json shell/
 COPY apps/diagram/package*.json apps/diagram/
 COPY apps/diagram/server/package*.json apps/diagram/server/
 COPY apps/api/frontend/package*.json apps/api/frontend/
-# Behind a company proxy that re-signs HTTPS: EXTRA_CA_FILE=/path/to/ca.pem docker compose build
-# (the certificate is mounted only while installing; it is not kept in the image)
-RUN --mount=type=secret,id=extra_ca,required=false \
-    if [ -s /run/secrets/extra_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/extra_ca npm_config_cafile=/run/secrets/extra_ca; fi \
+# Behind a company proxy that re-signs HTTPS: put its CA certificate (PEM) at docker/extra-ca.pem
+# (read only while installing, from the build folder; it is not kept in the image, and git ignores it)
+RUN --mount=type=bind,source=docker,target=/tmp/docker \
+    if [ -s /tmp/docker/extra-ca.pem ]; then export NODE_EXTRA_CA_CERTS=/tmp/docker/extra-ca.pem npm_config_cafile=/tmp/docker/extra-ca.pem; fi \
  && npm ci --prefix shell --no-audit --no-fund \
  && npm ci --prefix apps/diagram --no-audit --no-fund --ignore-scripts \
  && npm ci --prefix apps/diagram/server --no-audit --no-fund \

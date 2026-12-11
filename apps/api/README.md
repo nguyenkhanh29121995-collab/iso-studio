@@ -142,39 +142,10 @@ python tools/workspace_cli.py --username admin --password SECRET profile "95,110
 Prefer `API_WORKSPACE_USER` and `API_WORKSPACE_PASSWORD` environment variables in
 Jenkins so credentials do not appear in the process list.
 
-### Tauri 2 desktop shell and Plugin SDK
+### Plugin SDK
 
-The production desktop shell in `src-tauri/` keeps the current React interface,
-starts the Python API as an authenticated loopback sidecar, provides a native
-folder picker, single-instance behavior, deep links, notifications, window-state
-persistence and updater-ready MSI/DMG/AppImage configuration.
-
-```text
-python -m pip install pyinstaller
-python3 desktop/build_sidecar.py --target aarch64-apple-darwin
-cargo tauri build --target aarch64-apple-darwin
-```
-
-Run these commands from the `api-engineering-workspace` root. Intel Macs use
-`x86_64-apple-darwin` instead. Keeping the root as the working directory ensures
-Tauri resolves `frontend/package.json` correctly. On a fresh extraction, the
-Tauri pre-build script installs locked frontend devDependencies automatically.
-
-Local builds create the normal application and installer bundles with
-`bundle.createUpdaterArtifacts` disabled and do not initialize the updater
-plugin. Add the updater dependency and runtime plugin only in a release pipeline
-that also supplies a real `plugins.updater.pubkey`, HTTPS update endpoint and
-`TAURI_SIGNING_PRIVATE_KEY`; an incomplete updater configuration must never be
-shipped because it prevents the desktop runtime from starting.
-
-On macOS, `./tools/build_macos_app.sh` is the recommended final build command.
-It separates creation of the `.app` from creation of the `.dmg`; when Tauri's
-Finder-based DMG decoration fails, it retains the working app and creates a
-fallback DMG through `hdiutil`. Detailed output is written to
-`src-tauri/target/<target>/release/bundle/dmg-build.log`.
-
-The prior pywebview shell remains available through `python desktop/launcher.py`.
-Desktop packaging instructions are in `desktop/README.md`. Plugin manifests and
+(The Tauri / pywebview desktop shell was removed: the workspace runs inside Iso Studio, in the browser.)
+Plugin manifests and
 the supported permissions/extension points are documented in `plugins/README.md`;
 the core currently accepts declarative contributions only and never imports
 arbitrary plugin code.
@@ -284,7 +255,7 @@ a complete workflow run. It does not send paid AI requests.
 
 ### Performance switches (V109)
 
-See `V109_PERFORMANCE.md` for what changed and the before/after measurements.
+See `../../docs/prompts/api/V109_PERFORMANCE.md` for what changed and the before/after measurements.
 
 ```text
 API_PERF_LOG=1                        # per-request [PERF] console breakdown (off by default)
@@ -298,7 +269,7 @@ Admins open **Account menu › Admin panel…** (or Ctrl+K › *Open Admin Panel
 207 features off or on for everyone. Every open page follows within a fraction of a second (long-poll
 `/api/feature-flags/watch`); the server answers a switched-off feature's routes with `403 {"featureDisabled": …}`.
 The features, their controls and their API routes are declared once in `app/services/feature_registry.py`.
-See `V110_ADMIN_FEATURES.md`.
+See `../../docs/prompts/api/V110_ADMIN_FEATURES.md`.
 
 ### Admin panel: System tab and the Isometric theme (V111)
 
@@ -317,7 +288,7 @@ stored with the feature switches:
 
 Admins are never limited by these, except idle sign-out. API: `POST /api/admin/system`.
 The new **Isometric** theme (cream paper, pastel extruded blocks) loads only when picked.
-See `V111_ISOMETRIC_SYSTEM.md`.
+See `../../docs/prompts/api/V111_ISOMETRIC_SYSTEM.md`.
 
 ### Users and safe saving across windows (V112)
 
@@ -331,7 +302,7 @@ See `V111_ISOMETRIC_SYSTEM.md`.
   action saved meanwhile) is refused with `409`, and the page merges both versions three-way instead of
   overwriting them. Windows follow each other's changes.
 
-See `V112_USERS_WORKSPACE_SYNC.md`.
+See `../../docs/prompts/api/V112_USERS_WORKSPACE_SYNC.md`.
 
 ### Restore points, invitations, faster sync (V113)
 
@@ -341,7 +312,7 @@ See `V112_USERS_WORKSPACE_SYNC.md`.
 - Each window keeps its own open tabs; closing one window no longer drops another window's tabs.
 - Five helper scripts load after the workspace is usable (`idle-loader.js`).
 
-See `V113_OPTIMIZE_ALL.md`.
+See `../../docs/prompts/api/V113_OPTIMIZE_ALL.md`.
 
 ### Big workspaces (V114)
 
@@ -350,7 +321,7 @@ See `V113_OPTIMIZE_ALL.md`.
 - The collection tree is built as one piece of HTML, closed collections are not built, and in a big tree only the part near the view is built (the rest fills in while scrolling): search, expand and opening a request are 3–5× faster.
 - Expanding or collapsing a collection saves only the UI.
 
-See `V114_PERFORMANCE_BIG_WORKSPACES.md`.
+See `../../docs/prompts/api/V114_PERFORMANCE_BIG_WORKSPACES.md`.
 
 ### Big responses (V115)
 
@@ -359,7 +330,7 @@ See `V114_PERFORMANCE_BIG_WORKSPACES.md`.
 - Size, "is it JSON?" and the Pretty view are worked out once per response: switching back to a tab with a 5 MB response takes ~40 ms instead of ~120 ms.
 - jQuery keeps all ~470 compiled selectors, so clicks no longer re-parse them.
 
-See `V115_RESPONSES_AND_CLICKS.md`.
+See `../../docs/prompts/api/V115_RESPONSES_AND_CLICKS.md`.
 
 ### Updating an existing installation
 
@@ -434,7 +405,7 @@ source of truth. Run `python -m compileall .` from the project root before using
 
 ## Commercial macOS 1.0 foundation
 
-See `COMMERCIAL_PHASE1_IMPLEMENTATION.md` and `docs/ARCHITECTURE_1_0.md`.
+See `../../docs/prompts/api/COMMERCIAL_PHASE1_IMPLEMENTATION.md` and `docs/ARCHITECTURE_1_0.md`.
 
 For a clean frontend build, do not reuse a partial `frontend/node_modules` directory:
 
@@ -444,4 +415,3 @@ npm --prefix frontend ci --include=dev
 npm --prefix frontend run build
 ```
 
-For a production macOS build, install Python build dependencies, build the target sidecar, build the Tauri app, then sign/notarize with your Developer ID credentials. `scripts/release_macos.sh` and `scripts/sign_notarize_macos.sh` enforce the intended sequence.

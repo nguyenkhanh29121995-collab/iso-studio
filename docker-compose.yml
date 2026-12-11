@@ -1,10 +1,10 @@
-# docker compose up --build   →  http://localhost:8080
+# cp .env.example .env  (set POSTGRES_PASSWORD and STUDIO_ADMIN_PASSWORD), then
+# docker compose up -d   →  http://localhost:8080   (the first start builds the image)
 # Admin account: STUDIO_ADMIN_USERNAME / STUDIO_ADMIN_PASSWORD in .env (else a random password in the logs).
 # Data lives in the volumes iso-studio_pgdata and iso-studio_studiodata:
 # `docker compose down` keeps them; `docker compose down -v` DELETES them.
-# A fixed project name: the data volumes are iso-studio_pgdata, … whatever the folder is called
-# (without it they were named after the folder, so the same project unzipped elsewhere started empty).
-name: iso-studio
+# A fixed project name comes from COMPOSE_PROJECT_NAME=iso-studio in .env: the data volumes are
+# iso-studio_pgdata, … whatever the folder is called (a top-level name: key needs Docker Compose 2.3+).
 services:
   db:
     image: ${IMAGE_REGISTRY:-}postgres:16-alpine
@@ -35,8 +35,6 @@ services:
       context: .
       args:
         IMAGE_REGISTRY: ${IMAGE_REGISTRY:-}
-      # company proxy that re-signs HTTPS: EXTRA_CA_FILE=/path/to/ca.pem (an empty file means none)
-      secrets: [extra_ca]
     depends_on:
       db: { condition: service_healthy }
       cache: { condition: service_healthy }
@@ -46,17 +44,21 @@ services:
     # lets the container reach a PostgreSQL running on this computer (host.docker.internal), on Linux too
     extra_hosts:
       - "host.docker.internal:host-gateway"
-    env_file:
-      - path: .env
-        required: false
+    # the studio's settings (cp .env.example .env); a plain path, so older Docker Compose (2.1+) reads it too
+    env_file: .env
     environment:
       # fixed inside the container, whatever .env says for npm start
       PORT: "8080"
       STUDIO_DATA_DIR: /data
-      # Diagram engine (Iso Draw Studio server)
-      # set ISODRAW_DATABASE_URL in .env to keep diagrams in a PostgreSQL you already run
-      # (the schema is chosen in the address: ?options=-c%20search_path%3Disodraw)
-      DATABASE_URL: ${ISODRAW_DATABASE_URL:-postgres://studio:${POSTGRES_PASSWORD:-change-me}@db:5432/iso-studio?options=-c%20search_path%3Disodraw}
+      # ONE database for both modules, each in its own schema (isodraw, apiclient; made when missing).
+      # Default: the studio's own (service db). Set STUDIO_DATABASE_URL in .env to use a PostgreSQL you
+      # already run, e.g. on this computer: postgresql://postgres:PASSWORD@host.docker.internal:5432/iso-studio
+      STUDIO_DATABASE_URL: ${STUDIO_DATABASE_URL:-}
+      # empty STUDIO_DATABASE_URL: the studio's own database (service db, user studio, POSTGRES_PASSWORD)
+      STUDIO_BUNDLED_DB_HOST: db
+      # older setups: one module in a database of its own (empty = use STUDIO_DATABASE_URL)
+      DATABASE_URL: ${ISODRAW_DATABASE_URL:-}
+      API_DATABASE_URL: ${API_DATABASE_URL:-}
       REDIS_URL: redis://cache:6379
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080/diagram}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
@@ -65,12 +67,9 @@ services:
       STUDIO_ADMIN_PASSWORD: ${STUDIO_ADMIN_PASSWORD:-}
       STUDIO_ADMIN_NAME: ${STUDIO_ADMIN_NAME:-}
       # API engine (API Engineering Workspace)
-      # set API_DATABASE_URL in .env to use the API workspace you already have, e.g. a PostgreSQL on this computer:
-      #   API_DATABASE_URL=postgresql://postgres:PASSWORD@host.docker.internal:5432/iso-studio?options=-c%20search_path%3Dapiclient
-      API_DATABASE_URL: ${API_DATABASE_URL:-postgresql://studio:${POSTGRES_PASSWORD:-change-me}@db:5432/iso-studio?options=-c%20search_path%3Dapiclient}
       # never fall back to an empty SQLite file when PostgreSQL cannot be reached: stop and say so
       API_WORKSPACE_REQUIRE_POSTGRES: "1"
-      # one shared secret between the gateway and the Diagram engine (single sign-on); generated when empty
+      # one shared secret between the gateway and both engines (who is signed in); generated when empty
       STUDIO_SSO_SECRET: ${STUDIO_SSO_SECRET:-}
       # gateway: HTTPS (PEM files inside the container), proxy trust, access log, sign-in limits
       TLS_CERT: ${TLS_CERT:-}
@@ -89,6 +88,3 @@ services:
 volumes:
   pgdata:
   studiodata:
-secrets:
-  extra_ca:
-    file: ${EXTRA_CA_FILE:-./docker/no-extra-ca.pem}

@@ -37,7 +37,7 @@ def get_1(self, route, qs):
             snap = dict(snap, wsRev=store._ws_rev.get(uid))
         # V111: signed out while waiting (Sign out all users, idle timeout) — the page goes to the sign-in screen now
         token = self._cookie(SESSION_COOKIE)
-        if token and not DESKTOP_TOKEN and not session_for(token):
+        if token and not DESKTOP_TOKEN and not studio_mode() and not session_for(token):
             return self._json({"ok": False, "error": "Not signed in.", "authRequired": True}, 401)
         return self._json(snap)
 

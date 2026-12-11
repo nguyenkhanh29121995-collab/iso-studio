@@ -433,7 +433,11 @@ class EngineeringService:
             rows = self.store.all("SELECT s.id,s.name,s.created_at,s.updated_at,p.scope_type,p.scope_id,p.share_mode,p.expires_at,p.last_used_at FROM vault_secrets s LEFT JOIN vault_secret_policies p ON p.secret_id = s.id WHERE s.user_id = ? ORDER BY s.name", (uid,))
             return ({"ok": True, "secrets": rows}, 200)
         if route == "/api/collaboration/members":
-            rows = self.store.all("SELECT id,username,role,status,created_at,updated_at FROM workspace_members WHERE owner_id = ? ORDER BY username", (uid,))
+            # the account's current name and email (it may have been renamed since it was added)
+            rows = self.store.all("SELECT m.id, COALESCE(u.username, m.username) AS username, u.display_name AS display_name,"
+                                  " u.email AS email, m.member_user_id AS user_id, m.role, m.status, m.created_at, m.updated_at"
+                                  " FROM workspace_members m LEFT JOIN users u ON u.id = m.member_user_id"
+                                  " WHERE m.owner_id = ? ORDER BY 2", (uid,))
             return ({"ok": True, "members": rows}, 200)
         if route == "/api/collaboration/comments":
             kind = (qs.get("resourceType") or [""])[0]
@@ -788,7 +792,12 @@ class EngineeringService:
             if role not in ("viewer", "runner", "editor", "admin", "owner") or not username:
                 return ({"ok": False, "error": "A username and valid role are required.", "fields": {"username": "Username is required."} if not username else {"role": "Select a valid role."}}, 400)
             mid = str(data.get("id") or uuid.uuid4().hex)
-            self.store.upsert("workspace_members", "id", {"id": mid, "owner_id": uid, "username": username,
+            # the account by user name or email (studio accounts: as the API module knows them)
+            found = self.store.all("SELECT id, username FROM users WHERE LOWER(username) = ? OR LOWER(COALESCE(email, '')) = ?",
+                                   (username.lower(), username.lower()))
+            member = found[0] if len(found) == 1 else None
+            self.store.upsert("workspace_members", "id", {"id": mid, "owner_id": uid, "username": member["username"] if member else username,
+                "member_user_id": member["id"] if member else None,
                 "role": role, "status": "invited", "created_at": _now(), "updated_at": _now()})
             self.audit(uid, "member.invite", "workspace-member", mid, {"username": username, "role": role})
             return ({"ok": True, "id": mid}, 200)

@@ -25,6 +25,8 @@ export const VI_PEOPLE: Record<string, string> = {
   'Unchecked = off for this user only. A feature the global tree turns off cannot be enabled here.': 'Bỏ tích = tắt riêng cho người này. Tính năng đã tắt ở cấu hình chung thì không bật lại ở đây được.',
   'Guest accounts have no email or password. They upgrade themselves from the Account dialog.': 'Tài khoản khách không có email hay mật khẩu — họ tự nâng cấp trong hộp thoại Tài khoản.',
   'Role & security': 'Vai trò & bảo mật',
+  'Can use the API module': 'Được dùng module API', 'staff always can': 'nhân sự quản trị luôn được dùng',
+  'Guest accounts have the Draw module only': 'Tài khoản khách chỉ dùng được module Vẽ',
   'Two-factor reset — they can sign in with the password and set it up again': 'Đã đặt lại 2 lớp — họ đăng nhập bằng mật khẩu và thiết lập lại được',
   'As a group manager you can lock members, rename them and set a new password. Features, limits and deletion are up to an admin.': 'Là trưởng nhóm, bạn khoá, đổi tên và đặt mật khẩu mới cho thành viên được. Tính năng, giới hạn và xoá tài khoản do admin quyết định.',
   'Empty = inherit from groups / the global value.': 'Để trống = theo nhóm / cấu hình chung.',

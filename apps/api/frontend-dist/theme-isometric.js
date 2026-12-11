@@ -52,7 +52,8 @@ ${s}{
   --get:#2f8a4c; --post:#a9740f; --put:#3d6fd6; --patch:#7a4ccf; --delete:#c8402b; --head:#6f6a5f; --options:#a23f9a;
   --iso-ink:#2b2a27; --iso-ink-soft:#cbc0ad; --iso-edge:#ddd4c4; --iso-edge-strong:#cbc0ad;
   --iso-block:#fffdf8; --iso-side:#ddd4c4;
-  --iso-lilac:#e6e1fa; --iso-lilac-side:#c4bbeb; --iso-mint:#dff0ea; --iso-mint-side:#9fcfc6;
+  /* selected and hovered rows, tabs and pills use Iso Draw's teal (--accent-soft / --accent-line), not the Isometric lilac */
+  --iso-lilac:#dff0ea; --iso-lilac-side:#9fcfc6; --iso-mint:#dff0ea; --iso-mint-side:#9fcfc6;
   --iso-peach:#fbe3d3; --iso-peach-side:#e8b99a; --iso-sky:#dfeaf8; --iso-sky-side:#a9c4e6;
   --iso-butter:#f8ecc2; --iso-butter-side:#dcc47a; --iso-accent-side:#0b4f4b;
   --iso-paper:#f4f1e9; --iso-frame:#cbc0ad; --iso-rule:#ddd6c7;
@@ -78,7 +79,7 @@ ${r}{
   --get:#7fcf8f; --post:#e9c46a; --put:#8fb3ff; --patch:#c3a6ff; --delete:#ff8f80; --head:#b3ad9f; --options:#e59ad8;
   --iso-ink:#ece7db; --iso-ink-soft:#4a463c; --iso-edge:#11100d; --iso-edge-strong:#0a0908;
   --iso-block:#2c2a25; --iso-side:#11100d;
-  --iso-lilac:#383350; --iso-lilac-side:#22203a; --iso-mint:#1d3330; --iso-mint-side:#0f1f1d;
+  --iso-lilac:#1d3330; --iso-lilac-side:#2f6159; --iso-mint:#1d3330; --iso-mint-side:#0f1f1d;
   --iso-peach:#47352a; --iso-peach-side:#2a1f18; --iso-sky:#24344a; --iso-sky-side:#162131;
   --iso-butter:#453d22; --iso-butter-side:#2a2512; --iso-accent-side:#0b3b37;
   --iso-paper:#1c1b18; --iso-tile:url("${p}"); --iso-frame:#4a463c; --iso-rule:#3a372f;
@@ -378,6 +379,14 @@ ${a} :is(.modal,.modal-card,.dialog),${a} .engineering-overlay>section,${a} #aew
 ${a} .toast{border:1px solid var(--iso-frame)!important;box-shadow:3px 4px 0 var(--iso-edge-strong)!important}
 ${a} :is(.left-rail,.right-rail){border-color:var(--iso-rule)!important}
 ${a} .brand-mark{box-shadow:1px 2px 0 var(--iso-edge-strong)!important;border-color:var(--iso-frame)!important}
+/* Iso Studio: buttons, tabs and lists move like Iso Draw's \u2014 hover lifts the block and edges it with the accent,
+   pressing pushes it in; the selected item is teal with an ink-less offset edge */
+${a} :is(.btn,.mini,.pro-action,.command-hint,#aewAdmin .aa-btn):not(.primary):not(.danger):not(:disabled):hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--line2))!important;box-shadow:2px 3px 0 var(--iso-edge-strong)!important}
+${a} :is(.btn,.mini,.pro-action,.command-hint,#aewAdmin .aa-btn):not(:disabled):active{transform:translate(0,1px);box-shadow:0 0 0 var(--iso-edge)!important}
+${a} :is(.subtab.active,#aewAdmin .aa-tabs button.on,#aewAdmin .aa-pills button.on,.engineering-overlay .eng-chip.active){color:var(--aew-accent-text)!important}
+${a} #aewAdmin .aa-nav button:hover{background:var(--iso-lilac)!important;color:var(--aew-accent-text)!important;box-shadow:inset 3px 0 0 var(--accent)!important}
+${a} :is(.iconbtn,:is(.left-rail,.right-rail) button):not(.active):hover{background:var(--iso-lilac)!important;color:var(--aew-accent-text)!important;border-color:var(--iso-lilac-side)!important}
+${a} #aewAdmin .aa-uform{box-shadow:3px 4px 0 var(--iso-edge-strong)!important}
 ${r} .waiting::before,${r} .res-loading .spinner{filter:brightness(.82) saturate(.85)}
 ${r} img,${r} .uiImage{opacity:.95}
 `;function n(){if(document.getElementById("aew-theme-isometric"))return;const t=document.createElement("style");t.id="aew-theme-isometric",t.textContent=b,(document.head||document.documentElement).appendChild(t)}document.head?n():document.addEventListener("DOMContentLoaded",n,{once:!0})})();

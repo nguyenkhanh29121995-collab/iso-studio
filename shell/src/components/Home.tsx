@@ -66,7 +66,6 @@ export function Home() {
   const history = useStudio((s) => s.history);
   const health = useStudio((s) => s.health);
   const drawReady = useStudio((s) => s.ready.draw);
-  const diagramAccount = useStudio((s) => s.diagramAccount);
   useStudio((s) => s.lang);
 
   // the Diagram module starts in the background: its projects (kept in this browser) fill the list, and
@@ -191,7 +190,7 @@ export function Home() {
 
         <footer className="engines" aria-label={t('Engines')}>
           <Engine name={t('API engine')} up={health?.api.up} ms={health?.api.ms} />
-          <Engine name={t('Diagram engine')} up={health?.diagram.up} ms={health?.diagram.ms} note={diagramAccount === 'ok' ? t('signed in') : diagramAccount === 'off' ? t('this browser only') : undefined} />
+          <Engine name={t('Diagram engine')} up={health?.diagram.up} ms={health?.diagram.ms} note={t('keeps the accounts')} />
           <span className="engines-gw mono">{t('Gateway')} {health?.gateway.version ?? '…'}</span>
         </footer>
       </div>

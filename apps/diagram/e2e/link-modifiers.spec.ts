@@ -69,3 +69,39 @@ for (const mode of ['2d', '3d'] as const) {
     await expect.poll(async () => (await state(page)).pageId).not.toBe(p.pageId);
   });
 }
+
+let at = { x: 0, y: 0 };
+/** the cursor actually shown under the pointer (in 3D a connection dot can sit over the block) */
+const cursor = (page: Page) => page.evaluate((a) => getComputedStyle(document.elementFromPoint(a.x, a.y)!).cursor, at);
+/** hover a block: its screen point is measured again once the camera has settled */
+async function hoverBlock(page: Page, id: string) {
+  await expect.poll(async () => {
+    const q = await page.evaluate((id) => {
+      const x = (window as unknown as { __isodraw: H }).__isodraw, st = x.store.getState(), n = st.doc.pages.find((g) => g.id === st.pageId)!.nodes.find((m) => m.id === id)!;
+      const s = x.renderer.planeToScreen(n.transform.x + n.transform.width / 2, n.transform.y + n.transform.height / 2, n.transform.z ?? 0), r = document.querySelector('.stage')!.getBoundingClientRect();
+      return { x: Math.round(r.left + s.x), y: Math.round(r.top + s.y) };
+    }, id);
+    await page.mouse.move(q.x - 2, q.y); await page.mouse.move(q.x, q.y); at = q;
+    return page.evaluate(() => (window as unknown as { __isodraw: { store: { getState(): { hover?: string } } } }).__isodraw.store.getState().hover);
+  }, { timeout: 8000 }).toBe(id);
+}
+for (const mode of ['2d', '3d'] as const) {
+  test(`${mode}: Alt/⌥ over a sub-diagram block shows the pointing hand, also when pressed without moving`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'mouse modifiers: desktop project only');
+    const p = await setup(page, mode);
+    // hover first, then press Alt with the mouse still: the hand appears; release: it goes
+    await hoverBlock(page, p.linked.id);
+    expect(await cursor(page)).not.toContain('pointer');
+    await page.keyboard.down('Alt');
+    await expect.poll(() => cursor(page)).toContain('pointer');
+    await page.keyboard.up('Alt');
+    await expect.poll(() => cursor(page)).not.toContain('pointer');
+    // Alt held while moving: a plain block keeps its cursor, the linked one shows the hand
+    await page.keyboard.down('Alt');
+    await hoverBlock(page, p.plain.id);
+    expect(await cursor(page)).not.toContain('pointer');
+    await hoverBlock(page, p.linked.id);
+    expect(await cursor(page)).toContain('pointer');
+    await page.keyboard.up('Alt');
+  });
+}

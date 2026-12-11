@@ -1,5 +1,5 @@
 # Iso Studio: every part builds, the joins between them hold, and the whole studio starts and answers.
-# (apps/*/.github/workflows are the old single-repo pipelines; GitHub only runs this folder.)
+# (the old per-app pipelines and git hooks were removed: this is the only pipeline.)
 name: CI
 
 on:

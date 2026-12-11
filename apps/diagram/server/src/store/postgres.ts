@@ -386,6 +386,7 @@ export class PostgresStore implements Store {
     const r = await this.q('SELECT subject, user_id FROM oauth_identities WHERE provider = $1 ORDER BY subject', [provider]);
     return r.rows.map((x) => ({ subject: String(x.subject), userId: String(x.user_id) }));
   }
+  async unlinkIdentity(provider: string, subject: string) { await this.q('DELETE FROM oauth_identities WHERE provider = $1 AND subject = $2', [provider, subject]); }
   async linkIdentity(provider: string, subject: string, userId: string, now: number) { await this.q('INSERT INTO oauth_identities(provider, subject, user_id, created_at) VALUES ($1,$2,$3,$4) ON CONFLICT (provider, subject) DO UPDATE SET user_id = EXCLUDED.user_id', [provider, subject, userId, ts(now)]); }
 
   async createSession(s: Session) {

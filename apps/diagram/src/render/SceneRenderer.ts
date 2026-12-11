@@ -1527,13 +1527,13 @@ export class SceneRenderer {
       const label = entry.label?.element.firstElementChild as HTMLElement | undefined;
       if (label && (entry.labelMode === 'above' || entry.labelMode === 'below')) {
         label.style.pointerEvents = on ? 'auto' : 'none';
-        label.style.cursor = on ? 'move' : '';
+        label.style.cursor = on ? 'var(--cur-move)' : '';
         label.classList.toggle('adjustable', on);
       }
       const badge = entry.badge?.element.firstElementChild as HTMLElement | undefined;
       if (badge) {
         badge.style.pointerEvents = on ? 'auto' : 'none';
-        badge.style.cursor = on ? 'move' : '';
+        badge.style.cursor = on ? 'var(--cur-move)' : '';
         badge.classList.toggle('adjustable', on);
       }
     }

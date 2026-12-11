@@ -26,7 +26,7 @@
     "feature-admin.js": "56c88a8cad",
     "feature-flags.js": "7729fc464a",
     "folder-picker.js": "575c56cd0c",
-    "help-center.js": "e9558448ae",
+    "help-center.js": "2bbac232bf",
     "history-fix.js": "564969c823",
     "history-pro.js": "0bfb77842d",
     "idle-loader.js": "79984328af",
@@ -46,14 +46,14 @@
     "save-location.js": "b9d1cd4e12",
     "script-sandbox.js": "7a946687fb",
     "snippet-live.js": "d0e0ce2c14",
-    "studio-bridge.js": "f81239e040",
+    "studio-bridge.js": "6b85112191",
     "theme-apple.js": "fea5d7426d",
     "theme-chibi-galaxy.webp": "6b21c41599",
     "theme-chibi-grain.webp": "89547d3c98",
     "theme-chibi-sky-worker.js": "56faa4a163",
     "theme-chibi-stars.webp": "9af6dc0091",
     "theme-chibi.js": "ee84cad56c",
-    "theme-isometric.js": "9f07543fbe",
+    "theme-isometric.js": "d932dccd3f",
     "theme-loader.js": "5e0449461e",
     "theme-orbit-galaxy.webp": "0809838027",
     "theme-orbit-grain.webp": "b94977c1c1",
@@ -61,10 +61,10 @@
     "theme-orbit-stars.webp": "5c4ca3c94e",
     "theme-orbit.js": "8ed1a924f0",
     "ui-fixes.js": "6025a1b40c",
-    "ui-polish.js": "c135850791",
+    "ui-polish.js": "129977688b",
     "workspace-merge.js": "e0c54cbebf",
     "workspace-settings-enhancement.js": "4bf0994bb0"
   },
   "monaco": "0.56.0",
-  "sourceHash": "26cee9a8441e823c"
+  "sourceHash": "71aeafe9370c8c3f"
 }

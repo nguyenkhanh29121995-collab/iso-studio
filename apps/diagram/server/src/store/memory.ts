@@ -178,6 +178,7 @@ export class MemoryStore implements Store {
   }
   async getIdentityUser(provider: string, subject: string) { return this.identities.get(provider + ':' + subject) ?? null; }
   async linkIdentity(provider: string, subject: string, userId: string) { this.identities.set(provider + ':' + subject, userId); }
+  async unlinkIdentity(provider: string, subject: string) { this.identities.delete(provider + ':' + subject); }
   async listIdentities(provider: string) {
     return [...this.identities].filter(([k]) => k.startsWith(provider + ':')).map(([k, userId]) => ({ subject: k.slice(provider.length + 1), userId }));
   }

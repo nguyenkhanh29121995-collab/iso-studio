@@ -9,12 +9,12 @@ input.pcheck, .afield input.pcheck, .asub input.pcheck, .dlg input.pcheck {
   appearance: none; -webkit-appearance: none; box-sizing: border-box; flex: none; align-self: auto;
   width: 17px; height: 17px; min-width: 17px; min-height: 17px; padding: 0; margin: 0;
   border: 1.5px solid var(--ink); border-radius: 5px; background: var(--panel); box-shadow: 1px 1px 0 var(--line);
-  position: relative; vertical-align: -3px; cursor: pointer; font: inherit;
+  position: relative; vertical-align: -3px; cursor: var(--cur-pointer); font: inherit;
 }
 input.pcheck:checked { background: var(--lime); }
 input.pcheck::after { content: none; }
 input.pcheck:checked::after { content: ""; position: absolute; left: 50%; top: 45%; width: 4.5px; height: 8.5px; border: solid #2b2a27; border-width: 0 2px 2px 0; transform: translate(-50%, -50%) rotate(42deg); }
-input.pcheck:disabled { cursor: default; opacity: .55; box-shadow: none; }
+input.pcheck:disabled { cursor: var(--cur-default); opacity: .55; box-shadow: none; }
 input.pcheck:focus-visible { outline: 2px solid var(--sel); outline-offset: 2px; }
 [data-theme="dark"] input.pcheck:checked::after { border-color: #1c1b18; }
 /* a label that holds one: the box sits on the first line of text, whatever the label's layout */
@@ -25,7 +25,7 @@ input.pcheck:focus-visible { outline: 2px solid var(--sel); outline-offset: 2px;
 .cat-picks .au-feat { margin: 0; }
 /* a round one for either-or choices (Who can edit this page) */
 input.pradio { appearance: none; -webkit-appearance: none; box-sizing: border-box; flex: none; width: 17px; height: 17px; min-width: 17px; padding: 0; margin: 1px 0 0;
-  border: 1.5px solid var(--ink); border-radius: 50%; background: var(--panel); box-shadow: 1px 1px 0 var(--line); position: relative; cursor: pointer; }
+  border: 1.5px solid var(--ink); border-radius: 50%; background: var(--panel); box-shadow: 1px 1px 0 var(--line); position: relative; cursor: var(--cur-pointer); }
 input.pradio:checked { background: var(--lime); }
 input.pradio:checked::after { content: ""; position: absolute; inset: 3.5px; border-radius: 50%; background: #2b2a27; }
 input.pradio:focus-visible { outline: 2px solid var(--sel); outline-offset: 2px; }
@@ -57,7 +57,7 @@ input.pradio:focus-visible { outline: 2px solid var(--sel); outline-offset: 2px;
 .share-role { flex: none; }
 .share-found { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; right: 0; max-height: 260px; overflow-y: auto; display: grid; gap: 1px; padding: 4px;
   background: var(--panel); border: 1.5px solid var(--ink); border-radius: var(--r-sm); box-shadow: var(--shadow); }
-.share-found .found { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 8px; border: none; border-radius: 6px; background: none; text-align: left; cursor: pointer; color: inherit; font: inherit; }
+.share-found .found { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 8px; border: none; border-radius: 6px; background: none; text-align: left; cursor: var(--cur-pointer); color: inherit; font: inherit; }
 .share-found .found:hover, .share-found .found:focus-visible { background: var(--panel-2); outline: none; }
 .share-found .found > span:last-child { display: grid; min-width: 0; }
 .share-found .found b { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -85,7 +85,7 @@ input.pradio:focus-visible { outline: 2px solid var(--sel); outline-offset: 2px;
 .pages [role="tab"] .pg-lock.me { opacity: .9; color: var(--danger); }
 .pages [role="tab"].pg-locked:not(.on) { color: var(--muted, #8a8476); }
 .pg-lock-note { position: absolute; top: 10px; left: 12px; z-index: 8; display: inline-flex; align-items: center; gap: 5px; max-width: calc(100% - 200px); padding: 5px 11px; border-radius: 99px; font-size: 12px; font-weight: 600;
-  background: #fff1d6; color: #7a5310; border: 1px solid #e6cf7a; box-shadow: var(--sh-2, var(--shadow)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: help; }
+  background: #fff1d6; color: #7a5310; border: 1px solid #e6cf7a; box-shadow: var(--sh-2, var(--shadow)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: var(--cur-help); }
 .pg-lock-note > svg { flex: none; }
 .stage:has(.ruler) .pg-lock-note { top: 30px; left: 32px; }
 [data-theme="dark"] .pg-lock-note { background: #3a3424; color: #e8d48a; border-color: #6a5c2c; }

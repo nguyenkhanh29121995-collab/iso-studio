@@ -17,7 +17,8 @@ import { listInstances, startInstanceBeat } from './instances.js';
 import { registerAdminMore } from './routes/adminMore.js';
 import { registerIntegrations } from './routes/integrations.js';
 import { registerScim } from './routes/scim.js';
-import { EMAIL_RE, hashPassword, newId, newToken, passwordProblem, sha256, verifyPassword } from './auth.js';
+import { EMAIL_RE, hashPassword, needsRehash, newId, newToken, passwordProblem, sha256, verifyPassword } from './auth.js';
+import { importApiAccounts, isStudioMember, studioEmail, type ApiAccount } from './studio.js';
 import { authorizeUrl, fetchProfile, isOAuthProvider, type OAuthClient, type OAuthProviderName } from './oauth.js';
 import * as oidc from './oidc.js';
 import { LdapAuthError, ldapAuthenticate, type LdapUser } from './ldap.js';
@@ -97,9 +98,12 @@ export interface AppConfig {
   projectAccess?: (projectId: string, userId: string) => Promise<{ role: Role | null; lockedPages: string[] } | null>;
   /** disable the Content-Security-Policy header if it gets in your way */
   disableCsp?: boolean;
-  /** Iso Studio: secret shared with the gateway. When set, POST /api/auth/studio signs in the person the
-   *  gateway vouches for (signed in to the API engine) — one sign-in for the whole studio. */
+  /** Iso Studio: secret shared with the gateway. When set, this engine keeps the studio's accounts (see
+   *  studio.ts): sign-in by studio user name, accounts moved from the API engine (POST /api/auth/studio/import,
+   *  gateway only), and /api/auth/me says who may use the API module (`studio`). */
   studioSsoSecret?: string;
+  /** Iso Studio: the admin account from .env (STUDIO_ADMIN_USERNAME / _PASSWORD / _NAME), applied at start */
+  studioAdmin?: { username?: string; password?: string; name?: string };
 }
 export const defaultConfig = (over: Partial<AppConfig> = {}): AppConfig => ({
   allowedOrigins: [], cookieSecure: false, sessionDays: 30, maxBodyBytes: 15 * 1024 * 1024, autoVersionMinutes: 10, keepVersions: 100, trashDays: 30, publicUrl: '', ...over
@@ -992,7 +996,8 @@ export function createApp(baseStore: Store, cache: Cache, cfg: AppConfig, projec
   r.post('/api/auth/login', async (c) => {
     await rateLimit('auth:' + c.ip, (await settings()).security.authRateLimitPer15m, 900);
     const b = await json<{ email?: string; password?: string }>(c);
-    const email = String(b.email ?? '').trim().toLowerCase();
+    // Iso Studio: the sign-in form takes a studio user name as well as an email
+    const email = cfg.studioSsoSecret ? studioEmail(String(b.email ?? '')) : String(b.email ?? '').trim().toLowerCase();
     if (await passwordBlocked(email)) { const st = await settings(); throw new HttpError(403, `Sign in with ${ssoReady(st) && st.sso.enforce ? st.sso.name : st.ldap.name} — passwords are turned off on this server`, { code: 'sso_only' }); }
     await rateLimit('login:' + sha256(email), 10, 900);
     const u = email ? await store.getUserByEmail(email) : null;
@@ -1000,6 +1005,8 @@ export function createApp(baseStore: Store, cache: Cache, cfg: AppConfig, projec
     const ok = u ? await verifyPassword(String(b.password ?? ''), u.passwordHash) : (await hashPassword('timing-dummy-1'), false);
     if (!u || !ok) { if (EMAIL_RE.test(email)) await failedSignIn(c, email, u ? 'password' : 'unknown-account'); throw new HttpError(401, 'Email or password is incorrect'); }
     if (u.disabled) { await failedSignIn(c, email, 'locked'); throw new HttpError(403, 'This account has been disabled by an administrator'); }
+    // a password kept from the API engine (moved account): stored the way this engine stores passwords now
+    if (needsRehash(u.passwordHash)) await store.updateUser(u.id, { email: u.email, name: u.name, passwordHash: await hashPassword(String(b.password ?? '')) });
     if (u.totpEnabled && u.totpSecret) {
       // first factor passed: hand back a short-lived ticket; the session starts after the code
       const ticket = newToken();
@@ -1009,44 +1016,22 @@ export function createApp(baseStore: Store, cache: Cache, cfg: AppConfig, projec
     await setSession(c, u.id, undefined, 'password');
     return { user: publicUser(u) };
   });
-  /** Iso Studio single sign-on. Only the gateway can call this: it checks the API engine session first and
-   *  sends who it is in X-Studio-User, with the shared secret. The person is linked once (identity 'studio',
-   *  subject = API engine user id) and gets a normal Iso Draw session cookie. */
-  r.post('/api/auth/studio', async (c) => {
+  /** Iso Studio: only the gateway (with the shared secret) may call the studio routes. */
+  const gatewayOnly = (c: Ctx) => {
     const secret = cfg.studioSsoSecret;
     if (!secret) throw new HttpError(404, 'Not found');
     const given = String(c.req.headers['x-studio-secret'] ?? '');
-    const a = Buffer.from(sha256(given)), b = Buffer.from(sha256(secret));
-    if (!given || a.length !== b.length || !timingSafeEqual(a, b)) throw new HttpError(403, 'Studio sign-in is only accepted from the gateway');
-    let who: { id?: string; username?: string; displayName?: string; role?: string; email?: string };
-    try { who = JSON.parse(Buffer.from(String(c.req.headers['x-studio-user'] ?? ''), 'base64url').toString('utf8')); }
-    catch { throw new HttpError(400, 'X-Studio-User is not valid'); }
-    const id = String(who.id ?? '').trim(), username = String(who.username ?? '').trim();
-    if (!id || !username) throw new HttpError(400, 'X-Studio-User needs id and username');
-    const subject = 'aew|' + id;
-    let userId = await store.getIdentityUser('studio', subject);
-    if (!userId) {
-      const slug = username.toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'user';
-      const email = EMAIL_RE.test(String(who.email ?? '')) ? String(who.email).toLowerCase() : `${slug}@studio.local`;
-      const existing = await store.getUserByEmail(email);
-      if (existing) userId = existing.id;
-      else {
-        const user = { id: newId('u_'), email, name: cleanName(who.displayName || username, 'User').slice(0, 60), passwordHash: await hashPassword(newToken()), createdAt: now() };
-        await store.createUser(user);
-        await store.setUserFlags(user.id, { verifiedAt: now() });
-        userId = user.id;
-      }
-      await store.linkIdentity('studio', subject, userId, now());
-    }
-    const target = await store.getUserById(userId);
-    if (!target || target.disabled) throw new HttpError(403, 'This account has been disabled by an administrator');
-    // the API engine decides who administers the studio: keep the two in step
-    const wantAdmin = who.role === 'admin';
-    if (wantAdmin && staffRole(target) !== 'admin') await store.setUserRole(userId, 'admin');
-    if (!wantAdmin && target.role === 'admin' && !envAdmin(target.email)) await store.setUserRole(userId, 'user');
-    await setSession(c, userId, undefined, 'studio');
-    const fresh = await store.getUserById(userId);
-    return { user: publicUser(fresh ?? target) };
+    const x = Buffer.from(sha256(given)), y = Buffer.from(sha256(secret));
+    if (!given || !timingSafeEqual(x, y)) throw new HttpError(403, 'Only the studio gateway may call this');
+  };
+  /** Iso Studio: accounts of the API engine move here (the gateway sends those not moved yet, at every start).
+   *  Answers API engine id → account id here, which the gateway hands back to the API engine. */
+  r.post('/api/auth/studio/import', async (c) => {
+    gatewayOnly(c);
+    const b = await json<{ accounts?: ApiAccount[] }>(c);
+    const links = await importApiAccounts(store, Array.isArray(b.accounts) ? b.accounts : [], now());
+    if (Object.keys(links).length) await audit(c, 'studio.import_accounts', null, { accounts: Object.keys(links).length });
+    return { ok: true, links };
   });
   /** Second step of a 2FA sign-in (password or OAuth first). */
   r.post('/api/auth/login/2fa', async (c) => {
@@ -1128,7 +1113,9 @@ export function createApp(baseStore: Store, cache: Cache, cfg: AppConfig, projec
     const u = await store.getUserById(need(c));
     if (!u || u.disabled) throw new HttpError(401, 'Sign in required');
     const manager = (await store.groupsForUser(u.id)).some((g) => g.isManager);
-    return { user: { ...publicUser(u), manager } };
+    // Iso Studio: may this account use the API module too? (the gateway reads this for the API engine)
+    const studio = cfg.studioSsoSecret && !isGuestEmail(u.email) ? await isStudioMember(store, u, !!staffRole(u)) : undefined;
+    return { user: { ...publicUser(u), manager, ...(studio !== undefined ? { studio } : {}) } };
   });
 
   /* ------------------------------------------------------------ projects */

@@ -14,25 +14,50 @@ async function json<T>(url: string, init?: RequestInit): Promise<{ status: numbe
 const postJson = <T>(url: string, data: unknown, headers: Record<string, string> = {}) =>
   json<T>(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(data) });
 
-/* ------------------------------------------------------------------ account (the API engine owns accounts) */
-export async function currentUser(): Promise<User | null> {
-  const r = await json<{ ok: boolean; user?: User }>('/api/me');
-  return r.status === 200 && r.body?.ok && r.body.user ? r.body.user : null;
-}
-export async function signIn(username: string, password: string): Promise<{ user?: User; error?: string; locked?: boolean }> {
-  const r = await postJson<{ ok: boolean; user?: User; error?: string; locked?: boolean }>('/api/login', { username, password });
+/* ------------------------------------------------------------------ account
+   The studio's accounts live in the Diagram engine: sign-in, two-factor and passwords go there. The API engine
+   learns who the person is from the gateway, and answers /api/me with its own view of the account. */
+const DIAGRAM = { 'X-Requested-With': 'isodraw' };
+export interface SignInResult { user?: User; twoFactor?: string; mustChangePassword?: boolean; drawOnly?: boolean; error?: string; locked?: boolean }
+type DiagramAnswer = { user?: { mustChangePassword?: boolean }; twoFactor?: boolean; ticket?: string; error?: string };
+
+/** The person signed in, as the API engine sees them; drawOnly: signed in, but this account has no API module. */
+export async function currentUser(): Promise<{ user?: User; drawOnly?: boolean } | null> {
+  const r = await json<{ ok: boolean; user?: User; drawOnly?: boolean }>('/api/me');
   if (r.status === 200 && r.body?.ok && r.body.user) return { user: r.body.user };
-  if (r.status === 0) return { error: 'The API engine is not reachable. Check that the studio is running.' };
-  return { error: r.body?.error || 'Sign-in failed.', locked: r.body?.locked };
+  if (r.status === 403 && r.body?.drawOnly) return { drawOnly: true };
+  return null;
 }
-/** The Diagram engine signs in the same person (the gateway vouches for the API engine session). */
-export async function connectDiagramAccount(): Promise<boolean> {
-  const r = await postJson<{ user?: unknown }>('/diagram/api/auth/studio', {}, { 'X-Requested-With': 'isodraw' });
-  return r.status === 200 && !!r.body?.user;
+async function signedIn(answer: DiagramAnswer | null): Promise<SignInResult> {
+  if (answer?.user?.mustChangePassword) return { mustChangePassword: true };
+  const me = await currentUser();
+  if (me?.user) return { user: me.user };
+  if (me?.drawOnly) return { drawOnly: true };
+  return { error: 'Signed in, but the API engine did not answer. Check that the studio is running.' };
+}
+function failed(r: { status: number; body: DiagramAnswer | null }): SignInResult {
+  if (r.status === 0) return { error: 'The studio is not reachable. Check that it is running.' };
+  return { error: r.body?.error || 'Sign-in failed.', locked: r.status === 429 };
+}
+/** User name (or email) and password; may answer a two-factor step or a required new password. */
+export async function signIn(username: string, password: string): Promise<SignInResult> {
+  const r = await postJson<DiagramAnswer>('/diagram/api/auth/login', { email: username, password }, DIAGRAM);
+  if (r.status !== 200 || !r.body) return failed(r);
+  if (r.body.twoFactor && r.body.ticket) return { twoFactor: r.body.ticket };
+  return signedIn(r.body);
+}
+export async function signIn2fa(ticket: string, code: string): Promise<SignInResult> {
+  const r = await postJson<DiagramAnswer>('/diagram/api/auth/login/2fa', { ticket, code }, DIAGRAM);
+  return r.status === 200 && r.body ? signedIn(r.body) : failed(r);
+}
+/** A temporary password set by an administrator: the person chooses their own before going on. */
+export async function changePassword(current: string, next: string): Promise<SignInResult> {
+  const r = await postJson<DiagramAnswer>('/diagram/api/auth/password', { current, next }, DIAGRAM);
+  return r.status === 200 ? signedIn(null) : failed(r);
 }
 export async function signOut() {
   await Promise.allSettled([
-    postJson('/diagram/api/auth/logout', {}, { 'X-Requested-With': 'isodraw' }),
+    postJson('/diagram/api/auth/logout', {}, DIAGRAM),
     fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }),
   ]);
 }

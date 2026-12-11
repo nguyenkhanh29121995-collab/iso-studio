@@ -228,21 +228,10 @@ const state={
     ]
   },
   env:'Sandbox',
-  collections:[{
-    id:nid('c'),name:'Demo collection',open:true,items:[
-      {id:nid('r'),name:'List posts',req:newRequest({name:'List posts',method:'GET',
-        url:'{{baseUrl}}/posts',params:[{on:true,k:'_limit',v:'5',d:'page size'},blankKV()]})},
-      {id:nid('r'),name:'Create post',req:newRequest({name:'Create post',method:'POST',
-        url:'{{baseUrl}}/posts',
-        headers:[{on:true,k:'Content-Type',v:'application/json',d:''},blankKV()],
-        body:{mode:'raw',lang:'json',raw:'{\n  "title": "Wireframes",\n  "body": "Drafted in the browser",\n  "userId": 1\n}',
-              form:[blankKV()],urlenc:[blankKV()]}})},
-      {id:nid('r'),name:'Echo with auth',req:newRequest({name:'Echo with auth',method:'GET',
-        url:'{{echo}}/get',auth:{type:'bearer',token:'{{token}}',user:'',pass:'',key:'',val:'',addTo:'header'}})}
-    ]
-  }]
+  // a new workspace starts empty: no demo collection
+  collections:[]
 };
-state.tabs.push(newTab(state.collections[0].items[0].req,state.collections[0].items[0].id));
+state.tabs.push(newTab());
 state.active=state.tabs[0].id;
 
 const T=()=>state.tabs.find(t=>t.id===state.active);

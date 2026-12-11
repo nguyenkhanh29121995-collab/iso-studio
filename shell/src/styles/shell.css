@@ -31,8 +31,8 @@ h1, h2, h3 { margin: 0; letter-spacing: -.02em; }
   font-weight: 550; white-space: nowrap;
   transition: transform var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease), border-color var(--t-fast), background-color var(--t-fast);
 }
-.btn:hover:not(:disabled) { border-color: var(--ink-2); transform: translate(-1px, -1px); box-shadow: var(--sh-2); }
-.btn:active:not(:disabled) { transform: translate(1px, 1px); box-shadow: none; }
+.btn:hover:not(:disabled) { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); transform: translate(-1px, -1px); box-shadow: 2px 3px 0 var(--ext-2); }
+.btn:active:not(:disabled) { transform: translate(0, 1px); box-shadow: 0 0 0 var(--ext); }
 .btn.sm { height: 30px; padding: 0 10px; font-size: var(--fs-sm); }
 .btn.wide { width: 100%; height: 42px; font-size: var(--fs-md); }
 /* the one primary action of a screen: lime with an ink edge, like Iso Draw's Present */
@@ -42,7 +42,7 @@ h1, h2, h3 { margin: 0; letter-spacing: -.02em; }
 [data-theme="ink"] .btn.primary:hover:not(:disabled) { border-color: #0a0908; box-shadow: 3px 3px 0 #0a0908; }
 .btn.primary:active:not(:disabled) { box-shadow: 1px 1px 0 var(--ink); }
 .icon-btn { width: 32px; height: 32px; display: inline-grid; place-items: center; border-radius: var(--r-sm); color: var(--ink-2); }
-.icon-btn:hover { background: var(--panel-2); color: var(--ink); }
+.icon-btn:hover { background: var(--accent-soft); color: var(--accent-ink); }
 .link { display: inline-flex; align-items: center; gap: 3px; color: var(--accent); font-weight: 600; font-size: var(--fs-sm); padding: 4px 6px; border-radius: 6px; }
 .link:hover { background: var(--accent-soft); }
 
@@ -129,7 +129,7 @@ h1, h2, h3 { margin: 0; letter-spacing: -.02em; }
   transition: border-color var(--t-fast), box-shadow var(--t-fast);
 }
 .search-field span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.search-field:hover { border-color: var(--ink-2); box-shadow: var(--sh-2); }
+.search-field:hover { border-color: var(--accent-line); box-shadow: var(--sh-2); }
 
 .card, .bench-card {
   background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--sh-2);
@@ -276,7 +276,7 @@ h1, h2, h3 { margin: 0; letter-spacing: -.02em; }
 .dialog footer { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 20px; border-top: 1px solid var(--line); background: var(--panel-2); }
 .pick-list { display: grid; gap: 6px; max-height: 270px; overflow: auto; padding: 2px; }
 .pick { display: flex; align-items: center; gap: 12px; padding: 9px 12px; text-align: left; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--block); transition: border-color var(--t-fast), box-shadow var(--t-fast); }
-.pick:hover:not(:disabled) { border-color: var(--ink-2); }
+.pick:hover:not(:disabled) { border-color: var(--accent-line); }
 .pick.on { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent), var(--sh-1); }
 .pick-txt { display: grid; }
 .pick-txt small { color: var(--muted); font-size: var(--fs-sm); }
@@ -304,7 +304,8 @@ h1, h2, h3 { margin: 0; letter-spacing: -.02em; }
 .tp-check { position: absolute; top: 16px; right: 16px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: #fff; }
 .seg { display: inline-flex; padding: 3px; gap: 3px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; }
 .seg button { height: 32px; padding: 0 16px; border-radius: 7px; color: var(--ink-2); font-weight: 550; }
-.seg button.on { background: var(--block); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .14), inset 0 -2px 0 var(--accent); }
+.seg button:hover:not(.on) { color: var(--ink); }
+.seg button.on { background: var(--block); color: var(--accent-ink); box-shadow: 1px 2px 0 var(--ext), 0 0 0 1px var(--line); font-weight: 650; }
 .account-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .avatar { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: var(--fs-lg); background: var(--api-top); color: #2b2a27; border: 1px solid rgba(43, 42, 39, .35); box-shadow: 1px 2px 0 var(--ext-2); }
 .account-txt { flex: 1; display: grid; min-width: 160px; }
@@ -377,9 +378,12 @@ h1, h2, h3 { margin: 0; letter-spacing: -.02em; }
 .admin-menu-group { display: grid; gap: 2px; }
 .admin-menu-h { padding: 4px 10px; font-size: var(--fs-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .admin-menu button { display: block; width: 100%; text-align: left; padding: 7px 10px; border: 1px solid transparent; border-radius: 8px;
-  background: none; color: var(--ink-2); font: inherit; font-size: 13px; cursor: pointer; }
-.admin-menu button:hover { background: var(--panel-2); color: var(--ink); }
-.admin-menu button.on { background: var(--accent-soft); border-color: var(--accent-line); color: var(--ink); font-weight: 600; }
+  background: none; color: var(--ink-2); font: inherit; font-size: 13px; cursor: pointer;
+  transition: transform var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease), background-color var(--t-fast), border-color var(--t-fast); }
+/* the same blocks as Iso Draw's lists: hover lifts in teal, the open section sits on its offset edge */
+.admin-menu button:hover:not(.on) { background: var(--accent-soft); color: var(--accent-ink); transform: translate(-1px, -1px); }
+.admin-menu button:active { transform: translate(0, 1px); }
+.admin-menu button.on { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent-ink); font-weight: 650; box-shadow: 2px 3px 0 var(--ext); }
 .admin-menu button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .admin-menu-note { margin-top: auto; padding: 0 8px; font-size: var(--fs-xs); color: var(--muted); }
 .admin-menu-select { display: none; }

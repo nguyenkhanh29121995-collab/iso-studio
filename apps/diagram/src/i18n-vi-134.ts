@@ -31,7 +31,7 @@ export const VI_134: Record<string, string> = {
   'Simulation and timeline': 'Mô phỏng và timeline',
   'Drag to resize the panel height': 'Kéo để đổi chiều cao bảng',
   'Resize the panel height': 'Đổi chiều cao bảng',
-  'Close the simulation': 'Đóng mô phỏng',
+  'Close simulation': 'Đóng mô phỏng',
   // 1.37
   'deleted {when}': 'đã xoá {when}',
   'Delete “{name}” forever': 'Xoá vĩnh viễn “{name}”',

@@ -61,6 +61,7 @@ STUDIO_ADMIN_NAME=Tên hiển thị            # tuỳ chọn
 - Tài khoản: `admin`.
 - Mật khẩu: API engine tự tạo, in ra terminal (dòng `password: …`) và lưu ở `.studio-data/api/admin-initial-password.txt`. Trang đăng nhập cũng chỉ chỗ lấy mật khẩu.
 - Nếu máy đã chạy API Engineering Workspace với PostgreSQL `apiclient` ở `localhost:5432`, module API dùng luôn tài khoản và collection cũ, nên mật khẩu là mật khẩu cũ của bạn.
+- Gateway chuyển tài khoản này (và mọi tài khoản cũ của API engine) sang tài khoản studio ở lần khởi động đầu, giữ nguyên mật khẩu. Từ đó đổi mật khẩu ở menu tài khoản của studio.
 
 ### 6. Dữ liệu mẫu (tuỳ chọn)
 
@@ -77,7 +78,19 @@ npm run seed:demo -- --password "MẬT_KHẨU_ADMIN"
 
 ### Giữ dữ liệu cũ
 
-Studio không tự tìm dữ liệu của bản API Engineering Workspace hay Iso Draw cũ. Hãy chỉ cho nó trong `.env`:
+**Một database cho cả studio.** Đặt một biến trong `.env`, dùng được cho cả `npm start` lẫn Docker:
+
+```ini
+STUDIO_DATABASE_URL=postgresql://postgres:MAT_KHAU@host.docker.internal:5432/iso-studio
+```
+
+- Mỗi module có schema riêng trong database đó: `isodraw` (Draw) và `apiclient` (API). Studio tự tạo schema nếu chưa có. Hai module đều có bảng `users` nên không bao giờ dùng chung schema.
+- Với `npm start`, `host.docker.internal` được hiểu là `localhost`, nên cùng một dòng dùng được ở cả hai cách chạy.
+- Nếu dữ liệu cũ của một module nằm ở schema khác trong database đó (ví dụ dữ liệu API cũ ở `public`), studio dừng và chỉ đúng dòng cần thêm, chẳng hạn `STUDIO_API_SCHEMA=public`. Nó không mở một workspace trống.
+- Giá trị có dấu cách hoặc `#` phải đặt trong ngoặc: `STUDIO_ADMIN_NAME='Nguyễn Văn A'`.
+- **Làm lại từ đầu:** `STUDIO_RESET_DATABASE=<một từ bất kỳ>`. Ở lần khởi động kế tiếp, studio **xoá mọi schema** của database đó (mọi bảng, mọi dòng của cả hai module, cả `public`) trong một transaction, rồi hai engine tạo lại toàn bộ bảng. Admin được tạo lại từ `STUDIO_ADMIN_*`. Mỗi từ chỉ chạy một lần (ghi trong schema `studio`), nên các lần khởi động sau giữ dữ liệu; muốn làm lại lần nữa thì đổi từ. `always` xoá ở mọi lần khởi động (chỉ nên dùng khi thử nghiệm). Chỉ áp dụng cho `STUDIO_DATABASE_URL`.
+
+Cách cũ, mỗi module một database riêng, vẫn dùng được (biến riêng thắng `STUDIO_DATABASE_URL` cho module đó):
 
 | Bạn đang có | Thêm vào `.env` |
 |---|---|
@@ -101,12 +114,15 @@ npm start
 ### Chạy bằng Docker (kèm PostgreSQL và Redis)
 
 ```bash
-cp .env.example .env          # Windows: copy .env.example .env
-docker compose up --build     # mở http://localhost:8080
+cp .env.example .env          # Windows: copy .env.example .env — rồi điền POSTGRES_PASSWORD, STUDIO_ADMIN_PASSWORD
+docker compose up -d          # lần đầu tự build image; mở http://localhost:8080
 docker compose logs studio | grep password     # chỉ khi không đặt STUDIO_ADMIN_PASSWORD (Windows: findstr password)
 ```
 
-Nếu mạng công ty có proxy ký lại HTTPS (npm báo lỗi chứng chỉ khi build), đặt `EXTRA_CA_FILE=/đường/dẫn/ca-cong-ty.pem` trong `.env`. Chứng chỉ chỉ được dùng lúc cài gói, không nằm trong image.
+- Để trống `STUDIO_DATABASE_URL`: studio dùng PostgreSQL riêng của Docker (service `db`), cả hai module trong một database `iso-studio`, mỗi module một schema. Mật khẩu `POSTGRES_PASSWORD` có ký tự gì cũng được.
+- Chạy được với Docker Compose từ bản 2.1 (Docker Engine 20.10). `.env` là bắt buộc; `COMPOSE_PROJECT_NAME=iso-studio` trong đó giữ tên volume cố định.
+- Sau khi cập nhật mã: `docker compose up -d --build`.
+- Mạng công ty có proxy ký lại HTTPS (npm báo lỗi chứng chỉ khi build): đặt chứng chỉ CA (PEM) ở `docker/extra-ca.pem`. Nó chỉ được dùng lúc cài gói, không nằm trong image, và git bỏ qua file này.
 
 ### Kiểm tra
 
@@ -131,9 +147,11 @@ cd apps/diagram && npm run e2e:studio      # test end-to-end cả studio (lần 
 | Biến | Ý nghĩa |
 |---|---|
 | `PORT` | Cổng của studio (mặc định 8080) |
+| `STUDIO_DATABASE_URL` | Một PostgreSQL cho cả hai module, mỗi module một schema (`isodraw`, `apiclient`; đổi bằng `STUDIO_DRAW_SCHEMA`, `STUDIO_API_SCHEMA`). Xem "Giữ dữ liệu cũ". |
+| `STUDIO_RESET_DATABASE` | Xoá sạch database ở lần khởi động kế tiếp rồi tạo lại bảng; một lần cho mỗi từ, `always` = mọi lần. |
 | `DATABASE_URL`, `REDIS_URL` | PostgreSQL / Redis của Diagram engine. Không đặt thì dữ liệu sơ đồ phía server mất khi khởi động lại; sơ đồ vẫn luôn được lưu trong trình duyệt. |
 | `API_DATABASE_URL` | PostgreSQL của API engine. Mặc định thử `localhost:5432/apiclient`, không được thì dùng SQLite trong `.studio-data/api`. |
-| `STUDIO_SSO_SECRET` | Bí mật chung giữa gateway và Diagram engine. Để trống thì tự sinh trong `.studio-data/sso-secret`. |
+| `STUDIO_SSO_SECRET` | Bí mật chung giữa gateway và hai engine (gateway báo cho engine biết ai đang dùng). Để trống thì tự sinh trong `.studio-data/sso-secret`. |
 | `STUDIO_DATA_DIR` | Thư mục dữ liệu (mặc định `.studio-data`). |
 | `STUDIO_ADMIN_USERNAME`, `STUDIO_ADMIN_PASSWORD`, `STUDIO_ADMIN_NAME` | Tài khoản admin, giữ đúng theo `.env` mỗi lần khởi động (xem bước 5). |
 
@@ -167,10 +185,15 @@ Trình duyệt ──► gateway :8080
                  ├─ /api/*, /assets/* … ──────────────────►│ API engine (Python, :8000)
                  ├─ /diagram/         ứng dụng vẽ (apps/diagram/dist-studio)
                  ├─ /diagram/api/*    ───────────────────► Diagram engine (Node, :8787), cả WebSocket
-                 └─ /diagram/api/auth/studio   đăng nhập một lần (xem dưới)
+                 └─ /diagram/api/auth/login    đăng nhập duy nhất của studio (xem dưới)
 ```
 
-- **Một lần đăng nhập.** Tài khoản do API engine quản lý. Sau khi đăng nhập, shell gọi `/diagram/api/auth/studio`; gateway kiểm tra phiên của API engine rồi báo cho Diagram engine biết người đó là ai (kèm bí mật chung). Diagram engine liên kết tài khoản một lần (identity `studio`), quyền admin đi theo API engine. Client không tự giả được header này: gateway xoá mọi `X-Studio-*` từ trình duyệt.
+- **Một tài khoản cho cả studio.** Diagram engine giữ tất cả tài khoản (đăng nhập, mật khẩu, 2 lớp, khoá, quyền admin). Đăng nhập bằng tên (`admin`) hoặc email; tên không có `@` được hiểu là `ten@studio.local`.
+  - Với mỗi request tới API engine, gateway hỏi Diagram engine người đó là ai (nhớ 10 giây) rồi gửi kèm `X-Studio-User` + `X-Studio-Secret`. API engine không còn đăng nhập riêng: `/api/login`, đổi mật khẩu, tạo người dùng, lời mời trả 409 `studioManaged`. Nó giữ người dùng của mình theo `users.external_id` (migration 10), nên id cũ, collection, workspace vẫn nguyên.
+  - Client không tự giả được: gateway xoá mọi `X-Studio-*` từ trình duyệt, và API engine so bí mật chung.
+  - **Chuyển tài khoản cũ một lần.** Lúc khởi động, gateway lấy các tài khoản API chưa liên kết (`GET /api/studio/accounts`), đưa sang Diagram (`POST /diagram/api/auth/studio/import`) rồi liên kết lại (`POST /api/studio/accounts/link`). Mật khẩu cũ vẫn dùng được (hash PBKDF2 được kiểm rồi đổi sang scrypt ở lần đăng nhập đầu). Tài khoản bị khoá vẫn khoá. Chạy lại nhiều lần không sao.
+  - **Ai được dùng module API.** Nhân sự quản trị luôn được; tài khoản admin tạo, tài khoản chuyển từ API engine, tài khoản đến từ OIDC/SAML/LDAP/SCIM được. Người tự đăng ký, đăng nhập bằng Google/GitHub… (thường là người được chia sẻ sơ đồ) và khách chỉ dùng module Vẽ. Admin bật/tắt cho từng người ở **Admin → Users → Manage → Được dùng module API**.
+  - Quản lý người dùng ở một chỗ: **Admin → Users** của shell chính là trang Users của Diagram.
 - **Hai module chạy trong khung (iframe) cùng origin** và nói chuyện với shell bằng `postMessage`:
   `apps/api/frontend/public/studio-bridge.js` và `apps/diagram/src/state/studio.ts`. Shell lo giao diện sáng/tối, ngôn ngữ, điều hướng, phím tắt toàn studio; mỗi module vẫn giữ nguyên toàn bộ chức năng của nó.
 - **Vẽ một collection** (Trang chủ, tìm kiếm, `Ctrl Shift K`): collection API → bản đồ API isometric — client, mỗi host một khối gateway, mỗi tài nguyên một bảng liệt kê các lệnh gọi. Biến `{{…}}` được điền từ môi trường chọn. Khối gắn link `studio:api/request/<id>` / `studio:api/collection/<id>`: bấm "Open link" trên sơ đồ là mở đúng request trong module API.
@@ -180,7 +203,8 @@ Trình duyệt ──► gateway :8080
   - **Mở trong API**: quay về collection.
   - Chiều ngược lại: request thuộc collection đã có bản đồ có nút **Map** cạnh Docs, bấm vào là mở bản đồ và chọn đúng bảng.
   - Vẽ từ OpenAPI: nhập file OpenAPI thành collection (Import) rồi vẽ collection đó.
-- **Một tài khoản.** Phiên Draw tạo qua đăng nhập một lần chỉ còn hiệu lực khi phiên API còn: đăng xuất ở API, hoặc tài khoản API bị khoá hay đổi người, thì Draw cũng mất phiên ở request kế tiếp (`gateway/guard.mjs`). Phiên Draw của khách vào thẳng bằng link chia sẻ không bị ảnh hưởng.
+- **Đăng xuất / khoá tài khoản** có hiệu lực ở module API trong tối đa 10 giây (gateway quên ngay khi có request `/diagram/api/auth/*`).
+- **Không có PostgreSQL cho Diagram** (`DATABASE_URL` trống): `npm start` lưu tài khoản vào `.studio-data/diagram-accounts.json` (quyền 0600) để khởi động lại không mất. Sơ đồ phía server vẫn mất như trước; nên đặt `DATABASE_URL` khi dùng thật.
 
 ### Gateway: bảo mật và hiệu năng
 
@@ -261,7 +285,7 @@ Unregister-ScheduledTask 'IsoStudio Git AutoSync' -Confirm:$false       # gỡ h
 - `app.py --host … --no-browser` (sau gateway: chỉ nghe 127.0.0.1, không tự mở trình duyệt).
 
 **apps/diagram**
-- `POST /api/auth/studio` (chỉ bật khi có `STUDIO_SSO_SECRET`) + test `server/test/studio-sso.test.ts`.
+- Tài khoản của cả studio: `server/src/studio.ts` (admin từ `.env`, nhận tài khoản API cũ, quyền dùng module API), `POST /api/auth/studio/import`, `GET/PUT /api/admin/users/:id/studio`, `server/src/store/accountsFile.ts`; test `server/test/studio-sso.test.ts`. API engine: `tests/check_studio_accounts.py`.
 - Build cho đường dẫn con `/diagram/`: `npm run build:studio` (`vite build --mode studio`, đọc `.env.studio`); service worker không đăng ký trong studio (cùng origin với API workspace).
 - Khi module Draw không hiển thị (đang ở Trang chủ hay API), vòng vẽ 3D tạm dừng (`SceneRenderer.setPaused`) — không tốn CPU cho thứ không ai nhìn.
 - `src/state/studio.ts`: cầu nối với shell, link `studio:`, bộ vẽ bản đồ API từ collection (test: `tests/core/studio-map.test.ts`); bản dịch tiếng Việt trong `src/i18n-vi-studio.ts`.

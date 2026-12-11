@@ -7,6 +7,17 @@ from . import NOT_HANDLED  # noqa: F401
 
 
 def get_1(self, route, qs):
+    if route == "/api/studio/accounts":
+        # Iso Studio (gateway only): this engine's accounts not moved to the Diagram engine yet
+        if not studio_from_gateway(self.headers):
+            return self._json({"ok": False, "error": "Only the studio gateway may call this."}, 403)
+        rows = store.all("SELECT id, username, display_name, role, enabled, password_hash, email FROM users"
+                         " WHERE external_id IS NULL ORDER BY created_at")
+        return self._json({"ok": True, "accounts": [
+            {"id": r["id"], "username": r["username"], "displayName": r.get("display_name") or r["username"],
+             "role": r["role"], "enabled": bool(r["enabled"]), "passwordHash": r["password_hash"],
+             "email": r.get("email") or None} for r in rows]})
+
     if route == "/api/login-help":
         # V115.1 (public): is this a brand-new database? Paths only for someone on this computer.
         if not database_is_new():
@@ -41,8 +52,10 @@ def get_1(self, route, qs):
         return self._json({"ok": True,
             "user": {"id": u["id"], "username": u["username"],
                     "displayName": u.get("display_name") or u["username"], "role": u["role"],
+                    "email": u.get("email") or None, "studio": studio_mode(),
                     # V112: an administrator set a temporary password — the page asks for a new one first
-                    "mustChangePassword": bool(account_flags(u["id"]).get("mustChangePassword"))},
+                    # (Iso Studio: the studio asks for it, at its own sign-in)
+                    "mustChangePassword": not studio_mode() and bool(account_flags(u["id"]).get("mustChangePassword"))},
             "viewingAs": {"id": viewing["id"], "username": viewing["username"],
                           "displayName": viewing.get("display_name") or viewing["username"]}
                          if viewing else None})
@@ -109,7 +122,7 @@ def post_1(self, route):
         return self._json({"ok": False, "stale": True,
                            "error": "This page belongs to another workspace (user switched) — not saved."}, 409)
     u = current_user()
-    if (u and route.startswith("/api/") and not route.startswith(("/api/change-password", "/api/logout", "/api/login",
+    if (u and not studio_mode() and route.startswith("/api/") and not route.startswith(("/api/change-password", "/api/logout", "/api/login",
                                                                     "/api/workspace", "/api/recovery/", "/api/feature-flags", "/api/ping"))
             and account_flags(u["id"]).get("mustChangePassword")):
         # V112: signed in with a temporary password set by an administrator — choose a new one first
@@ -120,6 +133,33 @@ def post_1(self, route):
 
 
 def post_2(self, route):
+    if route == "/api/studio/accounts/link":
+        # Iso Studio (gateway only): these accounts were moved to the Diagram engine — {links: {id here: id there}}
+        if not studio_from_gateway(self.headers):
+            return self._json({"ok": False, "error": "Only the studio gateway may call this."}, 403)
+        links = (self._read_json() or {}).get("links") or {}
+        linked = 0
+        for uid, ext in list(links.items())[:5000]:
+            uid, ext = str(uid), str(ext or "").strip()
+            if not ext:
+                continue
+            row = store.all("SELECT id, external_id FROM users WHERE id = ?", (uid,))
+            if not row or row[0].get("external_id"):
+                continue
+            # someone signed in through the studio before the move: that newer, empty account gives way
+            for other in store.all("SELECT id FROM users WHERE external_id = ?", (ext,)):
+                # (kept, disabled, out of the move: external_id "replaced:<id>")
+                store.run("UPDATE users SET external_id = ?, enabled = 0 WHERE id = ?", ("replaced:" + other["id"], other["id"]))
+                print("[studio] account %s replaced by the moved account %s" % (other["id"], uid))
+            store.run("UPDATE users SET external_id = ? WHERE id = ?", (ext, uid))
+            linked += 1
+        return self._json({"ok": True, "linked": linked})
+
+    if studio_mode() and (route in ("/api/login", "/api/change-password", "/api/invite/accept", "/api/admin/users")
+                          or route.startswith("/api/admin/invite")):
+        return self._json({"ok": False, "studioManaged": True,
+                           "error": "Accounts are managed by the studio (Admin panel → Users): sign-in, passwords and invitations are there."}, 409)
+
     if route == "/api/invite/accept":
         # V113: an invited person creates their account (public: they have none yet) and is signed in
         from app.services.user_admin import check_username, check_display_name, check_password
@@ -448,7 +488,11 @@ def post_2(self, route):
                 return self._json({"ok": False, "error": "No such user."}, 404)
         token = self._cookie(SESSION_COOKIE)
         with SESSIONS_LOCK:
-            if token in SESSIONS:
+            if studio_mode():
+                sess = getattr(self, "_aew_session", None)
+                if sess is not None:
+                    sess["viewing_as"] = target
+            elif token in SESSIONS:
                 SESSIONS[token]["viewing_as"] = target
         return self._json({"ok": True})
     return NOT_HANDLED

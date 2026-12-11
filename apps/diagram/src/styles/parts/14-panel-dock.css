@@ -54,7 +54,7 @@
 /* v1.35 — simulation and timeline: one panel, two tabs */
 .motion-tabs { display: inline-flex; flex: none; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
 .motion-tabs button { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border: 0; border-radius: 6px; background: none;
-  color: var(--ink-2); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  color: var(--ink-2); font: inherit; font-size: 12px; font-weight: 600; cursor: var(--cur-pointer); white-space: nowrap; }
 .motion-tabs button:hover { color: var(--ink); }
 .motion-tabs button.on { background: var(--panel); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / .08), inset 0 0 0 1px var(--line); }
 .motion-tabs button:focus-visible { outline: 2px solid var(--accent, var(--teal)); outline-offset: 1px; }
@@ -77,15 +77,12 @@
    the first row of each tab keeps clear of it */
 .motion-corner { position: absolute; top: 8px; right: 8px; z-index: 3; display: flex; align-items: center; gap: 2px; }
 .sim-panel > .sim-top, .sim-empty-top { padding-right: 84px; }
-.sim-panel.fixed-h > .motion-corner, .timeline-body > .motion-corner { top: 17px; }
 .sim-empty { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto 1fr; align-items: start; gap: 0 16px; padding: 0 0 14px; }
-.sim-empty > :is(.sim-empty-top, .timeline-height-grip) { grid-column: 1 / -1; }
-.sim-empty > .timeline-height-grip { justify-self: center; }
+.sim-empty > .sim-empty-top { grid-column: 1 / -1; }
 .sim-empty > .sim-empty-top { display: flex; align-items: center; gap: 10px; min-height: 34px; }
 .sim-empty > div:not(.sim-empty-top):not(.motion-corner) { padding-left: 16px; margin-top: 6px; }
 .sim-empty > .btn { align-self: start; margin: 6px 16px 0 0; }
 /* docked on a side there is no height grip above the first row */
-:is(.timeline.dock-left, .timeline.dock-right) .timeline-body > .motion-corner { top: 8px; }
 
 /* v1.37 · tablets: the motion panel (simulation + timeline, one .timeline since v1.35) and the empty-page card keep out
    from under the side panels that float over the canvas there, as the page bar and the old simulation dock do */
@@ -120,3 +117,20 @@
   .work.has-right .stage > .timeline.dock-bottom { right: min(var(--side-w), 86vw); }
   .work.has-left .stage > .timeline.dock-bottom { left: min(var(--lib-w), 86vw); }
 }
+
+/* v1.40 — the simulation and the timeline are one panel: the same box (corners, border, isometric shadow), the same
+   widest size, and the same grips. The height grip is a strip along the panel's free edge (the top, or the bottom when
+   docked at the top), drawn like the width grips: invisible until hovered or dragged, then a short accent bar. */
+[data-theme] :is(.sim-panel, .timeline-body) { border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--sh-3); }
+[data-theme] :is(.sim-panel, .timeline-body).dragging { box-shadow: var(--sh-3), 0 22px 54px rgba(28, 27, 24, .22); }
+.timeline:not(.timeline-present) .timeline-body { max-width: min(1180px, 100%); }
+@media (min-width: 761px) { .stage > .timeline:is(.dock-bottom, .dock-top) { justify-items: center; } }
+.timeline-height-grip { position: absolute; left: 0; right: 0; top: 0; z-index: 6; height: 9px; margin: 0; padding: 0; border: 0; border-radius: 0;
+  background: transparent; cursor: var(--cur-ns-resize); touch-action: none; }
+.timeline-height-grip.at-bottom { top: auto; bottom: 0; }
+.timeline-height-grip::after { content: ''; position: absolute; left: 50%; top: 2px; width: 36px; height: 4px; margin-left: -18px; border-radius: 3px;
+  background: var(--accent, var(--teal)); opacity: 0; transition: opacity .12s; }
+.timeline-height-grip.at-bottom::after { top: auto; bottom: 2px; }
+.timeline-height-grip:hover::after, .timeline-height-grip.sizing::after { opacity: .55; }
+.timeline-height-grip:focus-visible { outline: none; }
+.timeline-height-grip:focus-visible::after { opacity: 1; }

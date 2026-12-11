@@ -165,6 +165,7 @@ export interface Store {
   /** OAuth: which user does this provider identity belong to? */
   getIdentityUser(provider: string, subject: string): Promise<string | null>;
   linkIdentity(provider: string, subject: string, userId: string, now: number): Promise<void>;
+  unlinkIdentity(provider: string, subject: string): Promise<void>;
   /** every account signed in through this provider (LDAP clean-up) */
   listIdentities(provider: string): Promise<{ subject: string; userId: string }[]>;
   /** admin + verification */

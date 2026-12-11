@@ -1,4 +1,4 @@
-import { createHash, randomBytes, scrypt as _scrypt, timingSafeEqual } from 'node:crypto';
+import { createHash, pbkdf2 as _pbkdf2, randomBytes, scrypt as _scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 
 const scrypt = promisify(_scrypt) as (pw: string, salt: Buffer, len: number, opt: object) => Promise<Buffer>;
@@ -10,7 +10,23 @@ export async function hashPassword(pw: string): Promise<string> {
   const h = await scrypt(pw.normalize('NFKC'), salt, LEN, { N, r, p, maxmem: 64 * 1024 * 1024 });
   return ['scrypt', N, r, p, salt.toString('base64url'), h.toString('base64url')].join('$');
 }
+const pbkdf2 = promisify(_pbkdf2);
+/** Iso Studio: an account moved from the API engine keeps its password until the first sign-in, as
+ *  pbkdf2-sha256$<iterations>$<salt>$<hex> (the API engine used its hex salt string as the salt bytes);
+ *  it is stored again as scrypt then (see needsRehash). */
+export const apiEngineHash = (stored: string) => {
+  const m = /^([0-9a-f]{8,64})\$([0-9a-f]{64})$/.exec(stored);
+  return m ? `pbkdf2-sha256$200000$${m[1]}$${m[2]}` : null;
+};
+export const needsRehash = (stored: string) => !stored.startsWith('scrypt$');
 export async function verifyPassword(pw: string, stored: string): Promise<boolean> {
+  if (stored.startsWith('pbkdf2-sha256$')) {
+    const [, iter, salt, hex] = stored.split('$');
+    const want = Buffer.from(hex ?? '', 'hex'), n = Number(iter);
+    if (!salt || want.length !== 32 || !(n >= 1000 && n <= 5_000_000)) return false;
+    const got = await pbkdf2(pw, Buffer.from(salt, 'utf8'), n, 32, 'sha256');
+    return timingSafeEqual(got, want);
+  }
   const [alg, n, rr, pp, salt, hash] = stored.split('$');
   if (alg !== 'scrypt' || !salt || !hash) return false;
   const want = Buffer.from(hash, 'base64url');

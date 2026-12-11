@@ -416,6 +416,99 @@ def session_for(token):
 
 
 # --------------------------------------------------------------------------- #
+#  Iso Studio: one account for the whole studio                                #
+# --------------------------------------------------------------------------- #
+# With STUDIO_SSO_SECRET set, this engine runs behind the studio gateway and keeps no sign-in of its own: the
+# studio's accounts live in the Diagram engine. The gateway checks the Diagram session and sends who it is in
+# X-Studio-User (base64url JSON: id, email, name, admin, studio) with X-Studio-Secret. Each studio account has
+# an account here (users.external_id = its id): made on first use, kept in step (name, email, admin role), and
+# never renumbered — rows, the knowledge vault and the OS-vault secrets are keyed by this engine's user id.
+# Accounts that existed here before are moved to the Diagram engine once (GET/POST /api/studio/accounts…).
+STUDIO_SSO_SECRET = os.environ.get("STUDIO_SSO_SECRET", "")
+STUDIO_SESSIONS = {}                 # this engine's user id -> {"user_id", "viewing_as", "created_at", "last_seen"}
+_STUDIO_USERNAME_RE = re.compile(r"[^A-Za-z0-9._-]+")
+
+
+def studio_mode():
+    return bool(STUDIO_SSO_SECRET)
+
+
+def studio_from_gateway(headers):
+    """True when the request carries the gateway's shared secret."""
+    given = (headers.get("X-Studio-Secret") or "") if headers is not None else ""
+    return bool(STUDIO_SSO_SECRET and given) and secrets.compare_digest(
+        hashlib.sha256(given.encode("utf-8")).digest(), hashlib.sha256(STUDIO_SSO_SECRET.encode("utf-8")).digest())
+
+
+def studio_identity(headers):
+    """The studio account the gateway vouches for, or None (no header, or not from the gateway)."""
+    if not studio_mode() or not headers.get("X-Studio-User") or not studio_from_gateway(headers):
+        return None
+    raw = headers.get("X-Studio-User") or ""
+    try:
+        who = json.loads(base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4)).decode("utf-8"))
+    except Exception:                                      # noqa: BLE001
+        return None
+    return who if isinstance(who, dict) and str(who.get("id") or "").strip() else None
+
+
+def _studio_username(email, name):
+    local = (email or "").split("@", 1)[0] or name or "user"
+    base = _STUDIO_USERNAME_RE.sub("-", local).strip("-._")[:28] or "user"
+    if len(base) < 3:
+        base = (base + "-user")[:28]
+    if not base[0].isalnum():
+        base = "u" + base
+    taken = {r["username"].lower() for r in store.all(
+        "SELECT username FROM users WHERE LOWER(username) LIKE ?", (base.lower() + "%",))}
+    if base.lower() not in taken:
+        return base
+    n = 2
+    while ("%s-%d" % (base, n)).lower() in taken:
+        n += 1
+    return "%s-%d" % (base, n)
+
+
+def studio_user(who):
+    """This engine's account for a studio account: made on first use, then kept in step with it."""
+    ext = str(who.get("id")).strip()
+    role = "admin" if who.get("admin") else "user"
+    email = str(who.get("email") or "").strip().lower()[:200] or None
+    name = str(who.get("name") or "").strip()[:60]
+    rows = store.all("SELECT * FROM users WHERE external_id = ?", (ext,))
+    if rows:
+        u = rows[0]
+        want = {"role": role, "enabled": 1, "email": email, "display_name": name or u.get("display_name") or u["username"]}
+        if any(u.get(k) != v for k, v in want.items()):
+            store.run("UPDATE users SET role = ?, enabled = 1, email = ?, display_name = ? WHERE id = ?",
+                      (role, email, want["display_name"], u["id"]))
+            u = dict(u, **want)
+        return u
+    uid = uuid.uuid4().hex
+    username = _studio_username(email, name)
+    store.run("INSERT INTO users (id, username, password_hash, display_name, role, enabled, created_at,"
+              " last_login_at, external_id, email) VALUES (?,?,?,?,?,?,?,?,?,?)",
+              (uid, username, hash_password(secrets.token_urlsafe(24)), name or username, role, 1, now_iso(),
+               now_iso(), ext, email))
+    try:
+        FEATURE_FLAGS.note_action("user", {"username": username, "id": uid, "role": role},
+                                  text="%s started using the API module" % (name or username))
+    except Exception:                                      # noqa: BLE001
+        pass
+    return store.all("SELECT * FROM users WHERE id = ?", (uid,))[0]
+
+
+def studio_session(user_id):
+    """The per-account state a cookie session kept (admin "view as", activity), for studio accounts."""
+    with SESSIONS_LOCK:
+        sess = STUDIO_SESSIONS.get(user_id)
+        if sess is None:
+            sess = STUDIO_SESSIONS[user_id] = {"user_id": user_id, "created_at": time.time(), "viewing_as": None,
+                                               "last_seen": time.time()}
+        return sess
+
+
+# --------------------------------------------------------------------------- #
 #  Storage                                                                     #
 # --------------------------------------------------------------------------- #
 SCHEMA = [
@@ -9940,7 +10033,9 @@ fetch('/api/login-help').then(function(r){return r.json()}).then(function(d){if(
   h.innerHTML=x;h.hidden=false;var f=document.getElementById('f');if(f)f.classList.add('has-help')}).catch(function(){});
 </script></body></html>"""
 
-PUBLIC_ROUTES = {"/api/login", "/api/ping", "/api/login-help"}
+PUBLIC_ROUTES = {"/api/login", "/api/ping", "/api/login-help",
+                 # Iso Studio: moving accounts to the Diagram engine (gateway only: checked in the route)
+                 "/api/studio/accounts", "/api/studio/accounts/link"}
 
 
 # ---- V115.1: "my admin password does not work" --------------------------------------------------------- #
@@ -11001,6 +11096,22 @@ class Handler(BaseHTTPRequestHandler):
         than touching cookies or sessions itself."""
         REQUEST_USER.user = None
         REQUEST_USER.viewing_as = None
+        # one handler object serves every request of a kept-alive connection (the gateway's, shared by people)
+        self._studio_refused = False
+        self._aew_session = None
+        if studio_mode():
+            # Iso Studio: the gateway says who it is; this engine has no sign-in of its own
+            who = studio_identity(self.headers)
+            if who is None:
+                return False
+            if not who.get("studio"):
+                self._studio_refused = True                # a Draw-only account (guest of a shared diagram…)
+                return False
+            u = studio_user(who)
+            self._aew_session = studio_session(u["id"])
+            REQUEST_USER.user = u
+            REQUEST_USER.viewing_as = self._aew_session.get("viewing_as")
+            return True
         token = self._cookie(SESSION_COOKIE)
         if not token:
             return False
@@ -11080,6 +11191,10 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(html)))
             self.end_headers()
             self.wfile.write(html)
+            return False
+        if getattr(self, "_studio_refused", False):
+            self._json({"ok": False, "error": "This account can use the Draw module only. Ask an administrator for access to the API module.",
+                        "drawOnly": True}, 403)
             return False
         self._json({"ok": False, "error": "Not signed in.", "authRequired": True}, 401)
         return False

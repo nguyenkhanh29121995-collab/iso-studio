@@ -17,8 +17,8 @@
 html, body, #root { height: 100%; margin: 0; }
 body { background: var(--paper); color: var(--ink); font: 13px/1.4 var(--font); -webkit-font-smoothing: antialiased; overflow: hidden; overscroll-behavior: none; }
 button, input, select, textarea { font: inherit; color: inherit; }
-button { cursor: pointer; background: none; border: 0; padding: 0; }
-button:disabled { opacity: .4; cursor: default; }
+button { cursor: var(--cur-pointer); background: none; border: 0; padding: 0; }
+button:disabled { opacity: .4; cursor: var(--cur-default); }
 :focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; }
 input, select, textarea { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 6px 8px; min-width: 0; }
 input:focus, select:focus, textarea:focus { border-color: var(--ink-2); outline: none; }
@@ -87,14 +87,14 @@ hr { border: 0; border-top: 1px solid var(--line-2); margin: 4px 0; }
 .crow > .chk, .crow-l { width: 76px; margin: 0; }
 .hexbox { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: var(--r-sm); padding: 3px 6px 3px 3px; background: var(--panel); flex: 1; min-width: 120px; }
 .hex { border: 0; padding: 3px 0; width: 100%; background: none; text-transform: uppercase; }
-.swatch { width: 24px; height: 24px; border-radius: 5px; border: 1px solid rgba(0, 0, 0, .18); position: relative; overflow: hidden; flex: none; cursor: pointer; display: inline-block; }
-.swatch input { position: absolute; inset: -6px; width: 40px; height: 40px; opacity: 0; cursor: pointer; padding: 0; border: 0; }
+.swatch { width: 24px; height: 24px; border-radius: 5px; border: 1px solid rgba(0, 0, 0, .18); position: relative; overflow: hidden; flex: none; cursor: var(--cur-pointer); display: inline-block; }
+.swatch input { position: absolute; inset: -6px; width: 40px; height: 40px; opacity: 0; cursor: var(--cur-pointer); padding: 0; border: 0; }
 .sw { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0 10px; }
 .sw button { width: 20px; height: 20px; border-radius: 5px; border: 1px solid rgba(0, 0, 0, .16); }
 .sw button[style*="background: ;"], .sw button[style=""] { background: repeating-linear-gradient(45deg, #fff 0 4px, #eee 4px 8px) !important; }
 .sw button.on { outline: 2px solid var(--ink); outline-offset: 1px; }
 .slider { flex: 1; accent-color: var(--ink); min-width: 60px; }
-.chk { display: flex; align-items: center; gap: 8px; margin: 7px 0; cursor: pointer; user-select: none; }
+.chk { display: flex; align-items: center; gap: 8px; margin: 7px 0; cursor: var(--cur-pointer); user-select: none; }
 .chk input { accent-color: var(--ink); width: 16px; height: 16px; margin: 0; }
 .chk-l { color: var(--ink); }
 .field { display: flex; flex-direction: column; gap: 5px; margin: 10px 0; }
@@ -159,7 +159,7 @@ hr { border: 0; border-top: 1px solid var(--line-2); margin: 4px 0; }
 .act-row select, .act-row input { flex: 1; min-width: 90px; padding: 4px 6px; }
 .side-bottom { border-top: 1px solid var(--line); flex: 2 1 0; min-height: min(110px, 45%); display: flex; flex-direction: column; position: relative; }
 /* bar between Inspector and Layers: drag to resize */
-.side-split { position: absolute; left: 0; right: 0; top: -5px; height: 9px; z-index: 3; cursor: row-resize; background: transparent; border: 0; padding: 0; touch-action: none; }
+.side-split { position: absolute; left: 0; right: 0; top: -5px; height: 9px; z-index: 3; cursor: var(--cur-row-resize); background: transparent; border: 0; padding: 0; touch-action: none; }
 .side-split::after { content: ''; position: absolute; left: 50%; top: 3px; width: 36px; height: 3px; margin-left: -18px; border-radius: 3px; background: var(--line-2, var(--line)); opacity: 0; transition: opacity var(--t-fast, .12s); }
 .side-bottom:hover > .side-split::after, .side-split:focus-visible::after, .side-split:active::after { opacity: 1; }
 .side-split:hover, .side-split:active, .side-split:focus-visible { background: color-mix(in srgb, var(--accent, #0e8f86) 22%, transparent); outline: none; }
@@ -167,13 +167,13 @@ hr { border: 0; border-top: 1px solid var(--line-2); margin: 4px 0; }
 .layers { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .olf { display: flex; gap: 6px; padding: 10px 10px 8px; } .olf input { flex: 1; padding: 5px 7px; } .olf select { width: 96px; padding: 4px; }
 .tree { overflow: auto; min-height: 0; flex: 1 1 0; padding: 0 4px 6px; }
-.tree .row { display: flex; align-items: center; gap: 3px; padding: 2px 6px 2px 8px; border-radius: 6px; min-height: 28px; cursor: default; }
+.tree .row { display: flex; align-items: center; gap: 3px; padding: 2px 6px 2px 8px; border-radius: 6px; min-height: 28px; cursor: var(--cur-default); }
 .tree .row:hover { background: var(--panel-2); } .tree .row.on { background: color-mix(in srgb, var(--lime) 45%, transparent); }
 .tree .row.dim .nm { opacity: .45; }
 .tree .row.layer { font-weight: 700; margin-top: 2px; } .tree .row.layer.active { box-shadow: inset 2px 0 0 var(--teal); }
 .tree .row.layer input { flex: 1; padding: 2px 5px; }
 .tree .tw { width: 18px; height: 22px; display: grid; place-items: center; color: var(--muted); flex: none; }
-.tree .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; padding: 0 3px; }
+.tree .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: var(--cur-pointer); padding: 0 3px; }
 .tree .nm small { color: var(--teal); font-weight: 500; }
 .tagdot { font-size: 10px; color: var(--teal); }
 .layers .small { padding: 0 12px 8px; margin: 0; }
@@ -185,7 +185,7 @@ hr { border: 0; border-top: 1px solid var(--line-2); margin: 4px 0; }
 .ghost.shape-ghost.on-canvas svg, .ghost.shape-ghost.on-canvas img { display: none; }
 /* Layers: a table's columns under it */
 .tree .col-count { flex: none; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--panel-2); color: var(--ink-2); font-size: 10.5px; text-align: center; }
-.tree .row.col-row { min-height: 24px; font-size: 12px; color: var(--ink-2); cursor: pointer; }
+.tree .row.col-row { min-height: 24px; font-size: 12px; color: var(--ink-2); cursor: var(--cur-pointer); }
 .tree .row.col-row .nm { color: var(--ink); }
 .tree .row.col-row.hot { background: color-mix(in srgb, var(--teal) 14%, transparent); }
 .tree .col-tree { color: var(--muted); font-size: 11px; margin-right: 1px; }

@@ -159,7 +159,7 @@ export function Rulers() {
       <svg ref={svg} className="guides-layer" aria-hidden={!guides.length}>
         {shown.map((g) => (
           <g key={g.id} data-axis={g.axis} data-pos={g.pos} className={'guide' + (drag?.id === g.id ? ' drag' : '') + (drag?.id === g.id && drag.overRuler ? ' del' : '')}>
-            <line className="hit" onPointerDown={(e) => begin(e, g.axis, g.id)} onPointerMove={move} onPointerUp={end} onPointerCancel={() => setDrag(null)} onDoubleClick={() => st().run(removeGuide(st().pageId, g.id))} style={{ cursor: g.axis === 'x' ? 'ew-resize' : 'ns-resize' }}><title>{`Guide ${g.axis === 'x' ? 'x' : 'y'} = ${Math.round(g.pos)} — drag to move, drag onto a ruler or double-click to delete`}</title></line>
+            <line className="hit" onPointerDown={(e) => begin(e, g.axis, g.id)} onPointerMove={move} onPointerUp={end} onPointerCancel={() => setDrag(null)} onDoubleClick={() => st().run(removeGuide(st().pageId, g.id))} style={{ cursor: g.axis === 'x' ? 'var(--cur-ew-resize)' : 'var(--cur-ns-resize)' }}><title>{`Guide ${g.axis === 'x' ? 'x' : 'y'} = ${Math.round(g.pos)} — drag to move, drag onto a ruler or double-click to delete`}</title></line>
             <line className="vis" />
             <text>{Math.round(g.pos)}</text>
           </g>

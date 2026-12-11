@@ -3,7 +3,7 @@
  * Quick-win UI fixes that do not need a frontend rebuild. Everything here is a
  * thin, idempotent layer over the runtime's DOM and is meant to be folded into
  * workspace.css / workspaceRuntime.js the next time the frontend is rebuilt
- * (see V51_UI_POLISH.md). It never replaces React-owned nodes: icons are
+ * (see docs/prompts/api/V51_UI_POLISH.md). It never replaces React-owned nodes: icons are
  * swapped with CSS masks, labels are added as attributes, and new UI is only
  * appended into runtime-rendered (jQuery) containers.
  */

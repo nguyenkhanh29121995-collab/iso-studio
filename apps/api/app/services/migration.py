@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import inspect
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Iterable, Sequence
@@ -110,6 +111,17 @@ class MigrationService:
                     label TEXT, summary TEXT, size INTEGER, snapshot TEXT NOT NULL)""",
                 "CREATE INDEX IF NOT EXISTS ix_workspace_history_user_time ON workspace_history(user_id, created_at)",
             )),
+            # Iso Studio: the studio's accounts live in the Diagram engine. external_id = that account's id
+            # (this engine's own id is kept: every row and vault secret is keyed by it); email comes along.
+            Migration(10, "studio_accounts", (
+                "ALTER TABLE users ADD COLUMN external_id TEXT",
+                "ALTER TABLE users ADD COLUMN email TEXT",
+                "CREATE UNIQUE INDEX IF NOT EXISTS ux_users_external_id ON users(external_id)",
+                # a workspace member is the account itself (its id), not the name typed when it was added
+                "ALTER TABLE workspace_members ADD COLUMN member_user_id TEXT",
+                "UPDATE workspace_members SET member_user_id = (SELECT u.id FROM users u WHERE LOWER(u.username) = LOWER(workspace_members.username))"
+                " WHERE member_user_id IS NULL",
+            )),
         ]
 
     def _validate_plan(self) -> None:
@@ -130,6 +142,17 @@ class MigrationService:
             return True
         text = str(exc).lower()
         return "duplicate column" in text or "already exists" in text and "column" in text
+
+    def _run_unstaged(self, stmt: str) -> None:
+        """A migration statement, without the Store's cache staging (stand-in stores have none)."""
+        try:
+            takes_flag = "cache_managed" in inspect.signature(self.store.run).parameters
+        except (TypeError, ValueError):
+            takes_flag = False
+        if takes_flag:
+            self.store.run(stmt, cache_managed=True)
+        else:
+            self.store.run(stmt)
 
     def _ensure_table(self) -> None:
         self.store.run(self.TABLE_SQL)
@@ -184,7 +207,9 @@ class MigrationService:
                         if pg and is_alter:
                             self.store.run("SAVEPOINT aew_migration_stmt")
                         try:
-                            self.store.run(stmt)
+                            # migrations run before the cache holds anything: nothing to stage, and staging
+                            # cannot read every statement (a sub-select's WHERE in an UPDATE broke it)
+                            self._run_unstaged(stmt)
                             if pg and is_alter:
                                 self.store.run("RELEASE SAVEPOINT aew_migration_stmt")
                         except Exception as stmt_exc:

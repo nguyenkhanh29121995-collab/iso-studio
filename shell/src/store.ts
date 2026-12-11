@@ -5,7 +5,7 @@ export type ModuleId = 'home' | 'api' | 'draw' | 'settings' | 'admin';
 export type ThemeChoice = 'paper' | 'ink' | 'system';
 export type Lang = 'en' | 'vi';
 
-export interface User { id: string; username: string; displayName: string; role: string }
+export interface User { id: string; username: string; displayName: string; role: string; email?: string | null }
 export interface Route { module: ModuleId; sub: string[] }
 
 export interface ApiRequest { id: string; name: string; method: string; url: string; folder?: string }
@@ -42,6 +42,8 @@ export interface StudioState {
   openDiagram: { id: string; name: string } | null;
   health: Health | null;
   firstRun: { newDatabase: boolean; passwordFile?: string | null } | null;
+  /** signed in, but this account has the Draw module only (no API module) */
+  drawOnly: boolean;
 }
 
 const THEME_KEY = 'isostudio.theme', LANG_KEY = 'isostudio.lang';
@@ -58,7 +60,7 @@ let state: StudioState = {
   mounted: { api: false, draw: false }, ready: { api: false, draw: false },
   paletteOpen: false, dialog: null, toasts: [],
   collections: null, environments: [], activeEnvironment: null, history: null, diagrams: null, openDiagram: null,
-  health: null, firstRun: null,
+  health: null, firstRun: null, drawOnly: false,
 };
 const listeners = new Set<() => void>();
 

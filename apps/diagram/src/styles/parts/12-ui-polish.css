@@ -183,7 +183,7 @@
 .admin-page .row-more { flex: none; }
 .aproj-name { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .aproj-name > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.id-chip { flex: none; font: 600 10.5px/1 var(--mono, ui-monospace, monospace); padding: 3px 5px; border-radius: 5px; border: 1px solid var(--line); color: var(--muted); background: var(--panel-2); cursor: copy; }
+.id-chip { flex: none; font: 600 10.5px/1 var(--mono, ui-monospace, monospace); padding: 3px 5px; border-radius: 5px; border: 1px solid var(--line); color: var(--muted); background: var(--panel-2); cursor: var(--cur-copy); }
 .id-chip:hover { color: var(--ink); border-color: var(--ink-2); }
 .admin-page .admin-user-table .c-acc .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .admin-page .admin-user-table td { padding-block: 9px; }
@@ -207,7 +207,7 @@
 .admin-head-more.on { background: var(--accent-soft, var(--panel-2)); color: var(--accent-ink, var(--ink)); }
 .admin-layout-banner { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 8px 12px; border-radius: 10px; border: 1px dashed var(--accent-line, var(--line)); background: var(--accent-soft, var(--panel-2)); color: var(--accent-ink, var(--ink)); font-size: 13px; }
 /* A8 · overview numbers are links; what needs attention comes first */
-.admin-stat.link-stat { cursor: pointer; text-align: center; font: inherit; color: inherit; transition: transform .12s ease, border-color .12s ease; }
+.admin-stat.link-stat { cursor: var(--cur-pointer); text-align: center; font: inherit; color: inherit; transition: transform .12s ease, border-color .12s ease; }
 .admin-stat.link-stat:hover, .admin-stat.link-stat:focus-visible { border-color: var(--accent-line, var(--ink-2)); transform: translateY(-1px); outline: none; }
 .admin-stat.link-stat span { display: inline-flex; align-items: center; justify-content: center; gap: 2px; }
 .admin-todo { margin: 14px 0 4px; padding: 12px 14px; border-radius: var(--r, 12px); border: 1.5px solid var(--line); background: var(--panel); }

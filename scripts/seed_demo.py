@@ -13,6 +13,7 @@ import argparse
 import http.cookiejar
 import json
 import sys
+import urllib.error
 import urllib.request
 
 def postman(name, description, items):
@@ -83,13 +84,19 @@ def main():
 
     def call(method, path, data=None):
         body = None if data is None else json.dumps(data).encode()
-        r = urllib.request.Request(a.url + path, data=body, method=method, headers={"Content-Type": "application/json", "Accept": "application/json"})
-        with op.open(r) as res:
-            return json.loads(res.read() or b"{}")
+        r = urllib.request.Request(a.url + path, data=body, method=method, headers={"Content-Type": "application/json", "Accept": "application/json", "X-Requested-With": "isodraw"})
+        try:
+            with op.open(r) as res:
+                return json.loads(res.read() or b"{}")
+        except urllib.error.HTTPError as e:
+            return json.loads(e.read() or b"{}")
 
-    me = call("POST", "/api/login", {"username": a.user, "password": a.password})
-    if not me.get("ok"):
-        sys.exit("Sign-in failed: %s" % me.get("error"))
+    # one account for the whole studio: sign in where the studio keeps it (the Diagram engine)
+    me = call("POST", "/diagram/api/auth/login", {"email": a.user, "password": a.password})
+    if not me.get("user"):
+        sys.exit("Sign-in failed: %s" % (me.get("error") or "two-factor accounts cannot run this script"))
+    if not call("GET", "/api/me").get("ok"):
+        sys.exit("This account cannot use the API module.")
     ws = call("GET", "/api/workspace")
     data, rev = ws["data"], ws.get("rev")
     have = {c.get("name") for c in data.get("collections") or []}

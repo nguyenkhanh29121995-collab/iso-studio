@@ -1,3 +1,4 @@
+import { markStudioMember } from '../studio.js';
 import { sharedSample, type AdminMonitor } from '../adminMonitor.js';
 /** Admin operations (v1.20): every project and share link on the server, creating / inviting /
  *  importing people, bulk actions, a person's signed-in devices, "view as user", AI usage, the
@@ -170,6 +171,8 @@ export function registerAdminOps(d: OpsDeps) {
     const u: User = { id: newId('u_'), email, name, passwordHash: await hashPassword(password), createdAt: now(), verifiedAt: now() };
     await store.createUser(u);
     await store.setUserFlags(u.id, { verifiedAt: now() }); // the admin vouches for the address
+    // Iso Studio: an account an administrator made is a studio member (it may use the API module too)
+    if (cfg.studioSsoSecret) await markStudioMember(store, u.id, now());
     if (input.role === 'admin' || input.role === 'auditor' || input.role === 'support') await store.setUserRole(u.id, input.role);
     // a password the admin typed is a temporary one when they say so: the person picks their own first
     if (!input.invite && input.mustChangePassword) { await store.setMustChangePassword(u.id, true); await cache.set('mcp:' + u.id, '1', 90 * 86400); }
