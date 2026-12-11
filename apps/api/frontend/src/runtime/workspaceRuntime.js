@@ -207,7 +207,8 @@ function focusOrOpen(kind,match,build){
 
 const state={
   tabs:[], active:null, side:'collections', history:[], runHistory:[], historyOpen:{}, responses:{},
-  ui:{sidebarWidth:320,sidebarCollapsed:false,
+  // 320 inside Iso Studio (request names are long there, the shell has the room); the classic 270 on its own
+  ui:{sidebarWidth:(window.AEWStudioBridge&&window.AEWStudioBridge.active)?320:270,sidebarCollapsed:false,
     paramWidths:{key:18,value:52,description:30},
     colWidths:{},                       // per table: params, headers, form, urlenc, env
     bodyTableWidths:{key:34,value:66},
@@ -5045,7 +5046,7 @@ function leftSidebarOpenWidth(){
   // Same reasoning as rightSidebarOpenWidth(): the destination width, not
   // the possibly-still-animating one. applySidebarWidth() keeps this value
   // in sync on every drag frame and restore.
-  return Math.max(50,Math.round(Math.min(Number(state.ui.sidebarWidth)||320,SIDEBAR_SHOWN||Infinity)));
+  return Math.max(50,Math.round(Math.min(Number(state.ui.sidebarWidth)||270,SIDEBAR_SHOWN||Infinity)));
 }
 var SIDEBAR_SHOWN=0;   // var: read by sidebarOpenWidth() before this line runs
 function applySidebarWidth(px){
@@ -8053,7 +8054,7 @@ $(document).on('contextmenu','[data-folder]',function(e){
 // Phones: request and response are stacked in one scrolling column, so Send brings the response into view.
 if(!window.__aewPhoneSendScroll){ window.__aewPhoneSendScroll=true;
   document.addEventListener('click',e=>{ if(!(e.target&&e.target.closest&&e.target.closest('#send'))) return;
-    if(!window.matchMedia||!matchMedia('(max-width:720px)').matches) return;
+    if(!window.matchMedia||!matchMedia('(max-width:720px) and (orientation:portrait)').matches) return;
     setTimeout(()=>{ const r=document.querySelector('.request-workspace>.pane-res'); if(r) r.scrollIntoView({block:'start',behavior:'smooth'}); },60); },true); }
 /* Iso Studio: run every request of a collection once, with the active environment, the way the collection
    runner does (same specs, same server endpoint). The shell polls /api/run/<id> and paints the API map. */

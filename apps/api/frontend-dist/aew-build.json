@@ -3,7 +3,7 @@
     "aew-dialog.js": "ab7bcffc9f",
     "aew-editor-core.js": "10938c6623",
     "aew-heavy-worker-v7.js": "d27f365c7e",
-    "aew-i18n-vi.js": "1c09039b0a",
+    "aew-i18n-vi.js": "ccaf68fe8b",
     "aew-performance-v7.js": "311298878c",
     "aew-runtime-v8.js": "0bc2630a60",
     "aew-shared.js": "8cf6c7eb8a",
@@ -66,5 +66,5 @@
     "workspace-settings-enhancement.js": "4bf0994bb0"
   },
   "monaco": "0.56.0",
-  "sourceHash": "fb07cca770c0bbb2"
+  "sourceHash": "26cee9a8441e823c"
 }

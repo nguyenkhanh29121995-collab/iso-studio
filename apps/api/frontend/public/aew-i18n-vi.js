@@ -151,18 +151,25 @@
     while ((n = w.nextNode())) { if (n.nodeType === 3) textNode(n); else element(n); }
   }
 
-  var observer = new MutationObserver(function (list) {
-    if (lang !== 'vi') return;
-    observer.disconnect();
+  // through the page's one observer (aew-shared.js AEWDom) when it is there, like every other helper
+  var unsubscribe = null, own = null;
+  function onRecords(list) {
+    if (lang !== 'vi' || !list) return;
     for (var i = 0; i < list.length; i++) {
       var m = list[i];
       if (m.type === 'characterData') { originals.delete(m.target); textNode(m.target); }
       else if (m.type === 'attributes') element(m.target);
       else for (var j = 0; j < m.addedNodes.length; j++) walk(m.addedNodes[j]);
     }
-    watch();
-  });
-  function watch() { observer.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS }); }
+  }
+  function watch() {
+    if (unsubscribe || own) return;
+    if (window.AEWDom) { unsubscribe = window.AEWDom.observe(onRecords, { scope: 'body', attributeFilter: ATTRS }); return; }
+    own = new MutationObserver(function (list) { own.disconnect(); onRecords(list); own.observe(document.body, OPTS); });
+    own.observe(document.body, OPTS);
+  }
+  var OPTS = { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS };   // fallback without AEWDom
+  function unwatch() { if (unsubscribe) { unsubscribe(); unsubscribe = null; } if (own) { own.disconnect(); own = null; } }
 
   function set(next) {
     next = next === 'vi' ? 'vi' : 'en';
@@ -171,7 +178,7 @@
     try { localStorage.setItem('aew.lang', lang); } catch (_) { }
     document.documentElement.lang = lang;
     if (!document.body) return;
-    observer.disconnect();
+    unwatch();
     walk(document.body);
     if (lang === 'vi') watch();
   }
@@ -180,5 +187,6 @@
   try { start = new URLSearchParams(location.search).get('lang') || localStorage.getItem('aew.lang') || 'en'; } catch (_) { }
   window.AEWI18n = { set: set, get lang() { return lang; }, dictionary: VI };
   var go = function () { set(start); };
-  if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
+  // after the other deferred helpers (DOMContentLoaded), so the page's observer hub is there to join
+  if (document.readyState === 'complete' || (window.AEWDom && document.body)) go(); else document.addEventListener('DOMContentLoaded', go);
 })();
