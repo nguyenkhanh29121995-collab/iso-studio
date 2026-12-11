@@ -4,30 +4,101 @@
 
 ![Trang chủ Iso Studio](docs/screenshots/home.png)
 
-## Chạy nhanh
+## Chạy từ đầu
 
-Cần **Node 20+** và **Python 3.10+** (API engine chỉ dùng thư viện chuẩn).
+### 1. Cần cài sẵn
+
+| Phần mềm | Phiên bản | Kiểm tra |
+|---|---|---|
+| Node.js | 20 trở lên (khuyên dùng 22) | `node -v` |
+| Python | 3.10 trở lên | Windows: `py --version` · Mac/Linux: `python3 --version` |
+| Git | bất kỳ | `git --version` |
+
+Chỉ cần thêm một thứ nếu muốn module API lưu vào PostgreSQL: `pip install "psycopg[binary]"`. Không có thì nó tự dùng SQLite.
+
+### 2. Lấy mã nguồn
+
+Giải nén `iso-studio.zip` (đã kèm lịch sử git), hoặc clone repo nếu đã đưa lên GitHub. Sau đó mở terminal trong thư mục `iso-studio`.
+
+### 3. Cài và build (chỉ làm lần đầu, và sau mỗi lần cập nhật mã)
 
 ```bash
-npm run setup     # cài package của shell, ứng dụng vẽ, Diagram engine, giao diện API
-npm run build     # build shell, ứng dụng vẽ (cho /diagram/), Diagram engine, giao diện API
-npm start         # → http://localhost:8080
+npm run setup     # cài package cho shell, app vẽ, Diagram engine, giao diện API (khoảng 1–3 phút)
+npm run build     # build cả bốn phần (khoảng 1 phút)
 ```
 
-Lần đầu: đăng nhập bằng `admin` với mật khẩu API engine tạo ra (in trong terminal và lưu ở `.studio-data/api/admin-initial-password.txt`). Nếu máy đã có PostgreSQL `apiclient` của API Engineering Workspace ở `localhost:5432`, API engine dùng luôn dữ liệu cũ (tài khoản, collection).
+### 4. Chạy
 
-Muốn có sẵn dữ liệu mẫu để thử: `npm run seed:demo -- --password '<mật khẩu admin>'` (3 collection gọi API công khai thật, 2 môi trường).
+```bash
+npm start         # mở http://localhost:8080
+```
 
-**Docker** (kèm PostgreSQL và Redis): `cp .env.example .env && docker compose up --build` → http://localhost:8080
-- Mật khẩu admin lần đầu: `docker compose logs studio | grep password`.
-- Mạng công ty có proxy ký lại HTTPS (npm báo lỗi chứng chỉ khi build): đặt `EXTRA_CA_FILE=/đường/dẫn/ca-cong-ty.pem` trong `.env`. Chứng chỉ chỉ được gắn lúc cài gói, không nằm trong image.
+Một lệnh này chạy cả ba phần: gateway (:8080), API engine (Python, :8000) và Diagram engine (Node, :8787). Tắt bằng `Ctrl+C`.
 
-| Biến môi trường | Ý nghĩa |
+### 5. Đăng nhập lần đầu
+
+- Tài khoản: `admin`.
+- Mật khẩu: API engine tự tạo, in ra terminal (dòng `password: …`) và lưu ở `.studio-data/api/admin-initial-password.txt`. Trang đăng nhập cũng chỉ chỗ lấy mật khẩu.
+- Nếu máy đã chạy API Engineering Workspace với PostgreSQL `apiclient` ở `localhost:5432`, module API dùng luôn tài khoản và collection cũ, nên mật khẩu là mật khẩu cũ của bạn.
+
+### 6. Dữ liệu mẫu (tuỳ chọn)
+
+Thêm 3 collection gọi API công khai thật và 2 môi trường:
+
+```bash
+# Mac/Linux
+npm run seed:demo -- --password 'MẬT_KHẨU_ADMIN'
+# Windows (cmd/PowerShell): dùng ngoặc kép
+npm run seed:demo -- --password "MẬT_KHẨU_ADMIN"
+```
+
+### 7. Khi cập nhật mã mới
+
+```bash
+git pull
+npm run setup && npm run build
+npm start
+```
+
+### Chạy bằng Docker (kèm PostgreSQL và Redis)
+
+```bash
+cp .env.example .env          # Windows: copy .env.example .env
+docker compose up --build     # mở http://localhost:8080
+docker compose logs studio | grep password     # mật khẩu admin lần đầu (Windows: findstr password)
+```
+
+Nếu mạng công ty có proxy ký lại HTTPS (npm báo lỗi chứng chỉ khi build), đặt `EXTRA_CA_FILE=/đường/dẫn/ca-cong-ty.pem` trong `.env`. Chứng chỉ chỉ được dùng lúc cài gói, không nằm trong image.
+
+### Kiểm tra
+
+```bash
+npm test                                   # kiểm tra nhanh các chỗ nối giữa các phần
+cd apps/diagram && npm run e2e:studio      # test end-to-end cả studio (lần đầu: npx playwright install chromium)
+```
+
+### Sự cố thường gặp
+
+| Hiện tượng | Cách xử lý |
+|---|---|
+| Cổng 8080 / 8000 / 8787 đang bận | Đổi cổng: `PORT=9090 npm start` (Windows PowerShell: `$env:PORT=9090; npm start`). Các engine dùng `API_ENGINE_PORT`, `DIAGRAM_ENGINE_PORT`. |
+| `npm run setup` lỗi chứng chỉ (mạng công ty) | `npm config set cafile C:\duong\dan\ca-cong-ty.pem` rồi chạy lại. |
+| Windows báo không tìm thấy `python3` | Studio dùng `py` trên Windows. Nếu máy chỉ có `python`, đặt `PYTHON=python`. |
+| "No PostgreSQL driver found" | `pip install "psycopg[binary]"`, hoặc bỏ qua: module API sẽ dùng SQLite. |
+| Trang báo "not built yet" | Chạy `npm run build`. |
+| Quên mật khẩu admin | Xem `.studio-data/api/admin-initial-password.txt`. Muốn làm lại từ đầu: tắt studio, xoá thư mục `.studio-data`. |
+
+### Biến môi trường chính
+
+| Biến | Ý nghĩa |
 |---|---|
 | `PORT` | Cổng của studio (mặc định 8080) |
-| `DATABASE_URL`, `REDIS_URL` | PostgreSQL / Redis của Diagram engine (không có: dữ liệu sơ đồ phía server mất khi khởi động lại; sơ đồ vẫn luôn được lưu trong trình duyệt) |
-| `API_DATABASE_URL` | PostgreSQL của API engine (mặc định: thử `localhost:5432/apiclient`, rồi SQLite trong `.studio-data/api`) |
-| `STUDIO_SSO_SECRET` | Bí mật chung giữa gateway và Diagram engine; để trống thì tự sinh trong `.studio-data/sso-secret` |
+| `DATABASE_URL`, `REDIS_URL` | PostgreSQL / Redis của Diagram engine. Không đặt thì dữ liệu sơ đồ phía server mất khi khởi động lại; sơ đồ vẫn luôn được lưu trong trình duyệt. |
+| `API_DATABASE_URL` | PostgreSQL của API engine. Mặc định thử `localhost:5432/apiclient`, không được thì dùng SQLite trong `.studio-data/api`. |
+| `STUDIO_SSO_SECRET` | Bí mật chung giữa gateway và Diagram engine. Để trống thì tự sinh trong `.studio-data/sso-secret`. |
+| `STUDIO_DATA_DIR` | Thư mục dữ liệu (mặc định `.studio-data`). |
+
+Các biến về HTTPS, giới hạn đăng nhập và nhật ký truy cập: xem mục "Gateway: bảo mật và hiệu năng" bên dưới.
 
 ## Cấu trúc
 
