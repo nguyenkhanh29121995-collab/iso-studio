@@ -45,7 +45,7 @@
     "save-location.js": "b9d1cd4e12",
     "script-sandbox.js": "7a946687fb",
     "snippet-live.js": "d0e0ce2c14",
-    "studio-bridge.js": "c673d9a04e",
+    "studio-bridge.js": "d85dccb6b2",
     "theme-apple.js": "fea5d7426d",
     "theme-chibi-galaxy.webp": "6b21c41599",
     "theme-chibi-grain.webp": "89547d3c98",
@@ -65,5 +65,5 @@
     "workspace-settings-enhancement.js": "4bf0994bb0"
   },
   "monaco": "0.56.0",
-  "sourceHash": "a20a64de67f7f073"
+  "sourceHash": "0bbbc4b9c2366833"
 }

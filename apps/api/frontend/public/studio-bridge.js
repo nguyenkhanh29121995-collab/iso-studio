@@ -6,6 +6,7 @@
  *   • keeps the shell's theme (studio | studio-ink): the saved workspace theme must not win when it loads;
  *   • answers the shell over postMessage (same origin only):
  *       studio:theme {theme}             studio:open-request {id}      studio:open-collection {id}
+ *       studio:maps {collectionIds}      studio:run-collection {reqId, id} → studio:run-started {reqId, runId, requests}
  *       studio:command {id}              new-request | import | engineering | admin | collections | environments |
                                         history | flows | palette
  *     and tells it studio:ready / studio:opened. (A sign-out reloads the frame into the server's sign-in page;
@@ -86,7 +87,50 @@
       return;
     }
     if (m.type === 'studio:command' && COMMANDS[m.id]) { whenReady(function () { COMMANDS[m.id](); }); }
+    if (m.type === 'studio:maps' && Array.isArray(m.collectionIds)) { mapped = m.collectionIds.map(String); syncMapButton(); return; }
+    if (m.type === 'studio:run-collection' && m.id) {
+      whenReady(function (a) {
+        if (!a.studioRun) { post({ type: 'studio:run-started', reqId: m.reqId, error: 'This API workspace cannot run collections for the studio' }); return; }
+        a.studioRun(String(m.id)).then(function (r) { post({ type: 'studio:run-started', reqId: m.reqId, runId: r.runId, requests: r.requests }); },
+          function (err) { post({ type: 'studio:run-started', reqId: m.reqId, error: String(err && err.message || err) }); });
+      });
+    }
   });
+
+  /* "Map" beside Docs: the request's collection has a map in the Diagram module → show its table there. */
+  var mapped = [];
+  function collectionOf(a, id) {
+    var found = null;
+    (a.state.collections || []).some(function (c) {
+      var walk = function (items) { return (items || []).some(function (it) { return it.id === id || (it.items && walk(it.items)); }); };
+      if (walk(c.items)) { found = c.id; return true; } return false;
+    });
+    return found;
+  }
+  function activeRequest() {
+    var a = A(); if (!a || !a.T) return null;
+    var tab = a.T(); var id = tab && (tab.savedId || null);
+    if (!id) return null;
+    var col = collectionOf(a, id);
+    return col ? { id: id, collectionId: col } : null;
+  }
+  function syncMapButton() {
+    var docs = document.getElementById('reqDocs'); if (!docs) return;
+    var btn = document.getElementById('studioMapBtn');
+    if (!btn) {
+      btn = docs.cloneNode(false); btn.id = 'studioMapBtn'; btn.removeAttribute('title');
+      btn.title = 'Show this request on its API map'; btn.setAttribute('aria-label', 'Show on the API map');
+      btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 21 7v10l-9 5-9-5V7z"/><path d="M12 22V12M21 7l-9 5-9-5"/></svg><span>Map</span>';
+      btn.addEventListener('click', function () { var r = activeRequest(); if (r) post({ type: 'studio:show-on-map', collectionId: r.collectionId, requestId: r.id }); });
+      docs.parentNode.insertBefore(btn, docs.nextSibling);
+    }
+    var r = activeRequest();
+    btn.hidden = !(r && mapped.indexOf(r.collectionId) >= 0);
+  }
+  // the active tab changes often and in many ways: a cheap check on clicks and keys keeps the button right
+  document.addEventListener('click', function () { setTimeout(syncMapButton, 0); }, true);
+  document.addEventListener('keyup', function () { setTimeout(syncMapButton, 0); }, true);
+  whenReady(function () { syncMapButton(); });
 
   whenReady(function () { post({ type: 'studio:ready', app: 'api', t0: performance.timeOrigin }); });
 })();

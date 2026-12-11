@@ -31,6 +31,8 @@ export interface StudioState {
   ready: { api: boolean; draw: boolean };
   paletteOpen: boolean;
   dialog: null | 'draw-collection';
+  /** collection to preselect when the Draw-a-collection dialog opens */
+  drawPick?: string | null;
   toasts: Toast[];
   collections: ApiCollection[] | null;
   environments: ApiEnvironment[];

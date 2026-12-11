@@ -2,3 +2,18 @@
    owns navigation, so the app's own brand block steps aside. Nothing else changes size or place. */
 html[data-studio] .topbar .brand { display: none; }
 html[data-studio] .topbar .docname { padding-left: 0; border-left: 0; }
+
+/* Map bar: on a page drawn from an API collection (ui/StudioMapBar.tsx). Sits over the canvas, top centre. */
+.work > .studio-mapbar {
+  position: absolute; z-index: 7; top: 10px; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 6px; max-width: calc(100% - 24px); padding: 5px 6px 5px 12px;
+  background: var(--panel, #fbf9f4); border: 1px solid var(--line, #ddd4c4); border-radius: 12px;
+  box-shadow: 3px 3px 0 var(--line, #ddd4c4); font-size: 13px; white-space: nowrap;
+}
+.studio-mapbar .smb-name { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
+.studio-mapbar .smb-run { color: var(--ok, #2f7d4f); padding: 0 4px; }
+.studio-mapbar .smb-run.bad { color: var(--danger, #b4473a); }
+@media (max-width: 720px) {
+  .work > .studio-mapbar { top: 6px; gap: 4px; padding: 4px; }
+  .studio-mapbar .smb-name, .studio-mapbar .smb-run { display: none; }
+}

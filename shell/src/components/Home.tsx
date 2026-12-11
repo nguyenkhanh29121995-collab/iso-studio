@@ -4,7 +4,7 @@ import { mount } from '../bridge';
 import { dateLine, greeting, plural, t, timeAgo } from '../i18n';
 import { go } from '../router';
 import { setState, useStudio, type ApiCollection, type DiagramMeta } from '../store';
-import { drawnMaps } from './DrawCollectionDialog';
+import { drawnMaps } from '../maps';
 import { Bench, type BenchBlock, type BenchZone } from './Workbench';
 
 const METHOD_CLASS = (m: string) => 'm m-' + (['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].includes(m) ? m.toLowerCase() : 'other');

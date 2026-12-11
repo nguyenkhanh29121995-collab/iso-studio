@@ -16,6 +16,8 @@ import { Icon } from './Icon';
 import { RightPanel } from './Inspector';
 import { LeftPanel, ToolRail } from './LeftSide';
 import { PresentBar } from './PresentBar';
+import { StudioMapBar } from './StudioMapBar';
+import { STUDIO } from '../state/studio';
 import { TopBar } from './TopBar';
 import { ForcedPassword, InspectBanner } from './AccountExtras';
 
@@ -127,6 +129,7 @@ function EditorWorkspace() {
         {!present && dbPage && dbmlOpen && <Suspense fallback={null}><DbmlPanel /></Suspense>}
         {!present && dbPage && !dbmlOpen && <button type="button" className="btn sm dbml-reopen" onClick={() => set({ dbmlOpen: true })} title={t('Show the DBML code of this database page')}><Icon name="code" size={14} /> DBML</button>}
         <CanvasView />
+        {!present && STUDIO && <StudioMapBar />}
         {!present && <>{rightOpen && resizeHandle("right")}<RightPanel /></>}
       </main>
       {!present && (

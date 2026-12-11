@@ -1,7 +1,7 @@
 /** Iso Studio: "Draw a collection" turns an API workspace collection into one page — the client, one block per
  *  host, one table per resource listing its calls — and every block links back into the API workspace. */
 import { expect, test } from 'vitest';
-import { collectionDiagram, type StudioCollection } from '../../src/state/studio';
+import { collectionDiagram, collectionPage, mapCollectionOf, mapPageOf, paintResults, type StudioCollection } from '../../src/state/studio';
 
 const blog: StudioCollection = {
   id: 'col-blog',
@@ -63,4 +63,43 @@ test('requests without a scheme or with variables still land somewhere sensible'
   expect(titles).toContain('localhost:8080');
   expect(titles).toContain('/health');
   expect(doc.pages[0].nodes.filter((n) => n.kind === 'table')).toHaveLength(2);
+});
+
+test('a run paints the map: badge, meter and the result on every call', () => {
+  const page = collectionDiagram(blog).pages[0];
+  const painted = paintResults(page, { r1: { status: 200, ms: 120 }, r2: { status: 201, ms: 300 }, r3: { status: 500, ms: 80 } });
+  const posts = painted.nodes.find((n) => n.text.title === '/posts')!;
+  expect(posts.status).toBe('down');
+  expect(posts.meter).toBe(67);
+  expect(posts.columns!.map((c) => c.type)).toEqual(['List posts · 200 · 120 ms', 'Create post · 201 · 300 ms', 'Delete post · 500 · 80 ms']);
+  // a host is ok only when every call under it is
+  expect(painted.nodes.find((n) => n.text.title === 'jsonplaceholder.typicode.com')!.status).toBe('down');
+  // tables that did not run keep no badge
+  expect(painted.nodes.find((n) => n.text.title === '/get')!.status).toBeUndefined();
+  // painting twice does not stack notes
+  const again = paintResults(painted, { r1: { status: 0, ms: 5, error: 'timeout' } });
+  expect(again.nodes.find((n) => n.text.title === '/posts')!.columns![0].type).toBe('List posts · no answer · 5 ms');
+});
+
+test('JSON answers add a table of fields beside their resource', () => {
+  const page = collectionPage(blog, { samples: { r1: [{ name: 'id', type: 'number' }, { name: 'title', type: 'string' }] } });
+  const schema = page.nodes.find((n) => n.data?.schemaOf === '/posts')!;
+  expect(schema.status).toBeUndefined();
+  expect(page.nodes.find((n) => n.text.title === '/posts')!.status).toBeUndefined();   // not run yet
+  expect(schema.text.title).toBe('Post');
+  expect(schema.columns!.map((c) => c.name)).toEqual(['id', 'title']);
+  const table = page.nodes.find((n) => n.text.title === '/posts')!;
+  expect(page.edges.some((e) => e.source.nodeId === table.id && e.target.nodeId === schema.id)).toBe(true);
+  // the next resource starts below whichever of the two is taller
+  const users = page.nodes.find((n) => n.text.title === '/users')!;
+  expect(users.transform.y - users.transform.height / 2).toBeGreaterThan(schema.transform.y + schema.transform.height / 2);
+});
+
+test('a document knows which collection its map came from', () => {
+  const doc = collectionDiagram(blog);
+  expect(mapPageOf(doc, 'col-blog')).toBe(doc.pages[0]);
+  expect(mapPageOf(doc, 'other')).toBeUndefined();
+  expect(mapCollectionOf(doc.pages[0])).toEqual({ id: 'col-blog', name: 'Blog Platform' });
+  const tables = doc.pages[0].nodes.filter((n) => n.kind === 'table');
+  expect(tables.find((n) => n.text.title === '/posts')!.data.requestIds).toBe('r1,r2,r3');
 });

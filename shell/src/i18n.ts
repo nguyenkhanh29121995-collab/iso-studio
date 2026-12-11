@@ -58,6 +58,14 @@ const VI: Record<string, string> = {
   'Diagram account: connected.': 'Tài khoản sơ đồ: đã kết nối.', 'Diagram account: not connected — diagrams stay in this browser.': 'Tài khoản sơ đồ: chưa kết nối — sơ đồ chỉ lưu trong trình duyệt này.',
   'Check again': 'Kiểm tra lại', 'single sign-on': 'đăng nhập một lần', 'on': 'bật', 'off': 'tắt', 'Keyboard': 'Bàn phím',
   'Commands of the module in use': 'Lệnh của module đang dùng',
+  // API maps
+  'A run is already going': 'Đang có một lượt chạy', 'The API module did not answer': 'Module API không phản hồi',
+  'Could not follow the run': 'Không theo dõi được lượt chạy', '{ok} of {total} calls OK': '{ok}/{total} lệnh gọi thành công',
+  'Open the run': 'Mở lượt chạy', 'Map updated: {calls}': 'Đã cập nhật bản đồ: {calls}',
+  'This collection has no map yet': 'Collection này chưa có bản đồ', 'Draw a new map': 'Vẽ bản đồ mới', 'Update map': 'Cập nhật bản đồ',
+  'That map is gone. Draw a new one.': 'Không còn bản đồ đó. Hãy vẽ bản đồ mới.',
+  'This collection already has a map ({name}). Update it to keep its project and other pages, or draw a new one.':
+    'Collection này đã có bản đồ ({name}). Cập nhật để giữ nguyên dự án và các trang khác, hoặc vẽ một bản đồ mới.',
 };
 
 const NOUNS: Record<string, [string, string, string]> = {

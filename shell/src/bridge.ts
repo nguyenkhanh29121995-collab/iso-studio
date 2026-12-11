@@ -12,6 +12,9 @@ type Msg = { type: string; [k: string]: unknown };
 const frames: Partial<Record<App, HTMLIFrameElement>> = {};
 const queue: Record<App, Msg[]> = { api: [], draw: [] };
 const waiting = new Map<string, (m: Msg) => void>();
+/** other parts of the shell that listen to the modules (maps.ts) */
+const handlers = new Set<(app: App, m: Msg) => void>();
+export function onModuleMessage(fn: (app: App, m: Msg) => void) { handlers.add(fn); return () => { handlers.delete(fn); }; }
 /** performance.timeOrigin of the page that last said studio:ready, per module */
 const readyPage: Partial<Record<App, number>> = {};
 /** After a frame load: if this page is not the one that said ready, wait for it to say so. */
@@ -95,6 +98,7 @@ export function installBridge(onNavigate: (href: string) => void) {
       }
       case 'studio:opened': if (m.ok === false) toast(m.kind === 'request' ? t('That request is no longer in the workspace') : t('That collection is no longer in the workspace'), { tone: 'error' }); break;
     }
+    handlers.forEach((fn) => fn(app, m));
   });
 }
 

@@ -14,12 +14,18 @@
  *                  studio:command {id}             any id of state/commands.ts (palette, dbml…) or a dialog
  *                                                  (templates, import, projects, export, share, versions…)
  *                  studio:draw-collection {reqId, collection}   → studio:drawn {reqId, id, name}
+ *                  studio:refresh-map {reqId, collection, samples?, results?}   redraw the map page of that
+ *                                                  collection in place (one undo step) → studio:refreshed
+ *                  studio:run-progress {collectionId, results}  paint run results as they come in
+ *                  studio:focus-request {diagramId?, requestId}  open the map and select the request's table
  *   here → shell   studio:ready {app, doc}
- *                  studio:doc {id, name, pages}    the open project changed
+ *                  studio:doc {id, name, pages, collectionId?}  the open project changed
  *                  studio:navigate {href}          a studio: link was followed (studio:api/request/<id>…)
+ *                  studio:map-action {action, collectionId}     refresh | run | open (from the map bar)
  */
 import { createDocument, createEdge, createNode, createPage } from '../core/model';
-import type { DiagramDocument, DiagramNode } from '../core/types';
+import { command } from '../core/history';
+import type { DiagramDocument, DiagramNode, DiagramPage } from '../core/types';
 import { t } from '../i18n';
 import { env, fit, newProject, openProject } from './actions';
 import { runCommand } from './commands';
@@ -48,6 +54,17 @@ export function applyStudioParams() {
   document.documentElement.dataset.studio = '1';
 }
 
+/** Progress of the last "Run all" the shell is doing for a map (painted by StudioMapBar). */
+export interface MapRun { collectionId: string; done: number; total: number; ok: number; finished: boolean }
+export let mapRun: MapRun | null = null;
+const runListeners = new Set<() => void>();
+export const onMapRun = (fn: () => void) => { runListeners.add(fn); return () => { runListeners.delete(fn); }; };
+function setMapRun(r: MapRun | null) { mapRun = r; runListeners.forEach((f) => f()); }
+export function requestMapAction(action: 'refresh' | 'run' | 'open', collectionId: string) {
+  if (action === 'run') setMapRun({ collectionId, done: 0, total: 0, ok: 0, finished: false });
+  post({ type: 'studio:map-action', action, collectionId });
+}
+
 /** A studio: link on a shape (Open link, present mode click actions) goes to the shell. */
 export function followStudioLink(link: string): boolean {
   if (!link.startsWith('studio:')) return false;
@@ -60,6 +77,11 @@ export function followStudioLink(link: string): boolean {
 
 export interface StudioRequest { id: string; name: string; method: string; url: string; folder?: string }
 export interface StudioCollection { id: string; name: string; environment?: string; requests: StudioRequest[] }
+/** one request's last run: HTTP status (0 = no answer), time, and the error if it never got an answer */
+export interface StudioResult { status: number; ms: number; error?: string }
+/** top-level fields of a JSON response (the first item of its list, if it is a list) */
+export interface StudioField { name: string; type: string }
+export interface MapExtras { samples?: Record<string, StudioField[]>; results?: Record<string, StudioResult> }
 
 const METHOD_ORDER = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
 /** connectors in a teal that reads on the paper and on the dark theme alike */
@@ -83,8 +105,31 @@ const resourceOf = (path: string) => {
 
 /** One page: the client, one block per host, one table per resource listing its calls. Each table links back
  *  to the collection and each host to its first request, so the diagram is also a map into the API workspace. */
-export function collectionDiagram(c: StudioCollection): DiagramDocument {
+export function collectionDiagram(c: StudioCollection, extras: MapExtras = {}): DiagramDocument {
   const doc = createDocument(c.name || t('API map'));
+  doc.pages = [collectionPage(c, extras)];
+  return doc;
+}
+
+const okStatus = (r?: StudioResult) => !!r && !r.error && r.status >= 200 && r.status < 400;
+/** "Sign in · 200 · 120 ms" — the request's name, then how its last run went */
+const callNote = (name: string, r?: StudioResult) => !r ? shortName(name) : `${shortName(name)} · ${r.error || !r.status ? t('no answer') : r.status} · ${Math.round(r.ms)} ms`;
+const singular = (res: string) => {
+  const w = res.replace(/^\//, '') || 'root';
+  const one = /ies$/i.test(w) ? w.slice(0, -3) + 'y' : /(ss|us)$/i.test(w) ? w : w.replace(/s$/i, '');
+  return one.charAt(0).toUpperCase() + one.slice(1);
+};
+/** ok when every call answered 2xx/3xx, down when any failed; the meter is the share that passed */
+function runState(ids: string[], results?: Record<string, StudioResult>): Pick<DiagramNode, 'status' | 'meter'> {
+  const ran = ids.map((id) => results?.[id]).filter(Boolean) as StudioResult[];
+  if (!ran.length) return { status: undefined, meter: null };
+  const ok = ran.filter((r) => okStatus(r)).length;
+  return { status: ok === ran.length ? 'ok' : 'down', meter: Math.round((ok / ran.length) * 100) };
+}
+
+/** The map page alone, so a map can be redrawn in place when its collection changes. */
+export function collectionPage(c: StudioCollection, extras: MapExtras = {}): DiagramPage {
+  const { samples = {}, results } = extras;
   const page = createPage(t('API map'));
   const L = page.layers[0].id;
   page.background = { color: '', grid: true, gridSize: 10 };
@@ -99,6 +144,9 @@ export function collectionDiagram(c: StudioCollection): DiagramDocument {
   }
 
   const ROW = 26, HEAD = 46, TABLE_W = 360, GAP_Y = 54, COL_X = 900, HOST_X = 500, CLIENT_X = 150;
+  const SCHEMA_W = 270, SCHEMA_X = COL_X + TABLE_W / 2 + 150 + SCHEMA_W / 2, MAX_FIELDS = 12, SCHEMA_EDGE = '#8a9a5b';
+  const schemas: DiagramNode[] = [];
+  const schemaEdges: ReturnType<typeof createEdge>[] = [];
   const nodes: DiagramNode[] = [];
   const edges = [];
   let cursorY = 0;
@@ -109,18 +157,42 @@ export function collectionDiagram(c: StudioCollection): DiagramDocument {
     for (const [res, list] of [...h.resources].sort((a, b) => a[0].localeCompare(b[0]))) {
       const rows = [...list].sort((a, b) => (METHOD_ORDER.indexOf(a.method.toUpperCase()) - METHOD_ORDER.indexOf(b.method.toUpperCase())) || a.url.localeCompare(b.url));
       const height = HEAD + rows.length * ROW;
+      const ids = rows.map((r) => r.id);
       const table = createNode('table', COL_X, cursorY + height / 2, L, {
         transform: { width: TABLE_W, height },
         text: { title: res, subtitle: `${rows.length} ${rows.length === 1 ? t('call') : t('calls')}` },
         // the call (method + path, no query) and the request's own name (without the folder path in front)
-        columns: rows.map((r) => ({ name: `${r.method.toUpperCase().padEnd(6, ' ')} ${r.url.split('?')[0]}`, type: shortName(r.name) })),
+        columns: rows.map((r) => ({ name: `${r.method.toUpperCase().padEnd(6, ' ')} ${r.url.split('?')[0]}`, type: callNote(r.name, results?.[r.id]) })),
         link: `studio:api/collection/${c.id}`,
         tooltip: rows.map((r) => `${r.method.toUpperCase()} ${r.url} — ${r.name}`).join('\n'),
-        data: { source: 'iso-studio', collectionId: c.id, resource: res },
+        data: { source: 'iso-studio', collectionId: c.id, resource: res, requestIds: ids.join(',') },
         style: { fill: '#fffdf8' },
+        ...runState(ids, results),
       });
+      if (!table.meter && table.meter !== 0) delete table.status;   // not run yet: no status badge
       tables.push(table);
-      cursorY += height + GAP_Y;
+      // what the resource returns: the fields of the first JSON answer among its calls (GET first)
+      const sampled = rows.find((r) => samples[r.id]?.length);
+      let blockH = height;
+      if (sampled) {
+        const fields = samples[sampled.id];
+        const shown = fields.slice(0, MAX_FIELDS);
+        const sh = HEAD + (shown.length + (fields.length > shown.length ? 1 : 0)) * ROW;
+        const schema = createNode('table', SCHEMA_X, cursorY + sh / 2, L, {
+          transform: { width: SCHEMA_W, height: sh },
+          text: { title: singular(res), subtitle: t('fields from the response') },
+          columns: [...shown.map((f) => ({ name: f.name, type: f.type })), ...(fields.length > shown.length ? [{ name: t('+{n} more', { n: fields.length - shown.length }), type: '' }] : [])],
+          tooltip: t('From the answer of {name}', { name: sampled.name }),
+          data: { source: 'iso-studio', collectionId: c.id, schemaOf: res },
+          style: { fill: '#f6fbf4' },
+
+        });
+        delete schema.status;   // createNode gives every block a green status; a field list has none
+        schemas.push(schema);
+        schemaEdges.push(createEdge(table.id, schema.id, L, { router: 'straight', source: { nodeId: table.id, portId: 'e' }, target: { nodeId: schema.id, portId: 'w' }, style: { color: SCHEMA_EDGE, width: 1.6, dash: 'dashed' } }));
+        blockH = Math.max(height, sh);
+      }
+      cursorY += blockH + GAP_Y;
     }
     const mid = (startY + cursorY - GAP_Y) / 2;
     const first = [...h.resources.values()][0]?.[0];
@@ -131,8 +203,10 @@ export function collectionDiagram(c: StudioCollection): DiagramDocument {
       text: { title: host, subtitle: `${h.secure ? 'HTTPS' : 'HTTP'} · ${count} ${count === 1 ? t('call') : t('calls')}` },
       link: first ? `studio:api/request/${first.id}` : undefined,
       tooltip: t('Open the first request of this host in the API workspace'),
-      data: { source: 'iso-studio', host },
+      data: { source: 'iso-studio', host, collectionId: c.id },
+      ...runState([...h.resources.values()].flat().map((r) => r.id), results),
     });
+    if (!hostNode.meter && hostNode.meter !== 0) delete hostNode.status;
     nodes.push(hostNode, ...tables);
     hostNodes.push({ node: hostNode, mid });
     for (const table of tables) {
@@ -146,15 +220,62 @@ export function collectionDiagram(c: StudioCollection): DiagramDocument {
   const client = createNode('desktop', CLIENT_X, totalMid, L, {
     text: { title: t('Iso Studio'), subtitle: c.environment ? `${t('Environment')}: ${c.environment}` : t('API workspace') },
     link: `studio:api/collection/${c.id}`,
-    data: { source: 'iso-studio' },
+    data: { source: 'iso-studio', collectionId: c.id, collectionName: c.name },
   });
   nodes.unshift(client);
   for (const { node } of hostNodes) edges.unshift(createEdge(client.id, node.id, L, { router: hostNodes.length > 1 ? 'curved' : 'straight', source: { nodeId: client.id, portId: 'e' }, target: { nodeId: node.id, portId: 'w' }, label: node.text.subtitle?.split(' · ')[0], style: { color: EDGE, width: 2.4, flow: true, flowSpeed: 1 } }));
 
-  page.nodes = nodes;
-  page.edges = edges;
-  doc.pages = [page];
-  return doc;
+  page.nodes = [...nodes, ...schemas];
+  page.edges = [...edges, ...schemaEdges];
+  return page;
+}
+
+/** The page of this document drawn from a collection (its blocks carry data.collectionId), if any. */
+export function mapPageOf(doc: DiagramDocument, collectionId?: string): DiagramPage | undefined {
+  return doc.pages.find((p) => p.nodes.some((n) => n.data?.source === 'iso-studio' && n.data?.collectionId && (!collectionId || n.data.collectionId === collectionId)));
+}
+export function mapCollectionOf(page?: DiagramPage): { id: string; name: string } | null {
+  const n = page?.nodes.find((x) => x.data?.source === 'iso-studio' && x.data?.collectionId);
+  if (!n) return null;
+  const client = page!.nodes.find((x) => x.data?.collectionName);
+  return { id: n.data.collectionId, name: client?.data.collectionName || '' };
+}
+
+/** Paint run results onto an existing map page (status badge, meter, "· 200 · 120 ms" on every call). */
+export function paintResults(page: DiagramPage, results: Record<string, StudioResult>): DiagramPage {
+  const byResource = new Map<string, string[]>();
+  const nodes = page.nodes.map((n) => {
+    const ids = n.data?.requestIds?.split(',').filter(Boolean);
+    if (!ids?.length || !n.columns) return n;
+    const host = page.edges.find((e) => e.target.nodeId === n.id)?.source.nodeId;
+    if (host) byResource.set(host, [...(byResource.get(host) ?? []), ...ids]);
+    const columns = n.columns.map((col, i) => ({ ...col, type: callNote(col.type.split(' · ')[0], results[ids[i]]) }));
+    return { ...n, columns, ...runState(ids, results) };
+  });
+  return { ...page, nodes: nodes.map((n) => byResource.has(n.id) ? { ...n, ...runState(byResource.get(n.id)!, results) } : n) };
+}
+
+/** Redraw the collection's map page in this document, keeping its id and name: one undo step. */
+function replaceMapPage(c: StudioCollection, extras: MapExtras): boolean {
+  const old = mapPageOf(st().doc, c.id);
+  if (!old) return false;
+  const fresh = collectionPage(c, extras);
+  st().run(command(t('Update from collection'), (doc) => ({ ...doc, pages: doc.pages.map((p) => p.id === old.id ? { ...fresh, id: old.id, name: old.name } : p) })));
+  if (st().pageId !== old.id) st().setPage(old.id);
+  setTimeout(() => fit(), 120);
+  return true;
+}
+
+/** Show where a request lives on its collection's map: open the project, select the table listing it. */
+async function focusRequest(diagramId: string | undefined, requestId: string, collectionId: string) {
+  env.renderer?.setPaused(false);
+  if (diagramId && st().doc.id !== diagramId) await openProject(diagramId);
+  const page = mapPageOf(st().doc, collectionId || undefined);
+  if (!page) { st().notify(t('This project has no map of that collection')); return; }
+  if (st().pageId !== page.id) st().setPage(page.id);
+  const table = page.nodes.find((n) => n.data?.requestIds?.split(',').includes(requestId));
+  if (table) st().select([table.id]);
+  setTimeout(() => fit(), 150);
 }
 
 async function openAsNewProject(doc: DiagramDocument) {
@@ -170,8 +291,8 @@ async function openAsNewProject(doc: DiagramDocument) {
 
 export function installStudioBridge() {
   if (!STUDIO) return;
-  const docInfo = () => { const d = st().doc; return { id: d.id, name: d.name, pages: d.pages.length }; };
-  let last = '', theme = st().settings.theme;
+  const docInfo = () => { const d = st().doc; return { id: d.id, name: d.name, pages: d.pages.length, collectionId: mapCollectionOf(mapPageOf(d))?.id }; };
+  let last = '', theme = st().settings.theme, running = false;
   addEventListener('message', (e: MessageEvent<Msg>) => {
     if (e.origin !== location.origin || e.source !== window.parent || !e.data || typeof e.data.type !== 'string') return;
     const m = e.data;
@@ -195,6 +316,32 @@ export function installStudioBridge() {
         else runCommand(m.id);
         break;
       }
+      case 'studio:refresh-map': {
+        const c = m.collection as StudioCollection | undefined;
+        if (!c || !Array.isArray(c.requests)) break;
+        void (async () => {
+          // the shell may name the map's project: open it first (an "Update map" from the Home dialog)
+          if (typeof m.diagramId === 'string' && st().doc.id !== m.diagramId) { env.renderer?.setPaused(false); await openProject(m.diagramId); }
+          const ok = replaceMapPage(c, { samples: m.samples as MapExtras['samples'], results: m.results as MapExtras['results'] });
+          post({ type: 'studio:refreshed', reqId: m.reqId, ok, id: st().doc.id, name: st().doc.name });
+        })();
+        break;
+      }
+      case 'studio:run-progress': {
+        const page = mapPageOf(st().doc, String(m.collectionId));
+        if (!page || !m.results) break;
+        if (m.progress) setMapRun({ ...(m.progress as MapRun), collectionId: String(m.collectionId) });
+        if (!running) { st().begin(t('Run results')); running = true; }
+        const painted = paintResults(page, m.results as Record<string, StudioResult>);
+        st().preview(command(t('Run results'), (doc) => ({ ...doc, pages: doc.pages.map((p) => p.id === page.id ? painted : p) })));
+        break;
+      }
+      case 'studio:run-done':
+        if (running) { st().cancel(); running = false; }
+        if (m.progress) setMapRun({ ...(m.progress as MapRun), collectionId: String(m.collectionId), finished: true });
+        else if (mapRun) setMapRun({ ...mapRun, finished: true });
+        break;
+      case 'studio:focus-request': void focusRequest(typeof m.diagramId === 'string' ? m.diagramId : undefined, String(m.requestId || ''), String(m.collectionId || '')); break;
       case 'studio:draw-collection': {
         const c = m.collection as StudioCollection | undefined;
         if (!c || !Array.isArray(c.requests)) break;

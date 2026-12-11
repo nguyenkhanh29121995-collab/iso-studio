@@ -8,11 +8,13 @@ import { installBridge } from './bridge';
 import { follow, installRouter } from './router';
 import { bootSession } from './session';
 import { installShortcuts } from './shortcuts';
+import { installMaps } from './maps';
 import { getState } from './store';
 
 document.documentElement.dataset.theme = getState().resolvedTheme;
 installBridge(follow);
 installRouter();
 installShortcuts();
+installMaps();
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
 void bootSession();

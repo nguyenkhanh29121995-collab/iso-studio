@@ -2,19 +2,11 @@ import { Network, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { resolveVars } from '../api';
 import { ask, mount } from '../bridge';
+import { drawnMaps, rememberMap } from '../maps';
 import { plural, t } from '../i18n';
 import { go } from '../router';
 import { setState, toast, useStudio, type ApiCollection } from '../store';
 import { IsoCube } from './IsoCube';
-
-const MAPS_KEY = 'isostudio.drawnMaps';
-export interface DrawnMap { diagramId: string; name: string; at: number }
-export function drawnMaps(): Record<string, DrawnMap> {
-  try { return JSON.parse(localStorage.getItem(MAPS_KEY) || '{}') as Record<string, DrawnMap>; } catch { return {}; }
-}
-function remember(collectionId: string, m: DrawnMap) {
-  try { localStorage.setItem(MAPS_KEY, JSON.stringify({ ...drawnMaps(), [collectionId]: m })); } catch { /* private mode */ }
-}
 
 /** Hosts and resources the map will show — the same grouping the Diagram module draws. */
 function preview(c: ApiCollection, vars: Record<string, string>) {
@@ -37,17 +29,37 @@ export function DrawCollectionDialog() {
   const environments = useStudio((s) => s.environments);
   const active = useStudio((s) => s.activeEnvironment);
   useStudio((s) => s.lang);
-  const [pick, setPick] = useState(() => collections.find((c) => c.requests.length)?.id ?? collections[0]?.id ?? '');
+  const preset = useStudio((s) => s.drawPick);
+  const [pick, setPick] = useState(() => (preset && collections.some((c) => c.id === preset) ? preset : collections.find((c) => c.requests.length)?.id ?? collections[0]?.id ?? ''));
   const [env, setEnv] = useState(active ?? '');
   const [busy, setBusy] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
-  const close = () => setState({ dialog: null });
+  const close = () => setState({ dialog: null, drawPick: null });
   useEffect(() => { panel.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus(); }, []);
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
 
   const chosen = collections.find((c) => c.id === pick);
   const vars = environments.find((e) => e.id === env)?.variables ?? {};
   const pv = useMemo(() => (chosen ? preview(chosen, vars) : null), [chosen, vars]);
+
+  const existing = chosen ? drawnMaps()[chosen.id] : undefined;
+
+  /** Redraw the map this collection already has, in its own project (keeps the project's other pages). */
+  async function update() {
+    if (!chosen || !existing || busy) return;
+    setBusy(true);
+    mount('draw');
+    go('draw');
+    const collection = {
+      id: chosen.id, name: chosen.name, environment: env || undefined,
+      requests: chosen.requests.map((r) => ({ id: r.id, name: r.name, method: r.method, url: resolveVars(r.url, vars, chosen.variables), folder: r.folder })),
+    };
+    const answer = await ask<{ type: string; ok?: boolean; id?: string; name?: string }>('draw', { type: 'studio:refresh-map', diagramId: existing.diagramId, collection }, 20000);
+    setBusy(false);
+    close();
+    if (answer?.ok) { rememberMap(chosen.id, { diagramId: answer.id || existing.diagramId, name: answer.name || existing.name, at: Date.now() }); toast(t('Map updated: {calls}', { calls: plural(chosen.requests.length, 'call') }), { tone: 'ok' }); }
+    else toast(t('That map is gone. Draw a new one.'), { tone: 'error' });
+  }
 
   async function draw() {
     if (!chosen || busy) return;
@@ -62,7 +74,7 @@ export function DrawCollectionDialog() {
     setBusy(false);
     close();
     if (answer?.id) {
-      remember(chosen.id, { diagramId: answer.id, name: answer.name || chosen.name, at: Date.now() });
+      rememberMap(chosen.id, { diagramId: answer.id, name: answer.name || chosen.name, at: Date.now() });
       toast(t('Drew {name}: {calls}', { name: chosen.name, calls: plural(chosen.requests.length, 'call') }), {
         tone: 'ok', action: { label: t('Back to API'), run: () => go('api', ['collection', chosen.id]) },
       });
@@ -96,11 +108,17 @@ export function DrawCollectionDialog() {
               {environments.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
             </select>
           </label>
+          {existing && <p className="preview">{t('This collection already has a map ({name}). Update it to keep its project and other pages, or draw a new one.', { name: existing.name })}</p>}
           {pv && chosen && <p className="preview">{t('The map will show {calls} on {hosts} and {resources}.', { calls: plural(chosen.requests.length, 'call'), hosts: plural(pv.hosts, 'host'), resources: plural(pv.resources, 'resource') })}</p>}
         </div>
         <footer>
           <button type="button" className="btn" onClick={close}>{t('Cancel')}</button>
-          <button type="button" className="btn primary" onClick={() => void draw()} disabled={!chosen || busy}><Network size={16} /> {busy ? t('Drawing…') : t('Draw map')}</button>
+          {existing
+            ? <>
+                <button type="button" className="btn" onClick={() => void draw()} disabled={!chosen || busy}>{t('Draw a new map')}</button>
+                <button type="button" className="btn primary" onClick={() => void update()} disabled={!chosen || busy}><Network size={16} /> {busy ? t('Drawing…') : t('Update map')}</button>
+              </>
+            : <button type="button" className="btn primary" onClick={() => void draw()} disabled={!chosen || busy}><Network size={16} /> {busy ? t('Drawing…') : t('Draw map')}</button>}
         </footer>
       </div>
     </div>
