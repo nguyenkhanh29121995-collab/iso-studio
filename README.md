@@ -223,6 +223,23 @@ npm test                     # kiểm tra các mối nối: kiểu TS, bản d�
 
 Mỗi ứng dụng vẫn có bộ lệnh và bộ test đầy đủ của riêng nó (xem `apps/api/README.md`, `apps/diagram/README.md`): `npm test` / `npm run e2e` trong `apps/diagram`, `python tools/run_tests.py` trong `apps/api`.
 
+### Git tự động (commit + push sau mỗi thay đổi)
+
+```bash
+git remote add origin https://github.com/<bạn>/<repo>.git   # một lần
+git push -u origin main                                      # một lần: đăng nhập, dùng access token làm mật khẩu
+npm run autosync                                             # để chạy trong một cửa sổ riêng; Ctrl+C để dừng
+```
+
+Khi code thay đổi rồi đứng yên 60 giây, `scripts/git-autosync.mjs` chạy `git add -A`, commit (`auto: <các file>`) và push
+lên `origin`. Nhiều lần lưu liên tiếp gộp thành một commit. Tuỳ chọn: `--delay 120` (số giây chờ), `--no-push`, `--once`.
+
+- `.gitignore` quyết định cái gì bị bỏ qua (`.env`, `node_modules`, `.studio-data`…). File trông như bí mật (`.env*`, `*.key`,
+  `id_rsa`, `*.pfx`…) luôn bị bỏ ra khỏi commit, kể cả khi `.gitignore` quên.
+- Không commit khi đang merge / rebase / cherry-pick, hoặc khi một lệnh git khác đang chạy.
+- Token lưu trong Git Credential Manager của Windows, không nằm trong dự án. Push lỗi (mất mạng, hết hạn token) thì
+  5 phút thử lại một lần; nhật ký ở `.git/auto-sync.log`.
+
 ## Những gì đã sửa trong hai ứng dụng
 
 **apps/api**

@@ -27,6 +27,7 @@ import { useEscapeLayer } from './escape';
 import { AdminLiveContext, useAdminSample, useAdminStream } from './admin/useAdminLive';
 import { ConfirmHost, askChoice } from './admin/confirm';
 import { PopMenu } from './PopMenu';
+import { adminSectionElsewhere } from '../state/studio';
 
 const GroupsSection = lazy(() => import('./admin/AdminGroups').then(m => ({ default: m.GroupsSection })));
 const BackupSection = lazy(() => import('./admin/AdminBackup').then(m => ({ default: m.BackupSection })));
@@ -254,7 +255,13 @@ export function AdminDialog() {
     C.adminUserPage({ status: 'no2fa', limit: 1, offset: 0 }).then((r) => { if (on) setNo2fa(r.counts?.no2fa ?? null); }).catch(() => undefined);
     return () => { on = false; };
   }, [section, scope, live.revisions.users]);
-  const go = (x: Section) => { setSection(x); setFind(''); workspace.current?.scrollTo({ top: 0 }); };
+  const go = (x: Section) => { if (adminSectionElsewhere(x)) return; setSection(x); setFind(''); workspace.current?.scrollTo({ top: 0 }); };
+  // Iso Studio: the studio's admin page picks the section (its own menu replaces this one)
+  useEffect(() => {
+    const pick = (e: Event) => { const x = (e as CustomEvent<string>).detail as Section; if (SECTIONS.some((s) => s.id === x)) { setSection(x); setFind(''); workspace.current?.scrollTo({ top: 0 }); } };
+    addEventListener('studio:admin-section', pick);
+    return () => removeEventListener('studio:admin-section', pick);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const openUsers = (status: C.UserStatus) => { setUserFilter((f) => ({ status, n: (f?.n ?? 0) + 1 })); go('users'); };
   const openProjects = (trash: '0' | '1') => { setProjectTrash((f) => ({ trash, n: (f?.n ?? 0) + 1 })); go('projects'); };
   const me2fa = C.useCloud((c) => !!c.user?.twoFactor);
@@ -287,7 +294,7 @@ export function AdminDialog() {
           { label: t('Customize layout'), icon: 'layout', checked: customizing, disabled: !customizing && !canArrange(), hint: canArrange() ? t('Drag cards to rearrange. Alt + arrow keys also work.') : t('This page has no cards to rearrange'), run: () => setCustomizing((v) => !v) },
           { label: t('Reset layout'), icon: 'replay', disabled: !canArrange(), run: () => workspace.current?.dispatchEvent(new Event('admin-layout-reset')) },
         ]} />}
-        <button type="button" className="ib" aria-label={t('Close')} onClick={() => void requestClose()}><Icon name="close" size={16} /></button>
+        <button type="button" className="ib admin-close" aria-label={t('Close')} onClick={() => void requestClose()}><Icon name="close" size={16} /></button>
       </header>
       <div className="admin-body">
         <nav className="admin-nav" aria-label={t('Admin sections')}>

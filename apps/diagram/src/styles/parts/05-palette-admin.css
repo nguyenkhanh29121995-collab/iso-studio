@@ -275,3 +275,7 @@ input.otp { width: 130px; padding: 7px 10px; border: 1.5px solid var(--line); bo
 .access-denied-card h1 { font-size: 24px; margin: 0 0 12px; }
 .access-denied-card p { line-height: 1.55; margin: 0 0 12px; }
 .access-denied-card .btn { margin-top: 12px; width: 100%; }
+
+/* Iso Studio: shown inside the studio's one admin page, whose menu picks the section — this panel's own menu and
+   close button step aside (state/studio.ts: studio:admin) */
+html[data-studio-admin] .admin-page .admin-nav, html[data-studio-admin] .admin-page .admin-close { display: none; }

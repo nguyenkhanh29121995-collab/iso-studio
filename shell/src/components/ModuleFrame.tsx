@@ -8,7 +8,7 @@ import { IsoCube } from './IsoCube';
 
 /** A module in its frame. Created the first time the module is opened and kept afterwards (switching back is
  *  instant and nothing typed is lost); hidden frames keep their size so their layouts stay right. */
-export function ModuleFrame({ app, active }: { app: App; active: boolean }) {
+export function ModuleFrame({ app, active, admin = false }: { app: App; active: boolean; admin?: boolean }) {
   const ref = useRef<HTMLIFrameElement>(null);
   const ready = useStudio((s) => s.ready[app]);
   useStudio((s) => s.lang);
@@ -29,7 +29,7 @@ export function ModuleFrame({ app, active }: { app: App; active: boolean }) {
   };
 
   return (
-    <div className={'module' + (active ? ' on' : '')} aria-hidden={!active}>
+    <div className={'module' + (active ? ' on' : '') + (admin ? ' in-admin' : '')} aria-hidden={!active}>
       {!ready && (
         <div className="module-loading" role="status">
           <span className="assemble"><IsoCube tone={app === 'api' ? 'api' : 'draw'} size={64} /></span>

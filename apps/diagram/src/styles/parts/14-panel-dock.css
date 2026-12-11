@@ -96,12 +96,11 @@
 }
 /* phones always show the motion panel as a bottom sheet, whatever its dock, so these are for larger screens */
 @media (min-width: 761px) {
-  /* v1.37 · the minimap sat under a motion panel docked at the bottom or on the right: it moves to the top corner, under
-     the camera picker (bottom dock, or floating where it opens), or to the left (right dock) */
-  .stage:has(> .timeline:is(.dock-bottom, .dock-float)) .minimap { bottom: auto; top: 56px; }
-  .stage:has(.ruler):has(> .timeline:is(.dock-bottom, .dock-float)) .minimap { top: 76px; }
-  .stage:has(> .timeline.dock-right) .minimap { right: auto; left: 12px; }
-  .stage:has(.ruler):has(> .timeline.dock-right) .minimap { left: 32px; }
+  /* v1.37 · a motion panel docked on the right would cover the minimap: it moves to the left. Docked at the bottom the
+     minimap stays in its bottom-right corner, in both tabs (v1.38: the timeline used to send it to the top corner, the
+     simulation did not) */
+  .stage:has(> :is(.timeline, .sim-dock).dock-right) .minimap { right: auto; left: 12px; }
+  .stage:has(.ruler):has(> :is(.timeline, .sim-dock).dock-right) .minimap { left: 32px; }
   /* v1.37 · the camera picker sat under a motion panel docked at the top or on the right: it moves to the free corner */
   .stage:has(> .timeline.dock-right) .camera-view-picker { right: auto; left: 12px; }
   .stage:has(> .timeline.dock-top) .camera-view-picker { top: auto; bottom: calc(var(--bar-h, 46px) + 12px); right: auto; left: 12px; }
@@ -109,4 +108,15 @@
   /* the empty-page card would sit under a motion panel docked at the top or on a side; with that panel open the page
      is being animated, not started, so the card steps aside (it is back when the panel closes) */
   .stage:has(> .timeline:is(.dock-top, .dock-left, .dock-right)) .canvas-empty { display: none; }
+}
+
+/* v1.38 — Alt+S and Alt+T show the panel in the same place: docked at the bottom the timeline sits in the same box as
+   the simulation dock (full stage width, centred, 8px from the edges), so the saved width and offset ("simPanel") put
+   both tabs at the same spot. Before, the timeline was left-aligned and the simulation centred: switching tabs moved it. */
+@media (min-width: 761px) {
+  .stage > .timeline.dock-bottom { left: 0; right: 0; bottom: var(--bar-h, 46px); padding: 0 8px 8px; justify-items: center; }
+}
+@media (min-width: 761px) and (max-width: 1080px) {
+  .work.has-right .stage > .timeline.dock-bottom { right: min(var(--side-w), 86vw); }
+  .work.has-left .stage > .timeline.dock-bottom { left: min(var(--lib-w), 86vw); }
 }

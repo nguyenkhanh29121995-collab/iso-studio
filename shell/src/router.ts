@@ -1,9 +1,9 @@
-/** Hash routes: #/home, #/api, #/api/request/<id>, #/api/collection/<id>, #/api/admin, #/draw,
- *  #/draw/project/<id>, #/draw/new/<template>, #/settings. Opening a module creates its frame once. */
+/** Hash routes: #/home, #/api, #/api/request/<id>, #/api/collection/<id>, #/draw,
+ *  #/draw/project/<id>, #/draw/new/<template>, #/settings, #/admin/<item> (admin.ts; the old #/api/admin leads there). Opening a module creates its frame once. */
 import { mount, send } from './bridge';
 import { getState, setState, type ModuleId, type Route } from './store';
 
-const MODULES: ModuleId[] = ['home', 'api', 'draw', 'settings'];
+const MODULES: ModuleId[] = ['home', 'api', 'draw', 'settings', 'admin'];
 
 export function parse(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map((p) => { try { return decodeURIComponent(p); } catch { return p; } });
@@ -30,13 +30,14 @@ function settle(module: ModuleId) {
 }
 
 function apply(r: Route) {
+  // the studio has one admin panel (an old link to the API workspace's one leads there)
+  if (r.module === 'api' && r.sub[0] === 'admin') { try { history.replaceState(null, '', '#/admin/users'); } catch { /* sandboxed */ } r = { module: 'admin', sub: ['users'] }; }
   setState({ route: r });
   if (r.module === 'api') {
     mount('api');
     const [kind, id] = r.sub;
     if (kind === 'request' && id) send('api', { type: 'studio:open-request', id });
     else if (kind === 'collection' && id) send('api', { type: 'studio:open-collection', id });
-    else if (kind === 'admin') { send('api', { type: 'studio:command', id: 'admin' }); settle('api'); }
     else if (kind === 'do' && id) { send('api', { type: 'studio:command', id }); settle('api'); }
   }
   if (r.module === 'draw') {

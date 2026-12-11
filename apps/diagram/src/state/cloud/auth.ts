@@ -207,7 +207,16 @@ export async function signOut() {
   // the server) and reload — the next visitor starts with a fresh guest session.
   await clearLocalData().catch(() => undefined);
   try { localStorage.removeItem(REMOTE_KEY); } catch { /* ignore */ }
+  // Inside Iso Studio the account is the studio's (the API engine session): only signing out of the Diagram
+  // engine left that session alive, and the next reload signed the same person straight back in.
+  // The shell signs out of both engines and returns to its sign-in screen.
+  if (inStudioShell()) {
+    try { window.parent.postMessage({ type: 'studio:sign-out' }, location.origin); return; } catch { /* the shell went away */ }
+  }
   location.reload();
+}
+function inStudioShell() {
+  try { return new URLSearchParams(location.search).get('studio') === '1' && window.parent !== window; } catch { return false; }
 }
 
 

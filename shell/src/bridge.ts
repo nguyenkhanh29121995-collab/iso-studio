@@ -92,6 +92,10 @@ export function installBridge(onNavigate: (href: string) => void) {
       }
       case 'studio:doc': setState({ openDiagram: { id: String(m.id), name: String(m.name) } }); void refreshLocalDiagrams(); break;
       case 'studio:navigate': if (typeof m.href === 'string') onNavigate(m.href); break;
+      // a module's own Sign out (the diagram editor's account menu): end the session of both engines
+      case 'studio:sign-out': void import('./session').then((x) => x.signOutEverywhere()); break;
+      // the admin panel shown for the studio's admin page was closed inside the module (Escape): leave the page
+      case 'studio:admin-exit': if (getState().route.module === 'admin') void import('./router').then((x) => x.go('home')); break;
       case 'studio:theme-changed': {
         const next = m.theme === 'dark' ? 'ink' : 'paper';
         if (next !== getState().resolvedTheme) { setState({ theme: next, resolvedTheme: next }); pushTheme(); }

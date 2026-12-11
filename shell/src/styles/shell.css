@@ -364,3 +364,29 @@ h1, h2, h3 { margin: 0; letter-spacing: -.02em; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* ------------------------------------------------------------------ the studio's one admin panel (admin.ts) */
+.stage { --admin-menu-w: 244px; }
+.module.in-admin { left: var(--admin-menu-w); }
+.admin-menu { position: absolute; inset: 0 auto 0 0; width: var(--admin-menu-w); z-index: 4; display: flex; flex-direction: column; gap: 14px;
+  padding: 18px 12px; overflow-y: auto; background: var(--panel); border-right: 1px solid var(--line); }
+.admin-menu-head { display: flex; align-items: center; gap: 10px; padding: 0 8px 4px; color: var(--ink); }
+.admin-menu-head div { display: grid; }
+.admin-menu-head b { font-size: var(--fs-md, 15px); }
+.admin-menu-head span { font-size: var(--fs-xs); color: var(--muted); }
+.admin-menu-group { display: grid; gap: 2px; }
+.admin-menu-h { padding: 4px 10px; font-size: var(--fs-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.admin-menu button { display: block; width: 100%; text-align: left; padding: 7px 10px; border: 1px solid transparent; border-radius: 8px;
+  background: none; color: var(--ink-2); font: inherit; font-size: 13px; cursor: pointer; }
+.admin-menu button:hover { background: var(--panel-2); color: var(--ink); }
+.admin-menu button.on { background: var(--accent-soft); border-color: var(--accent-line); color: var(--ink); font-weight: 600; }
+.admin-menu button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.admin-menu-note { margin-top: auto; padding: 0 8px; font-size: var(--fs-xs); color: var(--muted); }
+.admin-menu-select { display: none; }
+/* phones: the menu is one row above the section, a list to pick from */
+@media (max-width: 760px) {
+  .module.in-admin { left: 0; top: 56px; }
+  .admin-menu { inset: 0 0 auto 0; width: auto; height: 56px; flex-direction: row; align-items: center; padding: 8px 12px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .admin-menu > :not(.admin-menu-select) { display: none; }
+  .admin-menu-select { display: block; flex: 1; min-width: 0; height: 40px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); font: inherit; }
+}

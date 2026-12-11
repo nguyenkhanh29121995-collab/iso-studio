@@ -1,4 +1,6 @@
 import { useEffect } from 'react';
+import { adminItem } from './admin';
+import { AdminPage } from './components/AdminPage';
 import { CommandPalette } from './components/CommandPalette';
 import { DrawCollectionDialog } from './components/DrawCollectionDialog';
 import { Home } from './components/Home';
@@ -15,6 +17,8 @@ import { getState, resolveTheme, setState, useStudio } from './store';
 export function App() {
   const auth = useStudio((s) => s.auth);
   const route = useStudio((s) => s.route.module);
+  const sub = useStudio((s) => s.route.sub[0]);
+  const isAdmin = useStudio((s) => s.user?.role === 'admin');
   const mounted = useStudio((s) => s.mounted);
   const palette = useStudio((s) => s.paletteOpen);
   const dialog = useStudio((s) => s.dialog);
@@ -33,6 +37,9 @@ export function App() {
   // back on Home: what changed in the modules shows up
   useEffect(() => { if (auth === 'signedIn' && route === 'home') void refreshData(); }, [route, auth]);
 
+  // the admin page shows a module's own admin section in that module's frame, beside the studio's menu
+  const adminApp = route === 'admin' && isAdmin ? adminItem(sub).app : null;
+
   if (auth === 'checking') return <div className="boot" role="status" aria-label="Iso Studio"><Logo size={56} /></div>;
   if (auth === 'signedOut') return <SignIn />;
   return (
@@ -41,8 +48,9 @@ export function App() {
       <div className="stage">
         {route === 'home' && <Home />}
         {route === 'settings' && <Settings />}
-        {mounted.api && <ModuleFrame app="api" active={route === 'api'} />}
-        {mounted.draw && <ModuleFrame app="draw" active={route === 'draw'} />}
+        {route === 'admin' && <AdminPage />}
+        {mounted.api && <ModuleFrame app="api" active={route === 'api' || adminApp === 'api'} admin={adminApp === 'api'} />}
+        {mounted.draw && <ModuleFrame app="draw" active={route === 'draw' || adminApp === 'draw'} admin={adminApp === 'draw'} />}
       </div>
       {palette && <CommandPalette />}
       {dialog === 'draw-collection' && <DrawCollectionDialog />}

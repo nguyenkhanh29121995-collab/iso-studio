@@ -48,7 +48,7 @@ export function Spine() {
             <div className="me-menu" role="menu" onMouseLeave={() => setMenu(false)}>
               <div className="me-head"><b>{user?.displayName}</b><span>{user?.username} · {user?.role === 'admin' ? t('Administrator') : t('Member')}</span></div>
               <button role="menuitem" onClick={() => { setMenu(false); go('settings'); }}>{t('Settings')}</button>
-              {user?.role === 'admin' && <button role="menuitem" onClick={() => { setMenu(false); go('api', ['admin']); }}>{t('Admin panel')}</button>}
+              {user?.role === 'admin' && <button role="menuitem" onClick={() => { setMenu(false); go('admin'); }}>{t('Admin panel')}</button>}
               <button role="menuitem" className="danger" onClick={() => { setMenu(false); void signOutEverywhere(); }}>{t('Sign out')}</button>
             </div>
           )}

@@ -1,7 +1,7 @@
 /** Studio state: one small store (subscribe / get / set), read with useStudio(selector). */
 import { useSyncExternalStore } from 'react';
 
-export type ModuleId = 'home' | 'api' | 'draw' | 'settings';
+export type ModuleId = 'home' | 'api' | 'draw' | 'settings' | 'admin';
 export type ThemeChoice = 'paper' | 'ink' | 'system';
 export type Lang = 'en' | 'vi';
 

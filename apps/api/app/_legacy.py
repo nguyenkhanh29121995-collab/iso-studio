@@ -1892,7 +1892,7 @@ class Store:
             else:
                 cur = scon.cursor()
                 cur.execute("SELECT tablename FROM pg_tables"
-                            " WHERE schemaname='public' ORDER BY tablename")
+                            " WHERE schemaname=current_schema() ORDER BY tablename")
                 names = [r[0] for r in cur.fetchall()]
                 cur.close()
 

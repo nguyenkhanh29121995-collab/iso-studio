@@ -89,7 +89,7 @@ export function Settings() {
               <span className="muted">{user?.username} · {user?.role === 'admin' ? t('Administrator') : t('Member')}</span>
             </div>
             <div className="account-acts">
-              {user?.role === 'admin' && <button type="button" className="btn" onClick={() => go('api', ['admin'])}><ShieldCheck size={16} /> {t('Admin panel')}</button>}
+              {user?.role === 'admin' && <button type="button" className="btn" onClick={() => go('admin')}><ShieldCheck size={16} /> {t('Admin panel')}</button>}
               <button type="button" className="btn" onClick={() => void signOutEverywhere()}><LogOut size={16} /> {t('Sign out')}</button>
             </div>
           </div>

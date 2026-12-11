@@ -10,7 +10,12 @@
  *       studio:maps {collectionIds}      studio:run-collection {reqId, id} → studio:run-started {reqId, runId, requests}
  *       studio:command {id}              new-request | import | engineering | admin | collections | environments |
                                         history | flows | palette
- *     and tells it studio:ready / studio:opened. (A sign-out reloads the frame into the server's sign-in page;
+ *       studio:admin {section}           the studio's one admin panel shows users | features | system here, full page,
+ *                                        without this panel's tabs and × (the shell's menu picks the section)
+ *       studio:admin-close               the studio's admin page moved on: close the panel
+ *     and tells it studio:ready / studio:opened / studio:admin-exit (the panel was closed here, Escape) /
+ *     studio:navigate {href} (this workspace's own "Admin panel" entries open the studio's admin page instead).
+ *     (A sign-out reloads the frame into the server's sign-in page;
  *     the shell watches the frame for that.)
  * Outside the studio this file does nothing.
  */
@@ -41,6 +46,10 @@
     'html[data-studio] .topbar{padding-left:10px}' +
     // phones: the studio's bottom bar already carries the account; keep the bar to what fits on one row
     // (proxy settings and help stay on the desktop layout; the environment picker takes the room they free)
+    // the studio's admin page shows the admin panel as the whole frame, its tabs and × replaced by the shell's menu
+    'html[data-studio-admin] #aewAdmin{background:var(--bg)!important;backdrop-filter:none!important;align-items:stretch!important;justify-content:stretch!important}' +
+    'html[data-studio-admin] #aewAdmin .aa-shell{width:100%!important;height:100%!important;border:0!important;border-radius:0!important;box-shadow:none!important}' +
+    'html[data-studio-admin] #aewAdmin .aa-tabs,html[data-studio-admin] #aewAdmin .aa-x{display:none!important}' +
     '@media (max-width:720px){' +
     'html[data-studio] .topbar #modeBadge,html[data-studio] .topbar .acct-wrap,html[data-studio] .topbar #aewHelpBtn,' +
     'html[data-studio] .topbar #setBtn,html[data-studio] .topbar>.spacer{display:none!important}' +
@@ -60,11 +69,53 @@
   }
   function click(sel) { var el = document.querySelector(sel); if (el) { el.click(); return true; } return false; }
 
+  /* ---------------------------------------------------------------- the studio's one admin panel */
+  var ADMIN_TABS = { users: 1, features: 1, system: 1 };
+  var adminForShell = false, closingForShell = false, openAdminHere = null;
+  function setAdminForShell(on) {
+    adminForShell = on;
+    if (on) root.setAttribute('data-studio-admin', '1'); else root.removeAttribute('data-studio-admin');
+  }
+  /** where the studio's admin page shows a tab of this panel */
+  function shellAdminHref(tab) { return 'studio:admin/' + (tab === 'users' || !tab ? 'users' : 'api-' + (ADMIN_TABS[tab] ? tab : 'features')); }
+  /** this workspace's own "Admin panel" entries (account menu, palette, Manage users…) open the studio's admin page */
+  function adoptOpenAdmin() {
+    var F = window.AEWFeatures;
+    if (!F || !F.openAdmin || F.openAdmin.__studio) return;
+    openAdminHere = F.openAdmin;
+    F.openAdmin = function (opts) { post({ type: 'studio:navigate', href: shellAdminHref(opts && opts.tab) }); return Promise.resolve(); };
+    F.openAdmin.__studio = true;
+  }
+  /** closed here (Escape) while the shell shows it: the shell leaves its admin page */
+  function adoptClose() {
+    var P = window.AEWFeatureAdmin;
+    if (!P || P.close.__studio) return;
+    var close = P.close;
+    P.close = function () {
+      close.apply(this, arguments);
+      if (adminForShell && !closingForShell) { setAdminForShell(false); post({ type: 'studio:admin-exit' }); }
+    };
+    P.close.__studio = true;
+  }
+  function showAdminForShell(section) {
+    adoptOpenAdmin();
+    if (!openAdminHere) return;
+    setAdminForShell(true);
+    Promise.resolve(openAdminHere({ tab: ADMIN_TABS[section] ? section : 'users' })).then(adoptClose, function () { });
+  }
+  function closeAdminForShell() {
+    var was = adminForShell;
+    setAdminForShell(false);
+    var P = window.AEWFeatureAdmin;
+    if (was && P && P.isOpen) { closingForShell = true; try { P.close(); } finally { closingForShell = false; } }
+  }
+  whenReady(adoptOpenAdmin);
+
   var COMMANDS = {
     'new-request': function () { return click('#newTab'); },
     import: function () { return click('#importCol'); },
     engineering: function () { return click('#engineeringCenterButton'); },
-    admin: function () { if (window.AEWFeatures && window.AEWFeatures.openAdmin) { window.AEWFeatures.openAdmin(); return true; } return false; },
+    admin: function () { post({ type: 'studio:navigate', href: 'studio:admin/users' }); return true; },
     collections: function () { return click('[data-left-panel="collections"]'); },
     environments: function () { return click('[data-left-panel="environments"]'); },
     history: function () { return click('[data-left-panel="history"]'); },
@@ -88,6 +139,8 @@
       });
       return;
     }
+    if (m.type === 'studio:admin') { whenReady(function () { showAdminForShell(String(m.section || 'users')); }); return; }
+    if (m.type === 'studio:admin-close') { closeAdminForShell(); return; }
     if (m.type === 'studio:command' && COMMANDS[m.id]) { whenReady(function () { COMMANDS[m.id](); }); }
     if (m.type === 'studio:maps' && Array.isArray(m.collectionIds)) { mapped = m.collectionIds.map(String); syncMapButton(); return; }
     if (m.type === 'studio:run-collection' && m.id) {

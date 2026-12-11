@@ -18,10 +18,15 @@
  *                                                  collection in place (one undo step) → studio:refreshed
  *                  studio:run-progress {collectionId, results}  paint run results as they come in
  *                  studio:focus-request {diagramId?, requestId}  open the map and select the request's table
+ *                  studio:admin {section}          the studio's one admin panel shows this module's section here
+ *                                                  (full page, without this panel's own menu and close button)
+ *                  studio:admin-close              the studio's admin panel moved on: close it here
  *   here → shell   studio:ready {app, doc}
  *                  studio:doc {id, name, pages, collectionId?}  the open project changed
  *                  studio:navigate {href}          a studio: link was followed (studio:api/request/<id>…)
  *                  studio:map-action {action, collectionId}     refresh | run | open (from the map bar)
+ *                  studio:sign-out                 the person signed out here: the shell signs out of both engines
+ *                  studio:admin-exit               the admin panel shown for the shell was closed here (Escape)
  */
 import { createDocument, createEdge, createNode, createPage } from '../core/model';
 import { command } from '../core/history';
@@ -31,6 +36,7 @@ import { env, fit, newProject, openProject } from './actions';
 import { runCommand } from './commands';
 import { listProjects, saveProject } from './persistence';
 import { useEditor } from './store';
+import { useCloud } from './cloud';
 
 export const STUDIO_BUILD = !!(import.meta as unknown as { env?: Record<string, string> }).env?.VITE_STUDIO;
 export const STUDIO = (() => {
@@ -289,8 +295,49 @@ async function openAsNewProject(doc: DiagramDocument) {
 
 /* ------------------------------------------------------------------ bridge */
 
+/* ------------------------------------------------------------------ the studio's one admin panel */
+
+/** True while the shell shows this module's admin panel inside its own admin page. */
+let adminForShell = false;
+function setAdminForShell(on: boolean) {
+  adminForShell = on;
+  if (on) document.documentElement.dataset.studioAdmin = '1'; else delete document.documentElement.dataset.studioAdmin;
+}
+function installAdminBridge() {
+  useEditor.subscribe((s, prev) => {
+    if (s.dialog === prev.dialog) return;
+    // the admin panel was opened from inside this module (account dialog, a command…): administrators have one
+    // admin panel, the studio's — go there instead (a group manager keeps "Manage my groups" here)
+    if (s.dialog === 'admin' && !adminForShell && useCloud.getState().user?.admin) {
+      s.set({ dialog: prev.dialog === 'admin' ? null : prev.dialog });
+      post({ type: 'studio:navigate', href: 'studio:admin/draw-overview' });
+      return;
+    }
+    // closed here (Escape) while the shell shows it: the shell leaves its admin page
+    if (prev.dialog === 'admin' && adminForShell) { setAdminForShell(false); post({ type: 'studio:admin-exit' }); }
+  });
+}
+function showAdminForShell(section: string) {
+  setAdminForShell(true);
+  try { localStorage.setItem('isodraw.admin.section', section); } catch { /* private browsing */ }
+  dispatchEvent(new CustomEvent('studio:admin-section', { detail: section }));
+  if (st().dialog !== 'admin') st().set({ dialog: 'admin' });
+}
+function closeAdminForShell() {
+  const was = adminForShell;
+  setAdminForShell(false);
+  if (was && st().dialog === 'admin') st().set({ dialog: null });
+}
+/** Inside the shell's admin page a section that lives elsewhere in it (Users: the studio's accounts) is opened there. */
+export function adminSectionElsewhere(section: string): boolean {
+  if (!adminForShell || section !== 'users') return false;
+  post({ type: 'studio:navigate', href: 'studio:admin/users' });
+  return true;
+}
+
 export function installStudioBridge() {
   if (!STUDIO) return;
+  installAdminBridge();
   const docInfo = () => { const d = st().doc; return { id: d.id, name: d.name, pages: d.pages.length, collectionId: mapCollectionOf(mapPageOf(d))?.id }; };
   let last = '', theme = st().settings.theme, running = false;
   addEventListener('message', (e: MessageEvent<Msg>) => {
@@ -310,6 +357,8 @@ export function installStudioBridge() {
       case 'studio:list-projects': void listProjects().then((items) => post({ type: 'studio:projects', reqId: m.reqId, items, current: docInfo() })); break;
       case 'studio:open-project': if (typeof m.id === 'string' && m.id !== st().doc.id) void openProject(m.id); break;
       case 'studio:new-project': void newProject(typeof m.template === 'string' ? m.template : 'blank'); break;
+      case 'studio:admin': showAdminForShell(typeof m.section === 'string' ? m.section : 'overview'); break;
+      case 'studio:admin-close': closeAdminForShell(); break;
       case 'studio:command': {
         if (typeof m.id !== 'string') break;
         if (DIALOGS.has(m.id)) st().set({ dialog: m.id as never });

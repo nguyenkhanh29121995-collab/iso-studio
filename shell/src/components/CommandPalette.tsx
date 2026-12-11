@@ -62,7 +62,7 @@ export function CommandPalette() {
       { id: 'dbml', group: t('Actions'), title: t('Database diagram'), sub: 'DBML', icon: <Database size={16} />, run: () => go('draw', ['do', 'dbml']) },
       { id: 'draw-palette', group: t('Actions'), title: t('Commands of the diagram editor'), sub: 'Ctrl K', icon: <TerminalSquare size={16} />, run: () => go('draw', ['do', 'palette']) },
       { id: 'theme', group: t('Actions'), title: theme === 'ink' ? t('Switch to Paper') : t('Switch to Ink'), sub: t('Theme of the whole studio'), icon: theme === 'ink' ? <Sun size={16} /> : <Moon size={16} />, keywords: 'dark light theme', run: () => { const next = theme === 'ink' ? 'paper' : 'ink'; setState({ theme: next, resolvedTheme: next }); pushTheme(); } },
-      ...(user?.role === 'admin' ? [{ id: 'admin', group: t('Actions'), title: t('Admin panel'), sub: t('Users, features, system'), icon: <ShieldCheck size={16} />, run: () => go('api', ['admin']) }] : []),
+      ...(user?.role === 'admin' ? [{ id: 'admin', group: t('Actions'), title: t('Admin panel'), sub: t('Users, features, system'), icon: <ShieldCheck size={16} />, run: () => go('admin') }] : []),
       { id: 'sign-out', group: t('Actions'), title: t('Sign out'), icon: <LogOut size={16} />, run: () => void signOutEverywhere() },
     ];
     for (const c of collections) {
