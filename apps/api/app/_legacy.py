@@ -2403,6 +2403,8 @@ class Store:
         other way for a person to learn a password nobody chose — the alternative
         (a fixed default password) would be a real vulnerability, not a convenience.
         """
+        if self.admin_from_env():
+            return
         if self.all("SELECT id FROM users LIMIT 1"):
             return
         password = secrets.token_urlsafe(9)
@@ -2420,6 +2422,45 @@ class Store:
             print("  (also kept in %s until the password is changed)" % written)
         print("  Sign in once, then change this from the account menu.")
         print("=" * 70)
+
+    def admin_from_env(self):
+        """Iso Studio: the admin account can be set in .env (STUDIO_ADMIN_USERNAME / STUDIO_ADMIN_PASSWORD /
+        STUDIO_ADMIN_NAME). When a password is set there, .env is the source of truth at every start: the account
+        is created if it is missing, and made an enabled admin with that password if it exists. Returns True when
+        it handled the admin (so no random first-run password is made)."""
+        password = os.environ.get("STUDIO_ADMIN_PASSWORD", "")
+        if not password:
+            return False
+        username = (os.environ.get("STUDIO_ADMIN_USERNAME") or "admin").strip()
+        name = (os.environ.get("STUDIO_ADMIN_NAME") or "").strip()
+        if len(password) < 8:
+            print("STUDIO_ADMIN_PASSWORD is shorter than 8 characters: ignored (a random first-run password is used).")
+            return False
+        row = self.all("SELECT id, password_hash, role, enabled, display_name FROM users WHERE username = ?", (username,))
+        if not row:
+            fresh = not self.all("SELECT id FROM users LIMIT 1")
+            self.run("INSERT INTO users (id, username, password_hash, display_name, role,"
+                     " enabled, created_at) VALUES (?,?,?,?,?,?,?)",
+                     (uuid.uuid4().hex, username, hash_password(password), name or username.title(), "admin", 1, now_iso()))
+            if fresh:
+                self.created_fresh = True
+            print("Admin account '%s' created from .env (STUDIO_ADMIN_USERNAME / STUDIO_ADMIN_PASSWORD)." % username)
+            return True
+        u = row[0]
+        changes = []
+        if not verify_password(password, u["password_hash"]):
+            self.run("UPDATE users SET password_hash = ? WHERE id = ?", (hash_password(password), u["id"]))
+            changes.append("password")
+        if u["role"] != "admin" or not u["enabled"]:
+            self.run("UPDATE users SET role = 'admin', enabled = 1 WHERE id = ?", (u["id"],))
+            changes.append("admin role")
+        if name and name != u["display_name"]:
+            self.run("UPDATE users SET display_name = ? WHERE id = ?", (name, u["id"]))
+            changes.append("name")
+        if changes:
+            forget_initial_password(u["id"])
+            print("Admin account '%s' updated from .env: %s." % (username, ", ".join(changes)))
+        return True
 
     def migrate_ownership(self):
         """Rows written before accounts existed belong to nobody (user_id IS NULL).

@@ -10,6 +10,9 @@
  *   REDIS_URL=redis://…                   the Diagram engine's cache (optional)
  *   API_DATABASE_URL=postgresql://…       the API engine in PostgreSQL (default: SQLite in .studio-data/api)
  *
+ * Settings can also live in a .env file next to package.json (same names; the real environment wins), e.g.
+ *   STUDIO_ADMIN_USERNAME=admin  STUDIO_ADMIN_PASSWORD=…   the admin account, kept in step at every start
+ *
  * Data lives in .studio-data/ (API workspace database, single sign-on secret). Ctrl+C stops everything.
  */
 import { spawn } from 'node:child_process';
@@ -20,6 +23,20 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const env = process.env;
+loadDotEnv(join(ROOT, '.env'));
+
+/** KEY=value lines of a .env file into process.env: blank values and keys already set are left alone. */
+function loadDotEnv(file) {
+  if (!existsSync(file)) return;
+  for (const raw of readFileSync(file, 'utf8').split(/\r?\n/)) {
+    const m = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/.exec(raw);
+    if (!m || raw.trim().startsWith('#')) continue;
+    let v = m[2];
+    if (/^(['"]).*\1$/.test(v)) v = v.slice(1, -1);
+    else v = v.replace(/\s+#.*$/, '');
+    if (v !== '' && env[m[1]] === undefined) env[m[1]] = v;
+  }
+}
 const DATA = resolve(ROOT, env.STUDIO_DATA_DIR || '.studio-data');
 const PORT = Number(env.PORT || 8080);
 const API_PORT = Number(env.API_ENGINE_PORT || 8000);
@@ -83,4 +100,6 @@ run('gateway', process.execPath, [join(ROOT, 'gateway/server.mjs')], {
   env: { PORT: String(PORT), API_ENGINE_URL: `http://127.0.0.1:${API_PORT}`, DIAGRAM_ENGINE_URL: `http://127.0.0.1:${DIAGRAM_PORT}`, STUDIO_SSO_SECRET: SSO },
 });
 
-console.log(`\n  Iso Studio → http://localhost:${PORT}\n  First run: sign in as "admin" with the password in ${join(DATA, 'api', 'admin-initial-password.txt')}\n`);
+console.log(env.STUDIO_ADMIN_PASSWORD
+  ? `\n  Iso Studio → http://localhost:${PORT}\n  Sign in as "${env.STUDIO_ADMIN_USERNAME || 'admin'}" with the password set in .env (STUDIO_ADMIN_PASSWORD)\n`
+  : `\n  Iso Studio → http://localhost:${PORT}\n  First run: sign in as "admin" with the password in ${join(DATA, 'api', 'admin-initial-password.txt')}\n`);

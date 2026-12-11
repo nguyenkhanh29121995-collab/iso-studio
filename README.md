@@ -35,13 +35,36 @@ npm start         # mở http://localhost:8080
 
 Một lệnh này chạy cả ba phần: gateway (:8080), API engine (Python, :8000) và Diagram engine (Node, :8787). Tắt bằng `Ctrl+C`.
 
-### 5. Đăng nhập lần đầu
+### 5. Tài khoản admin
+
+**Cách 1 — đặt sẵn trong `.env` (khuyên dùng).** Tạo file `.env` cạnh `package.json` (chép từ `.env.example`):
+
+```bash
+cp .env.example .env      # Windows: copy .env.example .env
+```
+
+rồi điền:
+
+```ini
+STUDIO_ADMIN_USERNAME=admin
+STUDIO_ADMIN_PASSWORD=mat-khau-cua-ban    # ít nhất 8 ký tự
+STUDIO_ADMIN_NAME=Tên hiển thị            # tuỳ chọn
+```
+
+- `npm start` và `docker compose` đều đọc file này.
+- Mỗi lần khởi động, tài khoản được tạo nếu chưa có. Nếu đã có, nó được đặt lại đúng mật khẩu, quyền admin và tên trong `.env`. Vì vậy muốn đổi mật khẩu admin thì sửa `.env` rồi khởi động lại. Mật khẩu đổi trong giao diện sẽ bị `.env` ghi đè ở lần khởi động sau.
+- Biến môi trường thật của máy được ưu tiên hơn `.env`.
+- `.env` đã nằm trong `.gitignore`, không bị đưa lên git.
+
+**Cách 2 — để trống `STUDIO_ADMIN_PASSWORD`.** Lần chạy đầu, API engine tự tạo mật khẩu ngẫu nhiên:
 
 - Tài khoản: `admin`.
 - Mật khẩu: API engine tự tạo, in ra terminal (dòng `password: …`) và lưu ở `.studio-data/api/admin-initial-password.txt`. Trang đăng nhập cũng chỉ chỗ lấy mật khẩu.
 - Nếu máy đã chạy API Engineering Workspace với PostgreSQL `apiclient` ở `localhost:5432`, module API dùng luôn tài khoản và collection cũ, nên mật khẩu là mật khẩu cũ của bạn.
 
 ### 6. Dữ liệu mẫu (tuỳ chọn)
+
+Dùng đúng tên đăng nhập và mật khẩu admin của bạn (thêm `--user TEN` nếu không phải `admin`).
 
 Thêm 3 collection gọi API công khai thật và 2 môi trường:
 
@@ -65,7 +88,7 @@ npm start
 ```bash
 cp .env.example .env          # Windows: copy .env.example .env
 docker compose up --build     # mở http://localhost:8080
-docker compose logs studio | grep password     # mật khẩu admin lần đầu (Windows: findstr password)
+docker compose logs studio | grep password     # chỉ khi không đặt STUDIO_ADMIN_PASSWORD (Windows: findstr password)
 ```
 
 Nếu mạng công ty có proxy ký lại HTTPS (npm báo lỗi chứng chỉ khi build), đặt `EXTRA_CA_FILE=/đường/dẫn/ca-cong-ty.pem` trong `.env`. Chứng chỉ chỉ được dùng lúc cài gói, không nằm trong image.
@@ -86,7 +109,7 @@ cd apps/diagram && npm run e2e:studio      # test end-to-end cả studio (lần 
 | Windows báo không tìm thấy `python3` | Studio dùng `py` trên Windows. Nếu máy chỉ có `python`, đặt `PYTHON=python`. |
 | "No PostgreSQL driver found" | `pip install "psycopg[binary]"`, hoặc bỏ qua: module API sẽ dùng SQLite. |
 | Trang báo "not built yet" | Chạy `npm run build`. |
-| Quên mật khẩu admin | Xem `.studio-data/api/admin-initial-password.txt`. Muốn làm lại từ đầu: tắt studio, xoá thư mục `.studio-data`. |
+| Quên mật khẩu admin | Đặt `STUDIO_ADMIN_PASSWORD` mới trong `.env` rồi khởi động lại. Hoặc xem `.studio-data/api/admin-initial-password.txt` (khi chưa dùng `.env`). Muốn làm lại từ đầu: tắt studio, xoá thư mục `.studio-data`. |
 
 ### Biến môi trường chính
 
@@ -97,6 +120,7 @@ cd apps/diagram && npm run e2e:studio      # test end-to-end cả studio (lần 
 | `API_DATABASE_URL` | PostgreSQL của API engine. Mặc định thử `localhost:5432/apiclient`, không được thì dùng SQLite trong `.studio-data/api`. |
 | `STUDIO_SSO_SECRET` | Bí mật chung giữa gateway và Diagram engine. Để trống thì tự sinh trong `.studio-data/sso-secret`. |
 | `STUDIO_DATA_DIR` | Thư mục dữ liệu (mặc định `.studio-data`). |
+| `STUDIO_ADMIN_USERNAME`, `STUDIO_ADMIN_PASSWORD`, `STUDIO_ADMIN_NAME` | Tài khoản admin, giữ đúng theo `.env` mỗi lần khởi động (xem bước 5). |
 
 Các biến về HTTPS, giới hạn đăng nhập và nhật ký truy cập: xem mục "Gateway: bảo mật và hiệu năng" bên dưới.
 

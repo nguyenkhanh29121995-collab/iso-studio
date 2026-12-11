@@ -40,6 +40,10 @@ services:
       REDIS_URL: redis://cache:6379
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080/diagram}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      # the admin account (kept in step with these at every start; empty password = a random one in the logs)
+      STUDIO_ADMIN_USERNAME: ${STUDIO_ADMIN_USERNAME:-admin}
+      STUDIO_ADMIN_PASSWORD: ${STUDIO_ADMIN_PASSWORD:-}
+      STUDIO_ADMIN_NAME: ${STUDIO_ADMIN_NAME:-}
       # API engine (API Engineering Workspace)
       API_DATABASE_URL: postgresql://studio:${POSTGRES_PASSWORD:-change-me}@db:5432/apiclient
       # one shared secret between the gateway and the Diagram engine (single sign-on); generated when empty
