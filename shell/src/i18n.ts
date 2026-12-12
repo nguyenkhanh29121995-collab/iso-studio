@@ -11,6 +11,8 @@ const VI: Record<string, string> = {
   'Maintenance & backup': 'Bảo trì & sao lưu', 'One place for both modules': 'Một nơi cho cả hai module',
   'Accounts are managed here once, for both modules.': 'Tài khoản được quản lý một lần tại đây, dùng chung cho cả hai module.',
   'Only administrators can open the admin panel.': 'Chỉ quản trị viên mới mở được trang quản trị.',
+  // a new release under an open studio (updates.ts)
+  'A new version of Iso Studio is ready.': 'Đã có phiên bản mới của Iso Studio.', 'Reload': 'Tải lại',
   // navigation
   'Studio': 'Studio', 'Iso Studio home': 'Trang chủ Iso Studio', 'Home': 'Trang chủ', 'API': 'API', 'Draw': 'Vẽ',
   'Search everything': 'Tìm mọi thứ', 'Switch to Paper': 'Chuyển sang Giấy', 'Switch to Ink': 'Chuyển sang Mực', 'Settings': 'Cài đặt',

@@ -10,6 +10,7 @@ import { bootSession } from './session';
 import { installShortcuts } from './shortcuts';
 import { installMaps } from './maps';
 import { getState } from './store';
+import { installUpdateCheck } from './updates';
 
 document.documentElement.dataset.theme = getState().resolvedTheme;
 installBridge(follow);
@@ -18,3 +19,4 @@ installShortcuts();
 installMaps();
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
 void bootSession();
+installUpdateCheck();
