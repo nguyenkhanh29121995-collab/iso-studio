@@ -40,6 +40,8 @@ const cfg = {
   diagramDev: env.DIAGRAM_DEV_URL ? new URL(env.DIAGRAM_DEV_URL) : null,
   ssoSecret: env.STUDIO_SSO_SECRET || '',
   quiet: env.GATEWAY_QUIET === '1',
+  // source maps carry the whole source of the apps: served only when asked for (a debugging session)
+  publicSourceMaps: env.STUDIO_PUBLIC_SOURCEMAPS === '1',
   // HTTPS served by the gateway itself (PEM files); otherwise put it behind your own TLS proxy
   tlsCert: env.TLS_CERT || '', tlsKey: env.TLS_KEY || '',
   // only behind a proxy you run: take the client address from X-Forwarded-For (rate limits, logs)
@@ -124,6 +126,7 @@ function fileUnder(root, urlPath) {
   try { rel = decodeURIComponent(urlPath); } catch { return null; }
   const full = normalize(join(root, rel));
   if (full !== root && !full.startsWith(root + sep)) return null;
+  if (!cfg.publicSourceMaps && full.toLowerCase().endsWith('.map')) return null;
   try { return statSync(full).isFile() ? full : null; } catch { return null; }
 }
 

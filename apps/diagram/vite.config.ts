@@ -29,7 +29,9 @@ export default defineConfig({
   // the API (server/) runs on :8787; same-origin in dev so the session cookie just works
   server: { proxy: { '/api': { target: 'http://localhost:8787', changeOrigin: false, ws: true } } },
   build: {
-    target: 'es2022', sourcemap: true, chunkSizeWarningLimit: 1000,
+    // 'hidden': the maps are still written (to read a reported stack trace) but no file points to them, and the
+    // gateway does not serve *.map unless STUDIO_PUBLIC_SOURCEMAPS=1
+    target: 'es2022', sourcemap: 'hidden', chunkSizeWarningLimit: 1000,
     rollupOptions: {
       output: {
         // libraries in their own files: they change far less often than the app, so a release
