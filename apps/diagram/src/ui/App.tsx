@@ -10,6 +10,7 @@ import { untilText } from '../state/maintenance';
 import { t } from '../i18n';
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { currentPage, useEditor } from '../state/store';
+import { swapTheme } from '../state/themeSwap';
 import { CanvasView } from './CanvasView';
 import { Dialogs } from './DialogsLazy';
 import { Icon } from './Icon';
@@ -78,7 +79,7 @@ function EditorWorkspace() {
   const staff = useCloud((s) => !!(s.user?.admin || s.user?.staff));
   const sheet = useEditor((s) => s.mobileSheet), selCount = useEditor((s) => s.selection.size), set = useEditor((s) => s.set);
   const leftTab = useEditor((s) => s.leftTab);
-  useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
+  useEffect(() => { if (document.documentElement.dataset.theme !== theme) swapTheme(() => { document.documentElement.dataset.theme = theme; }); }, [theme]);
   // v1.39 — phones: the timeline and the simulation panel open under a sheet (Shapes, Layers, Format) that
   // is already up, so they seemed not to open. Opening one puts the sheet away.
   useEffect(() => useEditor.subscribe((s, prev) => {

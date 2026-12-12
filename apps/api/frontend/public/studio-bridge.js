@@ -34,7 +34,15 @@
   var wanted = THEMES[params.get('theme')] ? params.get('theme') : 'studio';
   var post = function (m) { try { window.parent.postMessage(m, location.origin); } catch (_) { } };
 
-  function applyTheme() { if (root.getAttribute('data-theme') !== wanted) root.setAttribute('data-theme', wanted); }
+  // light ⇄ dark in one step: transitions stay off (.aew-theme-swap, below) until the new colours are painted
+  var swapFrame = 0;
+  function applyTheme() {
+    if (root.getAttribute('data-theme') === wanted) return;
+    root.classList.add('aew-theme-swap');
+    root.setAttribute('data-theme', wanted);
+    cancelAnimationFrame(swapFrame);
+    swapFrame = requestAnimationFrame(function () { swapFrame = requestAnimationFrame(function () { swapFrame = 0; root.classList.remove('aew-theme-swap'); }); });
+  }
   applyTheme();
   // the runtime restores the workspace's saved theme once it loads; in the studio the shell's theme wins
   new MutationObserver(applyTheme).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
@@ -42,6 +50,7 @@
   var style = document.createElement('style');
   style.id = 'aew-studio-host';
   style.textContent =
+    'html.aew-theme-swap,html.aew-theme-swap *,html.aew-theme-swap *::before,html.aew-theme-swap *::after{transition:none!important}' +
     'html[data-studio] .topbar .logo,html[data-studio] .topbar .theme-wrap{display:none!important}' +
     'html[data-studio] .topbar{padding-left:10px}' +
     // phones: the studio's bottom bar already carries the account; keep the bar to what fits on one row

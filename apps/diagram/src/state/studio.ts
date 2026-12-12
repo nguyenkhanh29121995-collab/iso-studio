@@ -37,6 +37,7 @@ import { runCommand } from './commands';
 import { listProjects, saveProject } from './persistence';
 import { useEditor } from './store';
 import { useCloud } from './cloud';
+import { swapTheme } from './themeSwap';
 
 export const STUDIO_BUILD = !!(import.meta as unknown as { env?: Record<string, string> }).env?.VITE_STUDIO;
 export const STUDIO = (() => {
@@ -299,6 +300,12 @@ async function openAsNewProject(doc: DiagramDocument) {
 
 /** True while the shell shows this module's admin panel inside its own admin page. */
 let adminForShell = false;
+/** The shell shows this module's frame (studio:visibility). */
+let onScreen = true;
+/** The 3D view draws only when someone can see it: the frame is on screen and the full-page admin panel does not
+ *  cover it. Behind the admin panel it kept drawing (flowing connectors every frame, a full pass 4× a second),
+ *  which made scrolling and typing in the panel stutter. */
+function syncDrawing() { env.renderer?.setPaused(!onScreen || st().dialog === 'admin'); }
 function setAdminForShell(on: boolean) {
   adminForShell = on;
   if (on) document.documentElement.dataset.studioAdmin = '1'; else delete document.documentElement.dataset.studioAdmin;
@@ -306,6 +313,7 @@ function setAdminForShell(on: boolean) {
 function installAdminBridge() {
   useEditor.subscribe((s, prev) => {
     if (s.dialog === prev.dialog) return;
+    if (s.dialog === 'admin' || prev.dialog === 'admin') queueMicrotask(syncDrawing);
     // the admin panel was opened from inside this module (account dialog, a command…): administrators have one
     // admin panel, the studio's — go there instead (a group manager keeps "Manage my groups" here)
     if (s.dialog === 'admin' && !adminForShell && useCloud.getState().user?.admin) {
@@ -348,13 +356,12 @@ export function installStudioBridge() {
       case 'studio:theme': {
         const next = m.theme === 'dark' ? 'dark' : 'paper';
         theme = next;
-        st().setSettings({ theme: next });
-        document.documentElement.dataset.theme = next;
+        swapTheme(() => { st().setSettings({ theme: next }); document.documentElement.dataset.theme = next; });
         break;
       }
       case 'studio:lang': if (m.lang === 'en' || m.lang === 'vi') st().setSettings({ language: m.lang }); break;
       // the shell shows another module: stop drawing until this one is back on screen
-      case 'studio:visibility': env.renderer?.setPaused(m.visible === false); break;
+      case 'studio:visibility': onScreen = m.visible !== false; syncDrawing(); break;
       case 'studio:list-projects': void listProjects().then((items) => post({ type: 'studio:projects', reqId: m.reqId, items, current: docInfo() })); break;
       case 'studio:open-project': if (typeof m.id === 'string' && m.id !== st().doc.id) void openProject(m.id); break;
       case 'studio:new-project': void newProject(typeof m.template === 'string' ? m.template : 'blank'); break;

@@ -171,8 +171,19 @@ export function startAdminMasonry(root: HTMLElement, userId = 'local'): () => vo
   root.addEventListener('dragstart',dragStart);root.addEventListener('dragover',dragOver);root.addEventListener('drop',drop);root.addEventListener('dragend',endDrag);root.addEventListener('keydown',keyDown);root.addEventListener('admin-layout-reset',reset);
   const schedule = () => { if (!stopped && !frame) frame = requestAnimationFrame(refresh); };
   const resize = new ResizeObserver(schedule);
+  // Lay out again only when the set of cards can have changed: cards added to or taken from a grid, a grid
+  // appearing or going, or a card/grid's class/hidden/open changing. A change inside a card (typing, a message,
+  // a list refreshing) used to lay out every grid of the section again, measuring each card — on every keystroke.
+  // A card whose height changes is caught by the ResizeObserver, which watches every card.
+  const hasGrid = (n: Node) => n instanceof HTMLElement && (n.matches(SELECTOR) || !!n.querySelector(SELECTOR));
   const mutations = new MutationObserver(records => {
-    if (records.some(r => r.type === 'childList' || (r.target instanceof HTMLElement && (r.target === root || r.target.matches(SELECTOR) || !!r.target.parentElement?.matches(SELECTOR))))) schedule();
+    if (records.some(r => {
+      const el = r.target instanceof HTMLElement ? r.target : null;
+      if (!el) return false;
+      if (el === root || el.matches(SELECTOR)) return true;
+      if (r.type === 'childList') return Array.from(r.addedNodes).some(hasGrid) || Array.from(r.removedNodes).some(hasGrid);
+      return !!el.parentElement?.matches(SELECTOR);
+    })) schedule();
   });
   function refresh() {
     frame = 0;

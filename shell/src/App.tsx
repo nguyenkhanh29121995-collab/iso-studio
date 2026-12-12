@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
 import { adminItem } from './admin';
 import { AdminPage } from './components/AdminPage';
 import { CommandPalette } from './components/CommandPalette';
@@ -25,7 +25,15 @@ export function App() {
   const theme = useStudio((s) => s.resolvedTheme);
   const lang = useStudio((s) => s.lang);
 
-  useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
+  // before paint, and in one step: controls that fade their colours would otherwise change a moment after the page
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    if (root.dataset.theme === theme) return;
+    root.classList.add('theme-swap');
+    root.dataset.theme = theme;
+    let f = requestAnimationFrame(() => { f = requestAnimationFrame(() => root.classList.remove('theme-swap')); });
+    return () => { cancelAnimationFrame(f); root.classList.remove('theme-swap'); };
+  }, [theme]);
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   // "Match system" follows the computer while the page is open
   useEffect(() => {
