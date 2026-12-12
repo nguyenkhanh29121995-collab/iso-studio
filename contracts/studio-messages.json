@@ -1,0 +1,48 @@
+{
+  "about": "The messages between the studio shell and its module frames (window.postMessage). Both sides check the origin (the studio's own) and the source (the parent, or the frame they made). A request that expects an answer carries reqId and the answer repeats it. Field types: string, boolean, number, object, array; a trailing ? means optional. Documented in docs/architecture.md (Contracts between modules); a new type goes here first — scripts/check-architecture.mjs counts the types used in code that this file does not declare.",
+  "version": 1,
+  "apps": {
+    "shell": "shell/src (bridge.ts sends and receives for every frame)",
+    "api": "the API workspace frame, /app/ (apps/api/frontend/public/studio-bridge.js)",
+    "draw": "the Draw frame, /diagram/ (apps/diagram/src/state/studio.ts)"
+  },
+  "messages": {
+    "studio:ready":          { "from": ["api", "draw"], "to": "shell", "fields": { "app": "string", "doc": "object?", "t0": "number" }, "note": "the frame is listening; draw includes the open project (doc)" },
+    "studio:visibility":     { "from": "shell", "to": ["api", "draw"], "fields": { "visible": "boolean" }, "note": "the frame was shown or hidden; hidden frames pause their work (the API frame turns it into document.hidden)" },
+    "studio:theme":          { "from": "shell", "to": ["api", "draw"], "fields": { "theme": "string" }, "note": "api: studio | studio-ink; draw: paper | dark" },
+    "studio:theme-changed":  { "from": "draw", "to": "shell", "fields": { "theme": "string" }, "note": "the person changed the theme inside the frame" },
+    "studio:lang":           { "from": "shell", "to": ["api", "draw"], "fields": { "lang": "string" }, "note": "en | vi" },
+    "studio:navigate":       { "from": ["api", "draw"], "to": "shell", "fields": { "href": "string" }, "note": "a studio: link (studio:admin/users, …) or a route" },
+    "studio:sign-out":       { "from": "draw", "to": "shell", "fields": {}, "note": "sign out of both modules" },
+    "studio:command":        { "from": "shell", "to": ["api", "draw"], "fields": { "id": "string" }, "note": "a command palette action run in the frame" },
+
+    "studio:admin":          { "from": "shell", "to": ["api", "draw"], "fields": { "section": "string" }, "note": "show this module's admin panel, at a section" },
+    "studio:admin-close":    { "from": "shell", "to": ["api", "draw"], "fields": {}, "note": "the shell left the admin page" },
+    "studio:admin-exit":     { "from": ["api", "draw"], "to": "shell", "fields": {}, "note": "the person closed the admin panel inside the frame" },
+
+    "studio:open-request":   { "from": "shell", "to": "api", "fields": { "id": "string" } },
+    "studio:open-collection":{ "from": "shell", "to": "api", "fields": { "id": "string" } },
+    "studio:opened":         { "from": "api", "to": "shell", "fields": { "kind": "string", "id": "string", "ok": "boolean" }, "note": "answer to open-request / open-collection" },
+    "studio:open-project":   { "from": "shell", "to": "draw", "fields": { "id": "string" } },
+    "studio:new-project":    { "from": "shell", "to": "draw", "fields": { "template": "string" } },
+    "studio:doc":            { "from": "draw", "to": "shell", "fields": { "id": "string", "name": "string", "collectionId": "string?" }, "note": "the open project changed" },
+    "studio:list-projects":  { "from": "shell", "to": "draw", "fields": { "reqId": "string" }, "reply": "studio:projects" },
+    "studio:projects":       { "from": "draw", "to": "shell", "fields": { "reqId": "string", "items": "array", "current": "object" } },
+
+    "studio:maps":           { "from": "shell", "to": "api", "fields": { "collectionIds": "array" }, "note": "collections that have a drawn map (the API frame shows the map button)" },
+    "studio:show-on-map":    { "from": "api", "to": "shell", "fields": { "collectionId": "string", "requestId": "string?" } },
+    "studio:focus-request":  { "from": "shell", "to": "draw", "fields": { "diagramId": "string?", "collectionId": "string", "requestId": "string" } },
+    "studio:map-action":     { "from": "draw", "to": "shell", "fields": { "action": "string", "collectionId": "string" } },
+    "studio:draw-collection":{ "from": "shell", "to": "draw", "fields": { "reqId": "string", "collection": "object" }, "reply": "studio:drawn" },
+    "studio:drawn":          { "from": "draw", "to": "shell", "fields": { "reqId": "string", "id": "string", "name": "string" } },
+    "studio:refresh-map":    { "from": "shell", "to": "draw", "fields": { "reqId": "string", "diagramId": "string?", "collection": "object?", "results": "object?", "samples": "object?" }, "reply": "studio:refreshed" },
+    "studio:refreshed":      { "from": "draw", "to": "shell", "fields": { "reqId": "string", "ok": "boolean", "id": "string", "name": "string" } },
+    "studio:run-collection": { "from": "shell", "to": "api", "fields": { "reqId": "string", "id": "string" }, "reply": "studio:run-started" },
+    "studio:run-started":    { "from": "api", "to": "shell", "fields": { "reqId": "string", "runId": "string?", "requests": "array?", "error": "string?" } },
+    "studio:run-progress":   { "from": "shell", "to": "draw", "fields": { "collectionId": "string", "results": "object", "progress": "object" } },
+    "studio:run-done":       { "from": "shell", "to": "draw", "fields": { "collectionId": "string", "progress": "object?" } }
+  },
+  "localEvents": {
+    "studio:admin-section":  { "where": "draw", "note": "a DOM CustomEvent inside the Draw frame (state/studio.ts → ui/AdminDialog.tsx), not a message between apps" }
+  }
+}

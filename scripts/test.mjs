@@ -5,6 +5,7 @@
 import { join } from 'node:path';
 import { ROOT, npm, npx, python, step } from './run.mjs';
 
+step('Architecture: dependency rule', process.execPath, ['scripts/check-architecture.mjs'], { cwd: ROOT });
 step('Shell: types', npm, ['run', 'typecheck'], { cwd: join(ROOT, 'shell') });
 step('Diagram app: types', npx, ['tsc', '--noEmit', '-p', 'tsconfig.app.json'], { cwd: join(ROOT, 'apps/diagram') });
 step('Studio: one database, one schema per module', process.execPath, ['--test', 'scripts/test/database.test.mjs'], { cwd: ROOT });
