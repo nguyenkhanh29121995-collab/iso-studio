@@ -196,7 +196,7 @@
       }
     },0);
   }
-  setInterval(protectLargeResponse,350);
+  setInterval(()=>{ if(!document.hidden) protectLargeResponse(); },350);   // nothing to protect on a page out of sight
   window.addEventListener('pagehide',()=>{ try{ if(Object.keys(pendingPatch).length&&!window.__AEW_SWITCHING_USER){ const r=baseRev(); if(r!==null) pendingPatch.baseRev=r; try{ if(window.__AEW&&window.__AEW.pageId) pendingPatch.page=window.__AEW.pageId(); }catch(_){ } navigator.sendBeacon(patchUrl(),new Blob([JSON.stringify(pendingPatch)],{type:'application/json'})); } }catch(_){} },{capture:true});
 
   tagEditors();

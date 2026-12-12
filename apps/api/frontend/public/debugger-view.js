@@ -56,6 +56,7 @@
   // start / stop with the panel
   let seen = null;
   setInterval(() => {
+    if (document.hidden) return;
     const p = panel();
     if (p && p !== seen) { seen = p; state.selected = null; load(true); }
     else if (p) load(false);

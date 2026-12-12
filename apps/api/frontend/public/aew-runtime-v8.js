@@ -138,6 +138,6 @@
   }
   // V102: through the one page observer (aew-shared.js AEWDom)
   (window.AEWDom?window.AEWDom.observe(scheduleDomRefresh,{}):new MutationObserver(scheduleDomRefresh).observe(document.documentElement,{childList:true,subtree:true}));
-  setInterval(scheduleDomRefresh,1500);
+  setInterval(()=>{ if(!document.hidden) scheduleDomRefresh(); },1500);
   window.__AEW_RUNTIME_V8__={version:'v12-history-pro',begin,finish,cancel,makeId,executions,historyCache,historyPage,loadOlderHistory,LRU,signalMonacoIntent};
 })();

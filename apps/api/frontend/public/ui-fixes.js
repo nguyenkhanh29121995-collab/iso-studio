@@ -184,6 +184,6 @@
     watchSizes(); checkMonacoTimeout(); markEngineeringScroll(); labelIconButtons();
     const head = document.querySelector('.res-head'); if (head) layoutResHead(head);
   }
-  const start = () => { tick(); setInterval(tick, 1000); };
+  const start = () => { tick(); setInterval(() => { if (!document.hidden) tick(); }, 1000); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

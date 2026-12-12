@@ -132,9 +132,32 @@
     palette: function () { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true })); return true; },
   };
 
+  /* The shell hides this frame (Home, the Draw module) without unloading it, and a frame out of sight is still
+     "visible" to the browser: polls, observers and 350 ms ticks kept running for nobody. Studio's
+     studio:visibility is translated into the standard Page Visibility API here — document.hidden /
+     visibilityState read "hidden" and a visibilitychange event fires — so every part that already pauses with
+     the browser tab pauses with the shell too, and catches up when the frame is shown again. */
+  var hiddenByShell = false;
+  (function () {
+    var vs = Object.getOwnPropertyDescriptor(Document.prototype, 'visibilityState');
+    var hd = Object.getOwnPropertyDescriptor(Document.prototype, 'hidden');
+    if (!vs || !vs.get || !hd || !hd.get) return;
+    try {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: function () { return hiddenByShell ? 'hidden' : vs.get.call(document); } });
+      Object.defineProperty(document, 'hidden', { configurable: true, get: function () { return hiddenByShell || hd.get.call(document); } });
+    } catch (_) { }
+  })();
+  function setShown(visible) {
+    var hide = visible === false;
+    if (hide === hiddenByShell) return;
+    hiddenByShell = hide;
+    document.dispatchEvent(new Event('visibilitychange'));
+  }
+
   window.addEventListener('message', function (e) {
     if (e.origin !== location.origin || e.source !== window.parent || !e.data || typeof e.data.type !== 'string') return;
     var m = e.data;
+    if (m.type === 'studio:visibility') { setShown(m.visible); return; }
     if (m.type === 'studio:theme' && THEMES[m.theme]) { wanted = m.theme; applyTheme(); return; }
     if (m.type === 'studio:lang') { if (window.AEWI18n) window.AEWI18n.set(m.lang); return; }
     if (m.type === 'studio:open-request' && m.id) {

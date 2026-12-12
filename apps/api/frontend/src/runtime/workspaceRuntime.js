@@ -14159,7 +14159,7 @@ function startConsoleFeed(){
   // the footer panel was even open was the "so many calls just for having the
   // page open" this replaces.
   FOOT.poll=setInterval(()=>{
-    if(!BACKEND||!FOOT.open) return;
+    if(!BACKEND||!FOOT.open||document.hidden) return;
     if(FOOT.tab==='console') pollConsole(false);
     if(FOOT.tab==='monitors') pollMonitorLog();
   },1500);
@@ -16722,6 +16722,7 @@ $(document).on('click','[data-mon-toggle]',function(){
 });
 /* While the tab is open, refresh it so the countdown and status stay live. */
 setInterval(()=>{
+  if(document.hidden) return;
   if(TOOLS.tab==='monitors'&&$('#rightSidebar').attr('data-panel')==='tools') refreshMonitors();
 },5000);
 $(document).on('click','[data-mon-run]',function(){
