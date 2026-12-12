@@ -24,6 +24,7 @@ import * as oidc from './oidc.js';
 import { LdapAuthError, ldapAuthenticate, type LdapUser } from './ldap.js';
 import type { AppAdapters, Mailer } from './application/ports.js';
 import { createSettingsService } from './application/settingsService.js';
+import { AccessDenied, createProjectAccess } from './application/projectAccess.js';
 import { registerAdminRoutes } from './routes/admin.js';
 import { registerOrgRoutes } from './routes/org.js';
 import { registerAdminOps } from './routes/adminOps.js';
@@ -36,7 +37,7 @@ import { generateMermaid, reviseDbml, type AiConfig } from './ai.js';
 import type { Cache } from './cache/types.js';
 import { HttpError, parseCookies, readBody, Reply, Router, send, sendStream, Streamed, type Ctx } from './http.js';
 import { ROLE_RANK, type ProjectRow, type Role, type Store, type UserRole } from './store/types.js';
-import { atLeast, changedLockedPages, effectiveRole, keepLockedPages, lockedPagesFor, scopeOf } from './access.js';
+import { changedLockedPages, effectiveRole, keepLockedPages, scopeOf } from './access.js';
 import { registerSharing } from './routes/sharing.js';
 import { registerMcp } from './routes/mcp.js';
 import { createMcpService, ToolError, type McpEvent } from './mcp/service.js';
@@ -360,50 +361,12 @@ export function createApp(baseStore: Store, cache: Cache, cfg: AppConfig, projec
   // Group membership changes also occur in directory sync and SCIM. Re-evaluate affected
   // users instead of overwriting their personal lock flags or another group's lock.
   const groupStateChanged = async (ids: string[]) => { for (const id of new Set(ids)) await publishAccountState(id).catch(() => undefined); };
-  /** project row via cache-aside (keyed by id; invalidated on every write) */
-  const loadProject = async (id: string): Promise<ProjectRow | null> => {
-    const hit = await cache.get('proj:' + id);
-    if (hit) return JSON.parse(hit) as ProjectRow;
-    const p = await store.getProject(id);
-    if (p) await cache.set('proj:' + id, JSON.stringify(p), TTL.project);
-    return p;
-  };
-  /** v1.24: owner, team project (group), people and groups added; "manage" counts as edit while
-   *  the admin has the Manage role switched off */
-  const roleOf = async (p: ProjectRow, userId?: string, ignoreRoomLock = false): Promise<Role | null> => {
-    if (!userId) return null;
-    const locked = !ignoreRoomLock && await store.isRoomLocked(p.id);
-    if (p.ownerId === userId) return locked ? 'view' : 'owner';
-    // the Manage role follows this person's switches (global, their groups, their own)
-    const role = effectiveRole(p, userId, await store.accessFacts(p.id, userId), (await flagsFor(userId)).projectManagers !== false);
-    return role && locked ? 'view' : role;
-  };
+  const projects = createProjectAccess({ store, cache, flagsFor, projectTtl: TTL.project });
+  const { load: loadProject, roleOf, lockedFor, invalidate } = projects;
+  /** the project in the URL and the caller's role in it, or the HTTP answer that says why not */
   const access = async (c: Ctx, min: Role) => {
-    const p = await loadProject(c.params.id);
-    if (!p) throw new HttpError(404, 'Project not found');
-    const role = await roleOf(p, c.userId);
-    // 404 rather than 403 so ids do not leak to strangers
-    if (!role) throw new HttpError(c.userId ? 404 : 401, c.userId ? 'Project not found' : 'Sign in required');
-    if (ROLE_RANK[role] < ROLE_RANK[min] && await store.isRoomLocked(p.id)) throw new HttpError(403, 'This room is locked by an administrator', { code: 'room_locked' });
-    if (ROLE_RANK[role] < ROLE_RANK[min]) throw new HttpError(403, min === 'owner' ? 'Only the owner can do this' : min === 'manage' ? 'Only the owner and the managers of this project can do this' : 'You have view-only access');
-    if (p.deletedAt !== null && min !== 'owner') throw new HttpError(410, 'Project is in the trash');
-    return { p, role };
-  };
-  /** v1.24: the pages of this project this person may not change (page locks; none for owners, managers, viewers) */
-  const lockedFor = async (p: { id: string }, userId: string, role: Role | null): Promise<string[]> => {
-    if (!atLeast(role, 'edit') || atLeast(role, 'manage') || (await flags()).pageLocks === false) return [];
-    const locks = await store.listPageLocks(p.id);
-    if (!locks.length) return [];
-    const groups = new Set((await store.groupsForUser(userId)).map((g) => g.group.id));
-    return lockedPagesFor(locks, userId, groups, role);
-  };
-  /** list caches of everyone who reaches the project: owner, people, groups added, its team */
-  const invalidate = async (p: { id: string; ownerId: string; groupId?: string | null }) => {
-    const people = new Set<string>([p.ownerId, ...(await store.listMembers(p.id)).map((m) => m.userId)]);
-    const groups = new Set((await store.listProjectGroups(p.id)).map((g) => g.groupId));
-    if (p.groupId) groups.add(p.groupId);
-    for (const g of groups) for (const m of await store.groupMembers(g)) people.add(m.userId);
-    await cache.del('proj:' + p.id, ...[...people].map((u) => 'list:' + u));
+    try { return await projects.require(c.params.id, c.userId, min); }
+    catch (e) { if (e instanceof AccessDenied) throw new HttpError(e.status, e.message, e.code ? { code: e.code } : {}); throw e; }
   };
   const validDoc = (data: unknown): { pages: number } => {
     if (!data || typeof data !== 'object' || !Array.isArray((data as { pages?: unknown }).pages)) throw new HttpError(422, 'data must be a diagram document with a pages array');
