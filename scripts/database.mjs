@@ -33,7 +33,7 @@ const META = 'studio';
 /** Make both schemas if they are missing (after dropping everything, when a reset is asked for). If an engine's
  *  schema is empty while its data is in another schema of the same database (an older setup), stop and say so:
  *  never open an empty workspace by mistake. Returns the schemas dropped (empty: nothing was reset). */
-export async function prepareDatabase(pg, urls, { reset = '' } = {}) {
+export async function prepareDatabase(pg, urls, { reset = '', confirm = '' } = {}) {
   const c = new pg.Client({ connectionString: urls.base, connectionTimeoutMillis: 8000 });
   try { await c.connect(); } catch (e) {
     const why = e.message || e.errors?.[0]?.message || e.code || String(e);
@@ -41,7 +41,7 @@ export async function prepareDatabase(pg, urls, { reset = '' } = {}) {
     throw new Error(`Cannot reach the studio database at ${where} (STUDIO_DATABASE_URL): ${why}. Is PostgreSQL running?`);
   }
   try {
-    const dropped = reset ? await resetDatabase(c, String(reset).trim()) : [];
+    const dropped = reset ? await resetDatabase(c, String(reset).trim(), String(confirm).trim()) : [];
     const where = async (table) => (await c.query(
       "SELECT table_schema AS s FROM information_schema.tables WHERE table_name = $1 AND table_schema NOT IN ('pg_catalog','information_schema') ORDER BY 1", [table])).rows.map((r) => r.s);
     const problems = [];
@@ -59,8 +59,17 @@ export async function prepareDatabase(pg, urls, { reset = '' } = {}) {
   } finally { await c.end().catch(() => {}); }
 }
 
-/** Drop every schema of the database (one transaction), unless this reset word was already done. */
-async function resetDatabase(c, word) {
+/** Rows kept in the database's own tables (every schema but the catalogs and the studio's reset bookkeeping). */
+async function rowsKept(c) {
+  const r = await c.query(
+    "SELECT coalesce(sum(n_live_tup), 0)::bigint AS n FROM pg_stat_user_tables WHERE schemaname <> $1", [META]);
+  return Number(r.rows[0].n);
+}
+
+/** Drop every schema of the database (one transaction), unless this reset word was already done. A database that
+ *  holds data is dropped only when STUDIO_RESET_DATABASE_CONFIRM repeats the word: a reset line left in .env (or
+ *  copied from .env.example) must not empty a database nobody meant to empty. */
+async function resetDatabase(c, word, confirm = '') {
   if (!word) return [];
   const always = word.toLowerCase() === 'always';
   await c.query('SELECT pg_advisory_lock(727274)'); // two studios starting at once: one resets, the other waits
@@ -71,6 +80,11 @@ async function resetDatabase(c, word) {
     }
     const schemas = (await c.query(
       "SELECT nspname AS s FROM pg_namespace WHERE nspname NOT LIKE 'pg\\_%' AND nspname <> 'information_schema' ORDER BY 1")).rows.map((r) => r.s);
+    const rows = await rowsKept(c);
+    if (rows > 0 && confirm !== word) {
+      throw new Error(`STUDIO_RESET_DATABASE=${word} would drop every schema of this database (${schemas.join(', ')}; about ${rows} rows). `
+        + `Nothing was dropped. To empty it, also set STUDIO_RESET_DATABASE_CONFIRM=${word}; to keep the data, remove STUDIO_RESET_DATABASE from .env.`);
+    }
     await c.query('BEGIN');
     try {
       for (const s of schemas) await c.query(`DROP SCHEMA "${s.replace(/"/g, '""')}" CASCADE`);

@@ -66,10 +66,27 @@ const diagramServer = join(ROOT, 'apps/diagram/server');
 if (!env.STUDIO_DATABASE_URL && env.STUDIO_BUNDLED_DB_HOST) {
   env.STUDIO_DATABASE_URL = `postgresql://studio:${encodeURIComponent(env.POSTGRES_PASSWORD || 'change-me')}@${env.STUDIO_BUNDLED_DB_HOST}:5432/iso-studio`;
 }
+/** Settings that work but should not stay: said once at start, never blocking it. */
+function warnAboutDatabase(base) {
+  const u = new URL(base);
+  const warn = (m) => console.warn(`\x1b[33m  ! ${m}\x1b[0m`);
+  if (decodeURIComponent(u.password) === 'change-me') {
+    warn('The database password is still "change-me" (POSTGRES_PASSWORD). Set your own in .env before anyone else can reach this studio.');
+  }
+  // inside Docker, the compose database reached through the computer's published port: every query leaves the
+  // container network and comes back (measured ≈ 3.6 ms instead of ≈ 0.2 ms a query)
+  if (existsSync('/.dockerenv') && u.hostname === 'host.docker.internal' && env.STUDIO_BUNDLED_DB_HOST
+      && u.port === String(env.DB_PORT || 5433)) {
+    warn(`STUDIO_DATABASE_URL reaches the studio's own database through host.docker.internal:${u.port}. `
+      + 'Remove STUDIO_DATABASE_URL from .env (the studio then uses service db directly): each query is about 20× faster.');
+  }
+}
 if (env.STUDIO_DATABASE_URL) {
   try {
     const urls = engineUrls(env.STUDIO_DATABASE_URL, { drawSchema: env.STUDIO_DRAW_SCHEMA || undefined, apiSchema: env.STUDIO_API_SCHEMA || undefined, inContainer: existsSync('/.dockerenv') });
-    const dropped = await prepareDatabase(createRequire(join(diagramServer, 'package.json'))('pg'), urls, { reset: env.STUDIO_RESET_DATABASE });
+    warnAboutDatabase(urls.base);
+    const dropped = await prepareDatabase(createRequire(join(diagramServer, 'package.json'))('pg'), urls,
+      { reset: env.STUDIO_RESET_DATABASE, confirm: env.STUDIO_RESET_DATABASE_CONFIRM });
     if (dropped.length) {
       // a new start: what this computer kept about the old accounts goes too (the sign-on secret stays)
       for (const f of [join(DATA, 'diagram-accounts.json'), join(DATA, 'api', 'admin-initial-password.txt')]) rmSync(f, { force: true });
