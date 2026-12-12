@@ -23,12 +23,13 @@ import { authorizeUrl, fetchProfile, isOAuthProvider, type OAuthClient, type OAu
 import * as oidc from './oidc.js';
 import { LdapAuthError, ldapAuthenticate, type LdapUser } from './ldap.js';
 import type { AppAdapters, Mailer } from './application/ports.js';
+import { createSettingsService } from './application/settingsService.js';
 import { registerAdminRoutes } from './routes/admin.js';
 import { registerOrgRoutes } from './routes/org.js';
 import { registerAdminOps } from './routes/adminOps.js';
 import { readFileSync } from 'node:fs';
 import { addedDisallowed, shapeChecker } from './shapeRules.js';
-import { accessMode, applyAllOverrides, DEFAULT_SETTINGS, flattenFeatures, ldapReady, samlReady, maintenanceActive, mergeSettings, publicConfig, resolveLimit, sanitizeUserOverrides, shapeLayers, templateLayers, type AppSettings, type UserOverrides } from './settings.js';
+import { accessMode, applyAllOverrides, flattenFeatures, ldapReady, samlReady, maintenanceActive, publicConfig, shapeLayers, templateLayers, type AppSettings } from './settings.js';
 import type { StaffRole } from './routes/admin.js';
 import { newTotpSecret, otpauthUri, verifyTotp } from './totp.js';
 import { generateMermaid, reviseDbml, type AiConfig } from './ai.js';
@@ -170,34 +171,9 @@ export function createApp(baseStore: Store, cache: Cache, cfg: AppConfig, projec
   }
   const admins = (cfg.adminEmails ?? []).map((e) => e.toLowerCase());
   /* --------------------------------------------------- app settings (DB) */
-  let settingsAt = 0;
-  let settingsCached: AppSettings = DEFAULT_SETTINGS;
-  const settings = async (): Promise<AppSettings> => {
-    if (now() - settingsAt > 5000) {
-      try { settingsCached = mergeSettings(await store.getSettings()); } catch { /* keep last known */ }
-      settingsAt = now();
-    }
-    return settingsCached;
-  };
+  const settingsService = createSettingsService({ store, now });
+  const { settings, flags, userOverrides, flagsFor, limitFor } = settingsService;
   const featureOff = (msg: string) => new HttpError(403, msg);
-  /** Effective flat feature map (child AND its group's master switch). */
-  const flags = async () => flattenFeatures((await settings()).features);
-  /** Per-user overrides, cached a few seconds per user. */
-  const overrideCache = new Map<string, { at: number; v: { personal: UserOverrides | null; groups: UserOverrides[] } }>();
-  /** Personal overrides + every group's overrides for one user, cached a few seconds. */
-  const userOverrides = async (userId: string): Promise<{ personal: UserOverrides | null; groups: UserOverrides[] }> => {
-    const hit = overrideCache.get(userId);
-    if (hit && now() - hit.at < 5000) return hit.v;
-    let v: { personal: UserOverrides | null; groups: UserOverrides[] } = { personal: null, groups: [] };
-    try {
-      const raw = await store.getUserSettings(userId);
-      const groups = await store.groupsForUser(userId);
-      v = { personal: raw ? sanitizeUserOverrides(raw) : null, groups: groups.map((g) => sanitizeUserOverrides(g.group.data)) };
-    } catch { /* inherit */ }
-    overrideCache.set(userId, { at: now(), v });
-    if (overrideCache.size > 2000) overrideCache.clear();
-    return v;
-  };
   /* Cross-instance invalidation: when several API instances share one Redis, a change made on one
    * (settings, a user's or a group's overrides) is broadcast so the others drop their copies at once
    * instead of serving stale config for up to 5 s. */
@@ -288,9 +264,9 @@ export function createApp(baseStore: Store, cache: Cache, cfg: AppConfig, projec
     // Reconnect immediately to recheck authorization after a role or settings change.
     for (const who of adminStreams.values()) if (m.kind !== 'users' || m.ids.includes(who.uid)) who.close();
     if (m.kind === 'restore') cfg.collab?.dropAll();
-    if (m.kind !== 'users') { settingsAt = 0; overrideCache.clear(); void settings(); }
+    if (m.kind !== 'users') settingsService.forget({ kind: 'all' });
     // v1.24: group membership decides access to team projects and group shares: live sockets reconnect and check again
-    else for (const id of m.ids) { overrideCache.delete(id); cfg.collab?.dropUser(id); }
+    else { settingsService.forget(m); for (const id of m.ids) cfg.collab?.dropUser(id); }
     pushConfig(m.kind === 'restore' ? { kind: 'settings' } : m);
   };
   const bust = (m: Bust) => {
@@ -304,20 +280,6 @@ export function createApp(baseStore: Store, cache: Cache, cfg: AppConfig, projec
       if (m.from !== instance) dropLocal(m.kind === 'users' ? { kind: 'users', ids: m.ids ?? [] } : { kind: m.kind === 'restore' ? 'restore' : 'settings' });
     } catch { /* ignore malformed */ }
   }).catch(() => undefined);
-  /** Effective flags for one signed-in user: global AND their groups AND their own off-list. */
-  const flagsFor = async (userId: string | undefined) => {
-    const g = await flags();
-    if (!userId) return g;
-    const o = await userOverrides(userId);
-    return applyAllOverrides(g, o.groups, o.personal);
-  };
-  /** Effective limit: personal > most generous group > global. */
-  const limitFor = async (userId: string, key: 'maxProjects' | 'maxStorageMB' | 'aiPerMonth'): Promise<number> => {
-    const o = await userOverrides(userId);
-    const st = await settings();
-    const globalValue = key === 'maxProjects' ? st.limits.maxProjectsPerUser : key === 'aiPerMonth' ? st.ai.perMonth : st.limits.maxStorageMBPerUser;
-    return resolveLimit(globalValue, o.groups.map((g) => g.limits[key]), o.personal?.limits?.[key]);
-  };
   cfg.featureOn = async (key, userId) => (await flagsFor(userId))[key] !== false;
   /** Images pulled out of a saved document go to the blob table (once per content). */
   const keepBlobs = async (blobs: NewBlob[], by: string | null) => {
@@ -1665,12 +1627,12 @@ export function createApp(baseStore: Store, cache: Cache, cfg: AppConfig, projec
   });
   const { needAdmin } = registerAdminRoutes({ monitor, stats: monitorStats, r, store, cache, cfg, now, json, need, isGuestEmail, admins, settings, flags, instance, pushConfig, bust, envAdmin, isAdminUser, staffRole, audit, publicUser, signOutEverywhere, accountStateChanged, groupStateChanged, invalidate,
     accessChanged: (ids) => live({ kind: 'projects', ids, shares: true }),
-    setSettings: (s) => { settingsCached = s; settingsAt = now(); } });
+    setSettings: settingsService.remember });
   registerAdminOps({ monitor, stats: monitorStats, r, store, cache, cfg, now, json, needAdmin, audit, settings, bust, publicUser, isAdminUser, staffRole, invalidate, signOutEverywhere, accountStateChanged, userOverrides, limitFor, mailer, appOrigin, live,
-    setSettings: (s) => { settingsCached = s; settingsAt = now(); },
+    setSettings: settingsService.remember,
     cacheKind: cache.kind ?? 'memory', version: appVersion(cfg.staticDir), startedAt: now(), secrets: () => store.secretsReport() });
   // live editing asks these on every update (no awaiting there)
-  cfg.maintenanceNow = () => maintenanceActive(settingsCached.maintenance, now());
+  cfg.maintenanceNow = () => maintenanceActive(settingsService.current().maintenance, now());
   cfg.isAdminAccount = isAdminUser;
   cfg.projectAccess = async (projectId, userId) => {
     const p = await store.getProject(projectId);

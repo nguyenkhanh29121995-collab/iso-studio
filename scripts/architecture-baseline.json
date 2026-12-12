@@ -6,7 +6,7 @@
     "api-workspace: scripts in public/ (loaded globally by index.html)": 57,
     "api-workspace: public scripts that patch jQuery ajax": 8,
     "api-workspace: public scripts that watch the page for changes": 29,
-    "diagram-engine: lines of app.ts": 1965,
+    "diagram-engine: lines of app.ts": 1927,
     "studio: message types used in code but not declared in contracts/studio-messages.json": 0
   },
   "violations": [
