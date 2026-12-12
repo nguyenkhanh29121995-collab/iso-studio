@@ -45,7 +45,7 @@ ${T}{
   --bg:#fbf7ef; --bg2:#f4eddf; --bg3:#ece3d1; --hover:rgba(76,63,40,.07);
   --line:#e3d8c3; --line2:#cdbf9f;
   --fg:#26232e; --fg2:#55506a; --fg3:#716b84;
-  --input:#fffdf8; --shadow:6px 6px 0 rgba(38,35,46,.10),0 18px 40px rgba(60,48,20,.14);
+  --input:#fffdf8; --shadow:var(--iso-o-6x6) rgba(38,35,46,.10),0 18px 40px rgba(60,48,20,.14);
   --ok:#1e8a5a; --warn:#b5650a; --err:#c7364a; --var-ok:#4757d6; --var-bad:#c7364a;
   --j-key:#3a4fc0; --j-str:#1d7a4e; --j-num:#a0500c; --j-bool:#8a3fbf; --j-null:#6a6580; --j-punct:#55506a;
   --code-key:#3a4fc0; --code-string:#1d7a4e; --code-number:#a0500c; --code-keyword:#a2347a; --code-comment:#7d7562;
@@ -71,6 +71,12 @@ ${T}{
   --iso-danger-bg:#ffe1e5; --iso-danger-ink:#a4253a; --iso-danger-line:rgba(199,54,74,.5); --iso-danger-edge:rgba(199,54,74,.35); --iso-danger-side:#8f2536;
   --iso-overlay:rgba(38,35,46,.28); --iso-scroll:rgba(38,35,46,.3); --iso-pane:rgba(251,247,239,.86);
   --iso-ok-ink:#145a3b; --iso-warn-ink:#7a4a08; --iso-sky-hover:#c6defc;
+  /* geometry as tokens: the extrusion offsets (--iso-o-AxB = "Apx Bpx 0"), the radii and the frame width.
+     These are the Isometric values; the Studio themes take Iso Draw's (below). */
+  --iso-o-1x1:1px 1px 0; --iso-o-1x2:1px 2px 0; --iso-o-2x2:2px 2px 0; --iso-o-2x3:2px 3px 0; --iso-o-3x3:3px 3px 0;
+  --iso-o-3x4:3px 4px 0; --iso-o-4x4:4px 4px 0; --iso-o-5x5:5px 5px 0; --iso-o-5x6:5px 6px 0; --iso-o-6x6:6px 6px 0;
+  --iso-o-8x8:8px 8px 0;
+  --iso-r4:4px; --iso-r5:5px; --iso-r6:6px; --iso-r7:7px; --iso-r10:10px; --iso-r14:14px; --iso-bw:1.5px;
 }
 
 /* ---------------------------------------------------------------- Studio (paper): Iso Draw Studio's palette */
@@ -99,6 +105,8 @@ ${SP}{
   --iso-block-hover:#ffffff; --iso-on-accent:#ffffff; --iso-accent-hover:#0c7d75;
   --iso-overlay:rgba(43,42,39,.26); --iso-scroll:rgba(43,42,39,.24); --iso-pane:rgba(251,249,244,.92);
   --iso-brand:#b9e08d; --iso-brand-2:#a6d672; --iso-brand-ink:#24321a; --iso-cta-edge:#2b2a27;
+  /* selection: Iso Draw's --accent-ink / --accent-soft / --accent-line (design/tokens.css) */
+  --iso-on-ink:#0b4f4b; --iso-sel-bg:#0b4f4b; --iso-sel-fg:#ffffff; --iso-asoft:#dff0ea; --iso-aline:#9fcfc6;
 }
 /* ---------------------------------------------------------------- Studio Ink (dark): Iso Draw's dark theme */
 ${SI}{
@@ -127,6 +135,19 @@ ${SI}{
   --iso-overlay:rgba(0,0,0,.45); --iso-scroll:rgba(236,231,219,.2); --iso-pane:rgba(36,35,31,.94);
   --iso-ok-ink:#a8e6b4; --iso-warn-ink:#f3d391; --iso-sky-hover:#2d4260;
   --iso-brand:#a6d672; --iso-brand-2:#b9e08d; --iso-brand-ink:#1b2612; --iso-cta-edge:#0a0908;
+  /* selection in Iso Draw's dark theme: the bright teal is the chosen block, its text the teal itself */
+  --iso-on-ink:#3cc2b4; --iso-sel-bg:#3cc2b4; --iso-sel-fg:#0b1716; --iso-asoft:#1d3330; --iso-aline:#2f6159;
+}
+/* ---------------------------------------------------------------- Studio geometry: Iso Draw's (design/tokens.css)
+   Surfaces stand on the paper with a thin extrusion down-right: controls 1px 2px (--sh-1), cards 2px 3px (--sh-2),
+   menus and panels 3px 4px (--sh-3), dialogs 5px 6px (--sh-4); radii 8 (controls) / 12 (cards) / 16 (dialogs);
+   1px outlines. Every rule of this file and of workspace.css that uses these tokens follows. */
+${S}{
+  --iso-o-1x1:1px 1px 0; --iso-o-1x2:1px 2px 0; --iso-o-2x2:1px 2px 0; --iso-o-2x3:2px 3px 0; --iso-o-3x3:2px 3px 0;
+  --iso-o-3x4:3px 4px 0; --iso-o-4x4:3px 4px 0; --iso-o-5x5:5px 6px 0; --iso-o-5x6:5px 6px 0; --iso-o-6x6:5px 6px 0;
+  --iso-o-8x8:5px 6px 0;
+  --iso-r4:6px; --iso-r5:6px; --iso-r6:8px; --iso-r7:8px; --iso-r10:12px; --iso-r14:16px; --iso-bw:1px;
+  --r:8px; --r-lg:12px;
 }
 ${T} body{font-family:var(--sans);background-color:var(--iso-paper);background-image:var(--iso-tile);background-size:52px 30px;
   -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
@@ -136,121 +157,121 @@ ${T} :is(.identity-orbit,.rail-orbit):before,${T} :is(.identity-orbit,.rail-orbi
 
 /* ---------------------------------------------------------------- chrome: paper surfaces, ink rules */
 ${T} :is(.topbar,.left-rail,.right-rail,.footbar,.tabstrip-row){background:var(--bg2)!important;background-image:none!important;box-shadow:none!important;backdrop-filter:none!important}
-${T} .topbar{border-bottom:1.5px solid var(--iso-rule)!important}
-${T} .footbar{border-top:1.5px solid var(--iso-rule)!important}
+${T} .topbar{border-bottom:var(--iso-bw) solid var(--iso-rule)!important}
+${T} .footbar{border-top:var(--iso-bw) solid var(--iso-rule)!important}
 ${T} :is(aside.sidebar,.side-body){background:var(--bg)!important;background-image:none!important}
-${T} aside.sidebar{border-right:1.5px solid var(--iso-rule)!important}
-${T} .right-sidebar{background:var(--bg)!important;border-left:1.5px solid var(--iso-rule)!important}
+${T} aside.sidebar{border-right:var(--iso-bw) solid var(--iso-rule)!important}
+${T} .right-sidebar{background:var(--bg)!important;border-left:var(--iso-bw) solid var(--iso-rule)!important}
 ${T} .left-rail{border-right:1px solid var(--line2)!important}
 ${T} .right-rail{border-left:1px solid var(--line2)!important}
 ${T} :is(.main,.request-workspace){background:transparent!important}
 ${T} :is(.pane-req,.pane-res,#reqPanel,#resPanel,#specialPane){background:var(--iso-pane)!important;background-image:none!important}
-${T} .tabstrip-row{border-bottom:1.5px solid var(--iso-rule)!important}
+${T} .tabstrip-row{border-bottom:var(--iso-bw) solid var(--iso-rule)!important}
 ${T} .side-splitter,${T} .right-splitter{background:transparent!important}
 
 /* logo: an isometric cube instead of the sparkles */
-${T} .brand-mark{background:url("${CUBE}") center/82% no-repeat,var(--iso-block)!important;border:1.5px solid var(--iso-frame)!important;
-  box-shadow:3px 3px 0 var(--iso-edge-strong)!important;color:transparent!important}
+${T} .brand-mark{background:url("${CUBE}") center/82% no-repeat,var(--iso-block)!important;border:var(--iso-bw) solid var(--iso-frame)!important;
+  box-shadow:var(--iso-o-3x3) var(--iso-edge-strong)!important;color:transparent!important}
 ${T} .brand-mark svg{opacity:0}
 ${T} .logo b{color:var(--iso-ink)!important;letter-spacing:-.01em}
 ${T} .logo small{color:var(--fg3)!important;letter-spacing:.14em}
-${T} :is(.identity-orbit,.rail-orbit){border:1.5px solid var(--iso-frame)!important;border-radius:6px!important;background:url("${CUBE}") center/78% no-repeat,var(--iso-lilac)!important;box-shadow:2px 2px 0 var(--iso-edge)!important}
+${T} :is(.identity-orbit,.rail-orbit){border:var(--iso-bw) solid var(--iso-frame)!important;border-radius:var(--iso-r6)!important;background:url("${CUBE}") center/78% no-repeat,var(--iso-lilac)!important;box-shadow:var(--iso-o-2x2) var(--iso-edge)!important}
 ${T} :is(.identity-orbit,.rail-orbit)>*,${T} :is(.identity-orbit,.rail-orbit):before,${T} :is(.identity-orbit,.rail-orbit):after{display:none!important}
-${T} .studio-identity{background:var(--iso-block)!important;border:1px solid var(--iso-ink-soft)!important;box-shadow:2px 2px 0 var(--iso-edge)!important}
-${T} #modeBadge.lockpill{background:var(--iso-mint)!important;color:var(--iso-ink)!important;border:1px solid var(--iso-ink-soft)!important;box-shadow:2px 2px 0 var(--iso-mint-side)!important}
+${T} .studio-identity{background:var(--iso-block)!important;border:1px solid var(--iso-ink-soft)!important;box-shadow:var(--iso-o-2x2) var(--iso-edge)!important}
+${T} #modeBadge.lockpill{background:var(--iso-mint)!important;color:var(--iso-ink)!important;border:1px solid var(--iso-ink-soft)!important;box-shadow:var(--iso-o-2x2) var(--iso-mint-side)!important}
 
 /* ---------------------------------------------------------------- blocks: buttons lift and press */
 ${T} :is(.btn,.mini,.pro-action,.command-hint,.cselect-btn,.method-button,#envButton){
   background:var(--iso-block)!important;background-image:none!important;color:var(--iso-ink)!important;
-  border:1px solid var(--iso-ink-soft)!important;box-shadow:2px 2px 0 var(--iso-edge)!important;
+  border:1px solid var(--iso-ink-soft)!important;box-shadow:var(--iso-o-2x2) var(--iso-edge)!important;
   transition:transform .12s ease,box-shadow .12s ease,background-color .12s ease}
-${T} :is(.btn,.mini,.pro-action,.command-hint):hover{transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--iso-edge-strong)!important;background:var(--iso-block-hover)!important}
+${T} :is(.btn,.mini,.pro-action,.command-hint):hover{transform:translate(-1px,-1px);box-shadow:var(--iso-o-3x3) var(--iso-edge-strong)!important;background:var(--iso-block-hover)!important}
 ${T} :is(.btn,.mini,.pro-action,.command-hint):active{transform:translate(2px,2px);box-shadow:0 0 0 var(--iso-edge)!important}
 ${T} :is(.btn.primary,.send-button,#send){background:var(--accent)!important;color:var(--iso-on-accent)!important;border-color:var(--iso-accent-side)!important;
-  box-shadow:3px 3px 0 var(--iso-accent-side)!important;font-weight:650}
-${T} :is(.btn.primary,.send-button,#send):hover{background:var(--iso-accent-hover)!important;box-shadow:4px 4px 0 var(--iso-accent-side)!important}
+  box-shadow:var(--iso-o-3x3) var(--iso-accent-side)!important;font-weight:650}
+${T} :is(.btn.primary,.send-button,#send):hover{background:var(--iso-accent-hover)!important;box-shadow:var(--iso-o-4x4) var(--iso-accent-side)!important}
 ${T} :is(.btn.primary,.send-button,#send):active{box-shadow:0 0 0 var(--iso-accent-side)!important}
-${T} .btn.danger{background:var(--iso-danger-bg)!important;color:var(--iso-danger-ink)!important;border-color:var(--iso-danger-line)!important;box-shadow:2px 2px 0 var(--iso-danger-edge)!important}
-${T} .iconbtn{background:transparent!important;border:1px solid transparent!important;box-shadow:none!important;color:var(--fg2)!important;border-radius:6px!important}
-${T} .iconbtn:hover{background:var(--iso-block)!important;border-color:var(--iso-ink-soft)!important;box-shadow:2px 2px 0 var(--iso-edge)!important;color:var(--iso-ink)!important}
+${T} .btn.danger{background:var(--iso-danger-bg)!important;color:var(--iso-danger-ink)!important;border-color:var(--iso-danger-line)!important;box-shadow:var(--iso-o-2x2) var(--iso-danger-edge)!important}
+${T} .iconbtn{background:transparent!important;border:1px solid transparent!important;box-shadow:none!important;color:var(--fg2)!important;border-radius:var(--iso-r6)!important}
+${T} .iconbtn:hover{background:var(--iso-block)!important;border-color:var(--iso-ink-soft)!important;box-shadow:var(--iso-o-2x2) var(--iso-edge)!important;color:var(--iso-ink)!important}
 ${T} .linkbtn{color:var(--aew-accent-text)!important}
 ${T} :is(.btn,.iconbtn,.mini,.cselect-btn,.subtab,.rtab,.command-hint):focus-visible{outline:2px solid var(--accent)!important;outline-offset:2px!important}
-${T} kbd,${T} .waiting b{background:var(--iso-block)!important;border:1px solid var(--iso-ink-soft)!important;border-radius:5px!important;
+${T} kbd,${T} .waiting b{background:var(--iso-block)!important;border:1px solid var(--iso-ink-soft)!important;border-radius:var(--iso-r5)!important;
   box-shadow:0 2px 0 var(--iso-edge-strong)!important;color:var(--iso-ink)!important;font-family:var(--mono)!important}
 ${T} .command-hint kbd{box-shadow:0 1px 0 var(--iso-edge-strong)!important}
 
 /* rails: icons sit on little tiles; the active one is a mint block */
-${T} :is(.left-rail,.right-rail) button{border:1px solid transparent!important;border-radius:7px!important;background:transparent!important;box-shadow:none!important;color:var(--fg2)!important}
-${T} :is(.left-rail,.right-rail) button:hover{background:var(--iso-block)!important;border-color:var(--iso-ink-soft)!important;box-shadow:2px 2px 0 var(--iso-edge)!important;color:var(--iso-ink)!important}
-${T} :is(.left-rail,.right-rail) button.active{background:var(--iso-mint)!important;border-color:var(--iso-frame)!important;box-shadow:2px 2px 0 var(--iso-mint-side)!important;color:var(--iso-ink)!important}
+${T} :is(.left-rail,.right-rail) button{border:1px solid transparent!important;border-radius:var(--iso-r7)!important;background:transparent!important;box-shadow:none!important;color:var(--fg2)!important}
+${T} :is(.left-rail,.right-rail) button:hover{background:var(--iso-block)!important;border-color:var(--iso-ink-soft)!important;box-shadow:var(--iso-o-2x2) var(--iso-edge)!important;color:var(--iso-ink)!important}
+${T} :is(.left-rail,.right-rail) button.active{background:var(--iso-mint)!important;border-color:var(--iso-frame)!important;box-shadow:var(--iso-o-2x2) var(--iso-mint-side)!important;color:var(--iso-ink)!important}
 ${T} :is(.left-rail,.right-rail) button.active::before{display:none!important}
-${T} .rail-cap{background:var(--iso-butter)!important;color:var(--iso-ink)!important;border:1.5px solid var(--iso-frame)!important;box-shadow:2px 2px 0 var(--iso-butter-side)!important}
+${T} .rail-cap{background:var(--iso-butter)!important;color:var(--iso-ink)!important;border:var(--iso-bw) solid var(--iso-frame)!important;box-shadow:var(--iso-o-2x2) var(--iso-butter-side)!important}
 
 /* request tabs: tiles on the paper; the open one gets an ink frame and an indigo top edge */
 ${T} .rtab{background:transparent!important;border:1px solid transparent!important;box-shadow:none!important;color:var(--fg2)!important}
 ${T} .rtab:hover{background:var(--hover)!important}
 ${T} .rtab.active{background:var(--iso-block)!important;border-color:var(--iso-ink-soft)!important;color:var(--iso-ink)!important;
-  box-shadow:inset 0 3px 0 var(--accent),2px 2px 0 var(--iso-edge)!important}
+  box-shadow:inset 0 3px 0 var(--accent),var(--iso-o-2x2) var(--iso-edge)!important}
 ${T} .newtab,${T} .tab-overflow-btn{color:var(--fg2)!important;background:transparent!important;border:1px solid transparent!important;box-shadow:none!important}
-${T} .newtab:hover,${T} .tab-overflow-btn:hover{background:var(--iso-block)!important;border-color:var(--iso-ink-soft)!important;box-shadow:2px 2px 0 var(--iso-edge)!important}
+${T} .newtab:hover,${T} .tab-overflow-btn:hover{background:var(--iso-block)!important;border-color:var(--iso-ink-soft)!important;box-shadow:var(--iso-o-2x2) var(--iso-edge)!important}
 
 /* section tabs: the active one is a lilac block */
 ${T} .subtabs{border-bottom-color:var(--line2)!important}
-${T} .subtab{color:var(--fg2)!important;border:1px solid transparent!important;border-radius:6px!important;background:transparent!important;box-shadow:none!important}
+${T} .subtab{color:var(--fg2)!important;border:1px solid transparent!important;border-radius:var(--iso-r6)!important;background:transparent!important;box-shadow:none!important}
 ${T} .subtab:hover{background:var(--hover)!important;color:var(--iso-ink)!important}
-${T} .subtab.active{background:var(--iso-lilac)!important;color:var(--iso-ink)!important;border-color:var(--iso-frame)!important;box-shadow:2px 2px 0 var(--iso-lilac-side)!important}
+${T} .subtab.active{background:var(--iso-lilac)!important;color:var(--iso-ink)!important;border-color:var(--iso-frame)!important;box-shadow:var(--iso-o-2x2) var(--iso-lilac-side)!important}
 ${T} .subtab.active::after{display:none!important}
-${T} .subtab .cnt:not(:empty){background:var(--iso-butter)!important;color:var(--iso-ink)!important;border:1px solid var(--iso-ink-soft)!important;border-radius:4px}
+${T} .subtab .cnt:not(:empty){background:var(--iso-butter)!important;color:var(--iso-ink)!important;border:1px solid var(--iso-ink-soft)!important;border-radius:var(--iso-r4)}
 ${T} .subtab .cnt:not(:empty):not(.is-dot){display:inline-block;min-width:18px;padding:0 5px;line-height:16px;text-align:center;font-size:10.5px;font-weight:700}
 ${T} .subtab .cnt.is-dot:not(:empty){background:transparent!important;border:0!important;box-shadow:none!important;padding:0;min-width:0;color:var(--aew-accent-text)!important;font-size:8px;vertical-align:2px;margin-left:5px}
 ${T} .subtab .cnt:empty{border:0!important;background:transparent!important;box-shadow:none!important}
 ${T} :is(.eng-segment,.viewsel){background:var(--bg2)!important;border:1px solid var(--iso-ink-soft)!important;box-shadow:none!important}
 ${T} :is(.eng-segment,.viewsel)>button{background:transparent!important;border:0!important;color:var(--fg2)!important;box-shadow:none!important}
-${T} :is(.eng-segment,.viewsel)>button.active{background:var(--iso-sky)!important;color:var(--iso-ink)!important;box-shadow:inset 0 0 0 1px var(--iso-ink-soft),2px 2px 0 var(--iso-sky-side)!important}
+${T} :is(.eng-segment,.viewsel)>button.active{background:var(--iso-sky)!important;color:var(--iso-ink)!important;box-shadow:inset 0 0 0 1px var(--iso-ink-soft),var(--iso-o-2x2) var(--iso-sky-side)!important}
 
 /* URL bar: one ink-framed block; method + URL inside, Send next to it */
-${T} .urlwrap{background:var(--iso-block)!important;border:1.5px solid var(--iso-frame)!important;box-shadow:3px 3px 0 var(--iso-edge-strong)!important}
-${T} .urlwrap:focus-within{box-shadow:3px 3px 0 var(--accent)!important}
-${T} #methodButton{background:var(--iso-butter)!important;border:0!important;border-right:1.5px solid var(--iso-frame)!important;box-shadow:none!important}
+${T} .urlwrap{background:var(--iso-block)!important;border:var(--iso-bw) solid var(--iso-frame)!important;box-shadow:var(--iso-o-3x3) var(--iso-edge-strong)!important}
+${T} .urlwrap:focus-within{box-shadow:var(--iso-o-3x3) var(--accent)!important}
+${T} #methodButton{background:var(--iso-butter)!important;border:0!important;border-right:var(--iso-bw) solid var(--iso-frame)!important;box-shadow:none!important}
 ${T} .resolved{color:var(--fg3)!important}
 
 /* fields: white cards with an ink hairline */
 ${T} :is(${FIELDS}){background:var(--input)!important;background-image:none!important;border:1px solid var(--iso-ink-soft)!important;color:var(--fg)!important;box-shadow:none!important}
 ${T} :is(${FIELDS}):focus{border-color:var(--accent)!important;box-shadow:0 0 0 3px var(--choice-soft)!important;outline:none!important}
 ${T} .cselect.open>.cselect-btn,${T} .cselect-btn:focus{border-color:var(--accent)!important}
-${T} #codePane .code-toolbar .code-language{background:var(--input)!important;border:1px solid var(--iso-ink-soft)!important;box-shadow:2px 2px 0 var(--iso-edge)!important}
+${T} #codePane .code-toolbar .code-language{background:var(--input)!important;border:1px solid var(--iso-ink-soft)!important;box-shadow:var(--iso-o-2x2) var(--iso-edge)!important}
 ${T} #codePane .code-toolbar .code-language .cselect-btn{border:0!important;box-shadow:none!important;background:transparent!important}
 ${T} input[type=checkbox],${T} input[type=radio]{accent-color:var(--accent)}
 ${T} .switch.on{background:var(--accent)!important}
 
 /* tables: ink-framed sheets */
-${T} table.kv{background:var(--iso-block)!important;border:1px solid var(--iso-ink-soft)!important;box-shadow:3px 3px 0 var(--iso-edge)!important}
+${T} table.kv{background:var(--iso-block)!important;border:1px solid var(--iso-ink-soft)!important;box-shadow:var(--iso-o-3x3) var(--iso-edge)!important}
 ${T} table.kv thead :is(td,th){background:var(--bg2)!important;color:var(--fg2)!important}
 ${T} table.kv :is(td,th){border-color:var(--line)!important}
 
 /* sidebar tree */
 ${T} .side-head{color:var(--fg2)!important;background:transparent!important}
 ${T} #sideBody>.side-head,${T} #sideBody .hist-day{background:var(--bg)!important}
-${T} .node{color:var(--fg)!important;border-radius:6px!important}
+${T} .node{color:var(--fg)!important;border-radius:var(--iso-r6)!important}
 ${T} .node:hover{background:var(--hover)!important}
 ${T} :is(.node.sel,.node.active){background:var(--iso-lilac)!important;box-shadow:inset 3px 0 0 var(--accent)!important;color:var(--iso-ink)!important}
 ${T} .meth{font-weight:700!important}
 
 /* menus, popovers, dialogs: paper cards lifted off the page */
 ${T} :is(.cselect-menu,.menu,.sugg,.theme-menu,.acct-menu,.bell-menu,.method-menu){background:var(--iso-block)!important;background-image:none!important;
-  border:1.5px solid var(--iso-frame)!important;border-radius:10px!important;box-shadow:5px 5px 0 var(--iso-edge-strong)!important;backdrop-filter:none!important}
+  border:var(--iso-bw) solid var(--iso-frame)!important;border-radius:var(--iso-r10)!important;box-shadow:var(--iso-o-5x5) var(--iso-edge-strong)!important;backdrop-filter:none!important}
 ${T} :is(.cselect-opt,.menu>button,.method-option,.acct-item,.theme-opt):is(:hover,:focus-visible){background:var(--iso-lilac)!important;color:var(--iso-ink)!important}
-${T} :is(.modal,.modal-card,.dialog){background:var(--bg)!important;border:1.5px solid var(--iso-frame)!important;border-radius:14px!important;box-shadow:8px 8px 0 var(--iso-edge-strong)!important}
+${T} :is(.modal,.modal-card,.dialog){background:var(--bg)!important;border:var(--iso-bw) solid var(--iso-frame)!important;border-radius:var(--iso-r14)!important;box-shadow:var(--iso-o-8x8) var(--iso-edge-strong)!important}
 ${T} .overlay{background:var(--iso-overlay)!important;backdrop-filter:none!important}
-${T} .engineering-overlay>section{background:var(--bg)!important;border:1.5px solid var(--iso-frame)!important;border-radius:14px!important;box-shadow:8px 8px 0 var(--iso-edge-strong)!important}
-${T} .engineering-overlay>section>header{background:var(--bg2)!important;background-image:none!important;border-bottom:1.5px solid var(--iso-rule)!important}
-${T} .engineering-overlay :is(.eng-grid>button,.eng-list article){background:var(--iso-block)!important;border:1px solid var(--iso-ink-soft)!important;box-shadow:3px 3px 0 var(--iso-edge)!important;border-radius:10px!important}
-${T} .engineering-overlay .eng-grid>button:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--iso-edge-strong)!important}
+${T} .engineering-overlay>section{background:var(--bg)!important;border:var(--iso-bw) solid var(--iso-frame)!important;border-radius:var(--iso-r14)!important;box-shadow:var(--iso-o-8x8) var(--iso-edge-strong)!important}
+${T} .engineering-overlay>section>header{background:var(--bg2)!important;background-image:none!important;border-bottom:var(--iso-bw) solid var(--iso-rule)!important}
+${T} .engineering-overlay :is(.eng-grid>button,.eng-list article){background:var(--iso-block)!important;border:1px solid var(--iso-ink-soft)!important;box-shadow:var(--iso-o-3x3) var(--iso-edge)!important;border-radius:var(--iso-r10)!important}
+${T} .engineering-overlay .eng-grid>button:hover{transform:translate(-1px,-1px);box-shadow:var(--iso-o-4x4) var(--iso-edge-strong)!important}
 ${T} .engineering-overlay :is(.eng-nav-child.active,.eng-nav-parent.active){background:var(--iso-lilac)!important;color:var(--iso-ink)!important;box-shadow:inset 3px 0 0 var(--accent)!important}
-${T} .toast{background:var(--iso-block)!important;color:var(--iso-ink)!important;border:1.5px solid var(--iso-frame)!important;box-shadow:4px 4px 0 var(--iso-edge-strong)!important}
+${T} .toast{background:var(--iso-block)!important;color:var(--iso-ink)!important;border:var(--iso-bw) solid var(--iso-frame)!important;box-shadow:var(--iso-o-4x4) var(--iso-edge-strong)!important}
 
 /* status pills: pastel chips */
-${T} .pill{border:1px solid var(--iso-ink-soft)!important;box-shadow:1px 1px 0 var(--iso-edge)!important}
+${T} .pill{border:1px solid var(--iso-ink-soft)!important;box-shadow:var(--iso-o-1x1) var(--iso-edge)!important}
 
 /* response: an isometric sketch while there is nothing to show yet */
 ${T} .waiting{color:var(--fg2)!important}
@@ -279,7 +300,7 @@ ${T} :is(.code,.out,.res-body,pre.hl,.proto-result){font-family:var(--mono)}
 /* thin ink scrollbars */
 ${T} *{scrollbar-width:thin;scrollbar-color:var(--iso-scroll) transparent}
 ${T} ::-webkit-scrollbar{width:10px;height:10px}
-${T} ::-webkit-scrollbar-thumb{background:var(--iso-scroll);border-radius:10px;border:3px solid transparent;background-clip:content-box}
+${T} ::-webkit-scrollbar-thumb{background:var(--iso-scroll);border-radius:var(--iso-r10);border:3px solid transparent;background-clip:content-box}
 ${T} ::-webkit-scrollbar-track{background:transparent}
 
 /* ---------------------------------------------------------------- V115.4: Admin panel (Features, System, Users),
@@ -288,33 +309,33 @@ ${T} ::-webkit-scrollbar-track{background:transparent}
    sizes and positions stay as they are. */
 ${T} #aewAdmin{background:var(--iso-overlay)!important;backdrop-filter:none!important}
 ${T} #aewAdmin .aa-shell{background-color:var(--bg)!important;background-image:var(--iso-tile)!important;background-size:52px 30px!important;
-  border:1.5px solid var(--iso-frame)!important;border-radius:14px!important;box-shadow:8px 8px 0 var(--iso-edge-strong)!important}
-${T} #aewAdmin .aa-head{background:var(--bg2)!important;border-bottom:1.5px solid var(--iso-rule)!important}
+  border:var(--iso-bw) solid var(--iso-frame)!important;border-radius:var(--iso-r14)!important;box-shadow:var(--iso-o-8x8) var(--iso-edge-strong)!important}
+${T} #aewAdmin .aa-head{background:var(--bg2)!important;border-bottom:var(--iso-bw) solid var(--iso-rule)!important}
 ${T} #aewAdmin .aa-title h2{color:var(--iso-ink)!important}
 ${T} #aewAdmin .aa-tabs{background:var(--bg)!important;border:1px solid var(--iso-ink-soft)!important}
-${T} #aewAdmin .aa-tabs button{color:var(--fg2)!important;border-radius:6px!important}
+${T} #aewAdmin .aa-tabs button{color:var(--fg2)!important;border-radius:var(--iso-r6)!important}
 ${T} #aewAdmin .aa-tabs button:not(.on):hover{background:var(--hover)!important;color:var(--iso-ink)!important}
 ${T} #aewAdmin .aa-tabs button.on{background:var(--iso-lilac)!important;color:var(--iso-ink)!important;font-weight:600;
-  box-shadow:inset 0 0 0 1px var(--iso-frame),2px 2px 0 var(--iso-lilac-side)!important}
+  box-shadow:inset 0 0 0 1px var(--iso-frame),var(--iso-o-2x2) var(--iso-lilac-side)!important}
 ${T} #aewAdmin .aa-live{background:var(--iso-block)!important;border:1px solid var(--iso-ink-soft)!important;color:var(--fg2)!important}
-${T} #aewAdmin .aa-live.on{background:var(--iso-mint)!important;color:var(--iso-ink)!important;box-shadow:2px 2px 0 var(--iso-mint-side)!important}
+${T} #aewAdmin .aa-live.on{background:var(--iso-mint)!important;color:var(--iso-ink)!important;box-shadow:var(--iso-o-2x2) var(--iso-mint-side)!important}
 ${T} #aewAdmin .aa-live.on i{background:var(--ok)!important;box-shadow:0 0 0 2px var(--iso-block)!important}
 ${T} #aewAdmin .aa-btn{background:var(--iso-block)!important;color:var(--iso-ink)!important;border:1px solid var(--iso-ink-soft)!important;
-  border-radius:var(--r)!important;box-shadow:2px 2px 0 var(--iso-edge)!important;transition:transform .12s ease,box-shadow .12s ease,background-color .12s ease}
-${T} #aewAdmin .aa-btn:hover{background:var(--iso-block-hover)!important;transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--iso-edge-strong)!important}
+  border-radius:var(--r)!important;box-shadow:var(--iso-o-2x2) var(--iso-edge)!important;transition:transform .12s ease,box-shadow .12s ease,background-color .12s ease}
+${T} #aewAdmin .aa-btn:hover{background:var(--iso-block-hover)!important;transform:translate(-1px,-1px);box-shadow:var(--iso-o-3x3) var(--iso-edge-strong)!important}
 ${T} #aewAdmin .aa-btn:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--iso-edge)!important}
 ${T} #aewAdmin .aa-btn.primary{background:var(--accent)!important;color:var(--iso-on-accent)!important;border-color:var(--iso-accent-side)!important;font-weight:650;
-  box-shadow:3px 3px 0 var(--iso-accent-side)!important}
-${T} #aewAdmin .aa-btn.primary:hover{background:var(--iso-accent-hover)!important;box-shadow:4px 4px 0 var(--iso-accent-side)!important}
+  box-shadow:var(--iso-o-3x3) var(--iso-accent-side)!important}
+${T} #aewAdmin .aa-btn.primary:hover{background:var(--iso-accent-hover)!important;box-shadow:var(--iso-o-4x4) var(--iso-accent-side)!important}
 ${T} #aewAdmin .aa-btn.primary:active{box-shadow:0 0 0 var(--iso-accent-side)!important}
-${T} #aewAdmin .aa-btn.danger{background:var(--iso-danger-bg)!important;color:var(--iso-danger-ink)!important;border-color:var(--iso-danger-line)!important;box-shadow:2px 2px 0 var(--iso-danger-edge)!important}
-${T} #aewAdmin .aa-btn.danger.confirm{background:var(--err)!important;color:var(--iso-on-accent)!important;border-color:var(--iso-danger-side)!important;box-shadow:2px 2px 0 var(--iso-danger-side)!important}
+${T} #aewAdmin .aa-btn.danger{background:var(--iso-danger-bg)!important;color:var(--iso-danger-ink)!important;border-color:var(--iso-danger-line)!important;box-shadow:var(--iso-o-2x2) var(--iso-danger-edge)!important}
+${T} #aewAdmin .aa-btn.danger.confirm{background:var(--err)!important;color:var(--iso-on-accent)!important;border-color:var(--iso-danger-side)!important;box-shadow:var(--iso-o-2x2) var(--iso-danger-side)!important}
 ${T} #aewAdmin :is(.aa-btn,.aa-link,.aa-tabs button,.aa-pills button,.aa-nav button):focus-visible{outline:2px solid var(--accent)!important;outline-offset:2px!important}
 /* left column: a paper strip; the nav rows become lilac tiles on hover */
-${T} #aewAdmin .aa-side{background:var(--bg2)!important;border-right:1.5px solid var(--iso-rule)!important}
-${T} #aewAdmin .aa-nav button{color:var(--fg2)!important;border-radius:6px!important}
+${T} #aewAdmin .aa-side{background:var(--bg2)!important;border-right:var(--iso-bw) solid var(--iso-rule)!important}
+${T} #aewAdmin .aa-nav button{color:var(--fg2)!important;border-radius:var(--iso-r6)!important}
 ${T} #aewAdmin .aa-nav button:hover{background:var(--iso-lilac)!important;color:var(--iso-ink)!important;box-shadow:inset 3px 0 0 var(--accent)!important}
-${T} #aewAdmin .aa-nav em{background:var(--iso-danger-bg)!important;color:var(--iso-danger-ink)!important;border:1px solid var(--iso-danger-line)!important;border-radius:4px!important}
+${T} #aewAdmin .aa-nav em{background:var(--iso-danger-bg)!important;color:var(--iso-danger-ink)!important;border:1px solid var(--iso-danger-line)!important;border-radius:var(--iso-r4)!important}
 ${T} #aewAdmin .aa-nav button.allon em{background:var(--iso-block)!important;color:var(--fg3)!important;border:1px solid var(--line2)!important}
 ${T} #aewAdmin :is(.aa-opts,.aa-hist){border-top-color:var(--line2)!important}
 ${T} #aewAdmin .aa-hist div{border-bottom-color:var(--line2)!important}
@@ -328,39 +349,39 @@ ${T} #aewAdmin .aa-f.bad :is(input,select){border-color:var(--err)!important}
 ${T} #aewAdmin input[type=checkbox]{accent-color:var(--accent)}
 /* sheets: feature groups, system cards, the new/edit user form, the users table */
 ${T} #aewAdmin :is(.aa-group,.aa-card,.aa-uform,.aa-utable){background:var(--iso-block)!important;border:1px solid var(--iso-ink-soft)!important;
-  border-radius:10px!important;box-shadow:3px 3px 0 var(--iso-edge)!important}
-${T} #aewAdmin .aa-uform{border-color:var(--iso-frame)!important;box-shadow:4px 4px 0 var(--iso-lilac-side)!important}
+  border-radius:var(--iso-r10)!important;box-shadow:var(--iso-o-3x3) var(--iso-edge)!important}
+${T} #aewAdmin .aa-uform{border-color:var(--iso-frame)!important;box-shadow:var(--iso-o-4x4) var(--iso-lilac-side)!important}
 ${T} #aewAdmin .aa-ghead{background:var(--bg2)!important}
 ${T} #aewAdmin .aa-ghead h3,${T} #aewAdmin .aa-card h3,${T} #aewAdmin .aa-uform h3{color:var(--iso-ink)!important}
 ${T} #aewAdmin .aa-rows{background:var(--iso-block)!important;border-top-color:var(--line2)!important}
 ${T} #aewAdmin .aa-row{border-bottom-color:var(--line)!important}
 ${T} #aewAdmin :is(.aa-row,.aa-utable tbody tr):hover :is(td),${T} #aewAdmin .aa-row:hover{background:var(--hover)!important}
-${T} #aewAdmin .aa-utable th{background:var(--bg2)!important;color:var(--fg2)!important;border-bottom:1.5px solid var(--iso-ink-soft)!important}
+${T} #aewAdmin .aa-utable th{background:var(--bg2)!important;color:var(--fg2)!important;border-bottom:var(--iso-bw) solid var(--iso-ink-soft)!important}
 ${T} #aewAdmin .aa-utable td{border-bottom-color:var(--line)!important}
 ${T} #aewAdmin .aa-utable tr.editing td{background:var(--iso-lilac)!important}
 ${T} #aewAdmin .aa-who b{color:var(--iso-ink)!important}
 ${T} #aewAdmin .aa-av{box-shadow:0 0 0 1.5px var(--iso-frame),2px 2px 0 1.5px var(--iso-edge)!important}
 ${T} #aewAdmin .aa-av i{border-color:var(--iso-block)!important;box-shadow:0 0 0 1px var(--iso-frame)!important}
 /* chips, badges, filter pills: pastel tiles */
-${T} #aewAdmin :is(.aa-chip,.aa-badge,.aa-lock,.aa-api){background:var(--iso-block)!important;border:1px solid var(--iso-ink-soft)!important;color:var(--fg2)!important;border-radius:5px!important}
-${T} #aewAdmin .aa-chip{box-shadow:2px 2px 0 var(--iso-edge)!important}
+${T} #aewAdmin :is(.aa-chip,.aa-badge,.aa-lock,.aa-api){background:var(--iso-block)!important;border:1px solid var(--iso-ink-soft)!important;color:var(--fg2)!important;border-radius:var(--iso-r5)!important}
+${T} #aewAdmin .aa-chip{box-shadow:var(--iso-o-2x2) var(--iso-edge)!important}
 ${T} #aewAdmin .aa-chip b{color:var(--iso-ink)!important}
 ${T} #aewAdmin .aa-chip.hot{background:var(--iso-danger-bg)!important;color:var(--iso-danger-ink)!important;border-color:var(--iso-danger-line)!important}
-${T} #aewAdmin .aa-chip.warm{background:var(--iso-butter)!important;color:var(--iso-ink)!important;box-shadow:2px 2px 0 var(--iso-butter-side)!important}
+${T} #aewAdmin .aa-chip.warm{background:var(--iso-butter)!important;color:var(--iso-ink)!important;box-shadow:var(--iso-o-2x2) var(--iso-butter-side)!important}
 ${T} #aewAdmin .aa-badge.admin{background:var(--iso-lilac)!important;color:var(--iso-ink)!important}
 ${T} #aewAdmin .aa-badge.ok{background:var(--iso-mint)!important;color:var(--iso-ok-ink)!important}
 ${T} #aewAdmin .aa-badge.warn{background:var(--iso-butter)!important;color:var(--iso-warn-ink)!important}
 ${T} #aewAdmin .aa-badge.bad{background:var(--iso-danger-bg)!important;color:var(--iso-danger-ink)!important}
-${T} #aewAdmin .aa-pills button{background:var(--iso-block)!important;border:1px solid var(--iso-ink-soft)!important;color:var(--fg2)!important;border-radius:6px!important;box-shadow:2px 2px 0 var(--iso-edge)!important}
+${T} #aewAdmin .aa-pills button{background:var(--iso-block)!important;border:1px solid var(--iso-ink-soft)!important;color:var(--fg2)!important;border-radius:var(--iso-r6)!important;box-shadow:var(--iso-o-2x2) var(--iso-edge)!important}
 ${T} #aewAdmin .aa-pills button:hover{color:var(--iso-ink)!important;background:var(--iso-block-hover)!important}
-${T} #aewAdmin .aa-pills button.on{background:var(--iso-lilac)!important;color:var(--iso-ink)!important;border-color:var(--iso-frame)!important;box-shadow:2px 2px 0 var(--iso-lilac-side)!important}
+${T} #aewAdmin .aa-pills button.on{background:var(--iso-lilac)!important;color:var(--iso-ink)!important;border-color:var(--iso-frame)!important;box-shadow:var(--iso-o-2x2) var(--iso-lilac-side)!important}
 ${T} #aewAdmin .aa-link{color:var(--aew-accent-text)!important;font-weight:550}
 ${T} #aewAdmin .aa-link:hover{background:var(--iso-lilac)!important}
 ${T} #aewAdmin .aa-link.danger{color:var(--iso-danger-ink)!important}${T} #aewAdmin .aa-link.danger:hover{background:var(--iso-danger-bg)!important}
 /* notices */
-${T} #aewAdmin .aa-ok{background:var(--iso-mint)!important;color:var(--iso-ink)!important;border:1px solid var(--iso-ink-soft)!important;box-shadow:2px 2px 0 var(--iso-mint-side)!important}
+${T} #aewAdmin .aa-ok{background:var(--iso-mint)!important;color:var(--iso-ink)!important;border:1px solid var(--iso-ink-soft)!important;box-shadow:var(--iso-o-2x2) var(--iso-mint-side)!important}
 ${T} #aewAdmin .aa-err{background:var(--iso-danger-bg)!important;color:var(--iso-danger-ink)!important;border:1px solid var(--iso-danger-line)!important}
-${T} #aewAdmin .aa-bulk{background:var(--iso-butter)!important;border:1px solid var(--iso-frame)!important;box-shadow:3px 3px 0 var(--iso-butter-side)!important;color:var(--iso-ink)!important}
+${T} #aewAdmin .aa-bulk{background:var(--iso-butter)!important;border:1px solid var(--iso-frame)!important;box-shadow:var(--iso-o-3x3) var(--iso-butter-side)!important;color:var(--iso-ink)!important}
 ${T} #aewAdmin .aa-invites{background:var(--iso-block)!important;border:1px dashed var(--iso-ink-soft)!important}
 ${T} #aewAdmin :is(.aa-danger,.aa-signins){border-top-color:var(--line2)!important}
 
@@ -369,24 +390,24 @@ ${T} .engineering-overlay{background-color:var(--bg3)!important;background-image
 ${T} .engineering-overlay>section>header>div>span{color:var(--aew-accent-text)!important}
 ${T} .engineering-overlay>section>header h2{color:var(--iso-ink)!important}
 ${T} .engineering-overlay>section>header>button{background:var(--iso-block)!important;color:var(--iso-ink)!important;border:1px solid var(--iso-ink-soft)!important;
-  box-shadow:2px 2px 0 var(--iso-edge)!important;transition:transform .12s ease,box-shadow .12s ease}
-${T} .engineering-overlay>section>header>button:hover{background:var(--iso-danger-bg)!important;transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--iso-edge-strong)!important}
-${T} .engineering-layout>nav{background:var(--bg2)!important;border-right:1.5px solid var(--iso-rule)!important}
-${T} .engineering-overlay .eng-nav-collapse{background:var(--iso-block)!important;border:1px solid var(--iso-ink-soft)!important;color:var(--fg2)!important;box-shadow:2px 2px 0 var(--iso-edge)!important}
+  box-shadow:var(--iso-o-2x2) var(--iso-edge)!important;transition:transform .12s ease,box-shadow .12s ease}
+${T} .engineering-overlay>section>header>button:hover{background:var(--iso-danger-bg)!important;transform:translate(-1px,-1px);box-shadow:var(--iso-o-3x3) var(--iso-edge-strong)!important}
+${T} .engineering-layout>nav{background:var(--bg2)!important;border-right:var(--iso-bw) solid var(--iso-rule)!important}
+${T} .engineering-overlay .eng-nav-collapse{background:var(--iso-block)!important;border:1px solid var(--iso-ink-soft)!important;color:var(--fg2)!important;box-shadow:var(--iso-o-2x2) var(--iso-edge)!important}
 ${T} .engineering-overlay .eng-nav-collapse:hover{color:var(--iso-ink)!important;background:var(--iso-block-hover)!important}
 ${T} .engineering-overlay :is(.eng-nav-child,.eng-nav-parent):not(.active):hover{background:var(--hover)!important;color:var(--iso-ink)!important}
 ${T} .engineering-overlay :is(.eng-nav-child.active,.eng-nav-parent.active){box-shadow:inset 3px 0 0 var(--accent),inset 0 0 0 1px var(--iso-ink-soft)!important}
 ${T} .engineering-overlay .eng-grid>button{color:var(--iso-ink)!important}
 ${T} .engineering-overlay :is(.eng-project-registry,.eng-member-invite,.eng-health-summary,.eng-ai-card,.eng-dbg-list,.proto-log,details.proto-options,.trace-detail){
-  background:var(--iso-block)!important;border:1px solid var(--iso-ink-soft)!important;box-shadow:3px 3px 0 var(--iso-edge)!important}
-${T} .engineering-overlay .eng-dropzone{background:var(--iso-sky)!important;border:1.5px dashed var(--iso-frame)!important;box-shadow:3px 3px 0 var(--iso-sky-side)!important}
+  background:var(--iso-block)!important;border:1px solid var(--iso-ink-soft)!important;box-shadow:var(--iso-o-3x3) var(--iso-edge)!important}
+${T} .engineering-overlay .eng-dropzone{background:var(--iso-sky)!important;border:1.5px dashed var(--iso-frame)!important;box-shadow:var(--iso-o-3x3) var(--iso-sky-side)!important}
 ${T} .engineering-overlay .eng-dropzone:hover,${T} .engineering-overlay .eng-dropzone.dragging{background:var(--iso-sky-hover)!important}
-${T} .engineering-overlay .eng-warning{background:var(--iso-butter)!important;border:1px solid var(--iso-ink-soft)!important;color:var(--iso-ink)!important;box-shadow:2px 2px 0 var(--iso-butter-side)!important}
+${T} .engineering-overlay .eng-warning{background:var(--iso-butter)!important;border:1px solid var(--iso-ink-soft)!important;color:var(--iso-ink)!important;box-shadow:var(--iso-o-2x2) var(--iso-butter-side)!important}
 ${T} .engineering-overlay :is(.eng-error,.engineering-error,.proto-error){background:var(--iso-danger-bg)!important;border-color:var(--iso-danger-line)!important;color:var(--iso-danger-ink)!important}
-${T} .engineering-overlay .eng-chip{background:var(--iso-block)!important;border:1px solid var(--iso-ink-soft)!important;color:var(--fg2)!important;border-radius:6px!important;box-shadow:2px 2px 0 var(--iso-edge)!important}
-${T} .engineering-overlay .eng-chip.active{background:var(--iso-lilac)!important;border-color:var(--iso-frame)!important;color:var(--iso-ink)!important;box-shadow:2px 2px 0 var(--iso-lilac-side)!important}
-${T} .engineering-overlay .eng-chip.tone-ok.active{background:var(--iso-mint)!important;box-shadow:2px 2px 0 var(--iso-mint-side)!important}
-${T} .engineering-overlay .eng-chip.tone-error.active{background:var(--iso-danger-bg)!important;box-shadow:2px 2px 0 var(--iso-danger-line)!important}
+${T} .engineering-overlay .eng-chip{background:var(--iso-block)!important;border:1px solid var(--iso-ink-soft)!important;color:var(--fg2)!important;border-radius:var(--iso-r6)!important;box-shadow:var(--iso-o-2x2) var(--iso-edge)!important}
+${T} .engineering-overlay .eng-chip.active{background:var(--iso-lilac)!important;border-color:var(--iso-frame)!important;color:var(--iso-ink)!important;box-shadow:var(--iso-o-2x2) var(--iso-lilac-side)!important}
+${T} .engineering-overlay .eng-chip.tone-ok.active{background:var(--iso-mint)!important;box-shadow:var(--iso-o-2x2) var(--iso-mint-side)!important}
+${T} .engineering-overlay .eng-chip.tone-error.active{background:var(--iso-danger-bg)!important;box-shadow:var(--iso-o-2x2) var(--iso-danger-line)!important}
 ${T} .engineering-overlay .eng-list article[data-tone]{border-left:3px solid var(--row)!important}
 ${T} .engineering-overlay :is(.eng-section-title h3,.eng-list article strong){color:var(--iso-ink)!important}
 
@@ -398,34 +419,64 @@ ${T} .engineering-overlay :is(.eng-section-title h3,.eng-list article strong){co
 /* ---------------------------------------------------------------- Studio overrides: Iso Draw's component language
    (ink rail selection, teal tabs, one lime primary action, calm chrome with extrusion shadows) */
 ${S} .topbar{box-shadow:0 1px 0 var(--iso-rule),0 3px 0 color-mix(in srgb,var(--iso-edge) 60%,transparent)!important}
-${S} :is(.left-rail,.right-rail) button.active{background:var(--iso-ink)!important;color:var(--bg)!important;border-color:var(--iso-ink)!important;box-shadow:1px 2px 0 var(--iso-edge-strong)!important}
-${S} .rail-cap{background:var(--iso-brand)!important;color:var(--iso-brand-ink)!important;border:1px solid var(--iso-cta-edge)!important;box-shadow:2px 2px 0 var(--iso-cta-edge)!important}
-${S} .subtab.active{background:var(--iso-block)!important;color:var(--fg)!important;border-color:var(--iso-frame)!important;box-shadow:inset 0 -2px 0 var(--accent),1px 2px 0 var(--iso-edge)!important}
+${S} .rail-cap{background:var(--iso-brand)!important;color:var(--iso-brand-ink)!important;border:1px solid var(--iso-cta-edge)!important;box-shadow:var(--iso-o-2x2) var(--iso-cta-edge)!important}
 ${S} .subtab .cnt:not(:empty){background:var(--bg3)!important;border-color:var(--iso-frame)!important}
-${S} .rtab.active{box-shadow:inset 0 3px 0 var(--accent),1px 2px 0 var(--iso-edge)!important}
-${S} :is(.node.sel,.node.active){background:color-mix(in srgb,var(--accent) 13%,var(--bg))!important;box-shadow:inset 3px 0 0 var(--accent)!important}
-${S} :is(.cselect-opt,.menu>button,.method-option,.acct-item,.theme-opt):is(:hover,:focus-visible){background:var(--bg3)!important}
-${S} :is(.btn.primary,.send-button,#send){background:var(--iso-brand)!important;color:var(--iso-brand-ink)!important;border:1px solid var(--iso-cta-edge)!important;box-shadow:2px 2px 0 var(--iso-cta-edge)!important;font-weight:700}
-${S} :is(.btn.primary,.send-button,#send):hover{background:var(--iso-brand-2)!important;box-shadow:3px 3px 0 var(--iso-cta-edge)!important}
-${S} :is(.btn.primary,.send-button,#send):active{transform:translate(1px,1px);box-shadow:1px 1px 0 var(--iso-cta-edge)!important}
-${S} #aewAdmin .aa-btn.primary{background:var(--iso-brand)!important;color:var(--iso-brand-ink)!important;border-color:var(--iso-cta-edge)!important;box-shadow:2px 2px 0 var(--iso-cta-edge)!important}
+${S} :is(.btn.primary,.send-button,#send){background:var(--iso-brand)!important;color:var(--iso-brand-ink)!important;border:1px solid var(--iso-cta-edge)!important;box-shadow:var(--iso-o-2x2) var(--iso-cta-edge)!important;font-weight:700}
+${S} :is(.btn.primary,.send-button,#send):hover{background:var(--iso-brand-2)!important;box-shadow:var(--iso-o-3x3) var(--iso-cta-edge)!important}
+${S} :is(.btn.primary,.send-button,#send):active{transform:translate(1px,1px);box-shadow:var(--iso-o-1x1) var(--iso-cta-edge)!important}
+${S} #aewAdmin .aa-btn.primary{background:var(--iso-brand)!important;color:var(--iso-brand-ink)!important;border-color:var(--iso-cta-edge)!important;box-shadow:var(--iso-o-2x2) var(--iso-cta-edge)!important}
 ${S} #aewAdmin .aa-btn.primary:hover{background:var(--iso-brand-2)!important}
-${S} .urlwrap{border:1px solid var(--iso-frame)!important;box-shadow:2px 3px 0 var(--iso-edge)!important}
-${S} .urlwrap:focus-within{border-color:var(--accent)!important;box-shadow:2px 3px 0 color-mix(in srgb,var(--accent) 45%,var(--iso-edge))!important}
+${S} .urlwrap{border:1px solid var(--iso-frame)!important;box-shadow:var(--iso-o-2x3) var(--iso-edge)!important}
+${S} .urlwrap:focus-within{border-color:var(--accent)!important;box-shadow:var(--iso-o-2x3) color-mix(in srgb,var(--accent) 45%,var(--iso-edge))!important}
 ${S} #methodButton{border-right:1px solid var(--iso-frame)!important}
-${S} :is(.cselect-menu,.menu,.sugg,.theme-menu,.acct-menu,.bell-menu,.method-menu){border:1px solid var(--iso-frame)!important;box-shadow:3px 4px 0 var(--iso-edge-strong),6px 10px 22px rgba(0,0,0,.12)!important}
-${S} :is(.modal,.modal-card,.dialog),${S} .engineering-overlay>section,${S} #aewAdmin .aa-shell{border:1px solid var(--iso-frame)!important;box-shadow:5px 6px 0 var(--iso-edge-strong),14px 22px 44px rgba(0,0,0,.17)!important}
-${S} .toast{border:1px solid var(--iso-frame)!important;box-shadow:3px 4px 0 var(--iso-edge-strong)!important}
+${S} :is(.cselect-menu,.menu,.sugg,.theme-menu,.acct-menu,.bell-menu,.method-menu){border:1px solid var(--iso-frame)!important;box-shadow:var(--iso-o-3x4) var(--iso-edge-strong),6px 10px 22px rgba(0,0,0,.12)!important}
+${S} :is(.modal,.modal-card,.dialog),${S} .engineering-overlay>section,${S} #aewAdmin .aa-shell{border:1px solid var(--iso-frame)!important;box-shadow:var(--iso-o-5x6) var(--iso-edge-strong),14px 22px 44px rgba(0,0,0,.17)!important}
+${S} .toast{border:1px solid var(--iso-frame)!important;box-shadow:var(--iso-o-3x4) var(--iso-edge-strong)!important}
 ${S} :is(.left-rail,.right-rail){border-color:var(--iso-rule)!important}
-${S} .brand-mark{box-shadow:1px 2px 0 var(--iso-edge-strong)!important;border-color:var(--iso-frame)!important}
+/* the workspace chip in the top bar is a raised card like Iso Draw's, not a square tile */
+${S} .studio-identity{border-radius:var(--iso-r10)!important;border-left-width:1px!important}
+/* the tabs of a dialog read like Iso Draw's panel tabs (Shapes · Layers · Comments): text with a teal underline, not a
+   row of separate buttons */
+${S} .ws-settings-tabs{gap:2px;padding-bottom:0;border-bottom:1px solid var(--line)!important}
+${S} .ws-settings-tabs :is(.ws-settings-tab,#_){background:transparent!important;border:0!important;border-bottom:2px solid transparent!important;border-radius:var(--iso-r6) var(--iso-r6) 0 0!important;
+  box-shadow:none!important;transform:none;margin-bottom:-1px;padding:6px 10px;font-size:12px;font-weight:600!important;color:var(--fg3)!important}
+${S} .ws-settings-tabs :is(.ws-settings-tab,#_):hover{color:var(--fg)!important;background:color-mix(in srgb,var(--iso-asoft) 55%,transparent)!important}
+${S} .ws-settings-tabs :is(.ws-settings-tab,#_).active{color:var(--iso-on-ink)!important;border-bottom-color:var(--accent)!important;background:transparent!important}
+${S} .brand-mark{box-shadow:var(--iso-o-1x2) var(--iso-edge-strong)!important;border-color:var(--iso-frame)!important}
 /* Iso Studio: buttons, tabs and lists move like Iso Draw's — hover lifts the block and edges it with the accent,
    pressing pushes it in; the selected item is teal with an ink-less offset edge */
-${S} :is(.btn,.mini,.pro-action,.command-hint,#aewAdmin .aa-btn):not(.primary):not(.danger):not(:disabled):hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--line2))!important;box-shadow:2px 3px 0 var(--iso-edge-strong)!important}
+${S} :is(.btn,.mini,.pro-action,.command-hint,#aewAdmin .aa-btn):not(.primary):not(.danger):not(:disabled):hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--line2))!important;box-shadow:var(--iso-o-2x3) var(--iso-edge-strong)!important}
 ${S} :is(.btn,.mini,.pro-action,.command-hint,#aewAdmin .aa-btn):not(:disabled):active{transform:translate(0,1px);box-shadow:0 0 0 var(--iso-edge)!important}
-${S} :is(.subtab.active,#aewAdmin .aa-tabs button.on,#aewAdmin .aa-pills button.on,.engineering-overlay .eng-chip.active){color:var(--aew-accent-text)!important}
-${S} #aewAdmin .aa-nav button:hover{background:var(--iso-lilac)!important;color:var(--aew-accent-text)!important;box-shadow:inset 3px 0 0 var(--accent)!important}
-${S} :is(.iconbtn,:is(.left-rail,.right-rail) button):not(.active):hover{background:var(--iso-lilac)!important;color:var(--aew-accent-text)!important;border-color:var(--iso-lilac-side)!important}
-${S} #aewAdmin .aa-uform{box-shadow:3px 4px 0 var(--iso-edge-strong)!important}
+${S} #aewAdmin .aa-nav button:hover{background:var(--iso-asoft)!important;color:var(--iso-on-ink)!important;box-shadow:inset 3px 0 0 var(--accent)!important}
+${S} :is(.iconbtn,:is(.left-rail,.right-rail) button):not(.active):hover{background:var(--iso-asoft)!important;color:var(--iso-on-ink)!important;border-color:transparent!important}
+
+/* ---------------------------------------------------------------- Selected, pressed and focused: Iso Draw's colours
+   (apps/diagram/src/styles/parts/06-theme.css). Four kinds of "chosen", each as Iso Draw draws it:
+     rail tool   .rb.on          deep teal block, white icon, a teal-tinted edge
+     text tab    .tabs .on       teal-ink text over a 2px teal underline
+     pill / seg  .seg .on, page  the raised block, teal-ink text, teal outline
+     list row    layer / option  pale teal, teal-ink text (tree rows: a 3px teal bar on the left)
+   Pressing anything tints it teal and pushes it 1px down; a field in focus has a teal border and a soft teal ring. */
+${S} :is(.left-rail button.active,.right-rail button.active,#_){background:var(--iso-sel-bg)!important;color:var(--iso-sel-fg)!important;
+  border-color:var(--iso-sel-bg)!important;box-shadow:var(--iso-o-2x3) color-mix(in srgb,var(--accent) 35%,var(--iso-edge))!important}
+${S} :is(.foot-tabs button.active,.rr-tab.active,.fp-io-tab.active,.flow-runlogs-detail-tabs button.active,.fdbg-tabs button.active,
+  #aewAdmin .aa-tabs button.on,#_){color:var(--iso-on-ink)!important;background:transparent!important;box-shadow:inset 0 -2px 0 var(--accent)!important}
+${S} :is(.subtab.active,.rtab.active,.viewsel button.active,.fseg button.active,.eng-segment button.active,.flow-runlogs-viewtoggle button.active,
+  .mini.on,.sumbtn.on,.ai-ctx-chip.on,.engineering-overlay .eng-chip.active,#aewAdmin .aa-pills button.on,.fp-bp-toggle.on,#_){
+  background:var(--iso-block)!important;color:var(--iso-on-ink)!important;border-color:var(--iso-aline)!important;box-shadow:var(--iso-o-1x2) var(--iso-edge)!important;font-weight:600}
+${S} :is(.cselect-opt.selected,.method-option.selected,.rd-opt.selected,.theme-opt.active,.sugg .srow.sel,.cmdk-item.active,.condition-suggest-item.active,
+  .coll-contract-item.active,.ai-convo-item.active,.diff-item.sel,.tab-overflow-item.active,.oapi-step.active,[role=option][aria-selected=true],#_){
+  background:var(--iso-asoft)!important;color:var(--iso-on-ink)!important}
+${S} :is(.node.sel,.node.active,.env-node.active,.eng-nav-child.active,.eng-nav-parent.active,.flow-runlogs-row.selected,.flow-node.active,.fnode.selected,#_){
+  background:var(--iso-asoft)!important;color:var(--iso-on-ink)!important;box-shadow:inset 3px 0 0 var(--accent)!important}
+${S} :is(.cselect-opt,.menu>button,.method-option,.acct-item,.theme-opt,.cmdk-item,.tab-overflow-item):is(:hover,:focus-visible):not(.selected):not(.active){
+  background:color-mix(in srgb,var(--iso-asoft) 70%,transparent)!important;color:var(--iso-on-ink)!important}
+${S} :is(.foot-tabs button,.subtab,.rtab,.rr-tab,.fp-io-tab):not(.active):hover{color:var(--fg)!important;background:color-mix(in srgb,var(--iso-asoft) 55%,transparent)!important}
+${S} :is(.iconbtn,.left-rail button,.right-rail button,.subtab,.rtab,.foot-tabs button,.rr-tab,.ws-settings-tab,.cselect-opt,.method-option,.mini,.node,.env-node):not(:disabled):active{
+  background:color-mix(in srgb,var(--accent) 22%,var(--iso-asoft))!important;color:var(--iso-on-ink)!important;transform:translateY(1px)}
+${S} :is(.switch.on,.toggle.on) :is(.knob,.track,i){border-color:var(--accent)}
+${S} :is(${FIELDS.split(',').map(f => f + ':focus').join(',')}){border-color:var(--accent)!important;outline:3px solid color-mix(in srgb,var(--accent) 16%,transparent)!important;outline-offset:0}
+${S} #aewAdmin .aa-uform{box-shadow:var(--iso-o-3x4) var(--iso-edge-strong)!important}
 ${SI} .waiting::before,${SI} .res-loading .spinner{filter:brightness(.82) saturate(.85)}
 ${SI} img,${SI} .uiImage{opacity:.95}
 `;
