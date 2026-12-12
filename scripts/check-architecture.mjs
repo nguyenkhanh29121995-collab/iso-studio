@@ -51,12 +51,12 @@ const MODULES = {
       ['domain', ['domain/**', 'shared/**', 'access.ts', 'settings.ts', 'shapeCatalog.ts', 'shapeDefaults.ts', 'shapeRules.ts',
         'textmerge.ts', 'ymodel.ts', 'chunks.ts', 'sessionSecurity.ts', 'mcp/executor.ts', 'mcp/nodeFactory.ts']],
       // ports (store/types.ts, cache/types.ts) are the application's: adapters implement them
-      ['application', ['store/types.ts', 'cache/types.ts', 'mcp/service.ts', 'ops.ts', 'personal.ts', 'studio.ts',
+      ['application', ['application/**', 'store/types.ts', 'cache/types.ts', 'mcp/service.ts', 'ops.ts', 'personal.ts', 'studio.ts',
         'backup.ts', 'adminChanges.ts', 'adminMonitor.ts', 'auth.ts', 'totp.ts', 'blobs.ts', 'secrets.ts']],
       ['infrastructure', ['store/**', 'cache/**', 'bus.ts', 'mail.ts', 'ldap.ts', 'oidc.ts', 'saml.ts', 'oauth.ts',
         'ai.ts', 'backupStore.ts', 'events.ts', 'instances.ts', 'migrate.ts']],
       ['interface', ['routes/**', 'app.ts', 'http.ts', 'presence.ts', 'collab.ts']],
-      ['main', ['main.ts', 'config.ts']],
+      ['main', ['main.ts', 'config.ts', 'compose.ts']],
     ],
   },
   'api-engine': {

@@ -7,17 +7,18 @@ import { createHash } from 'node:crypto';
 import type { Cache } from './cache/types.js';
 import type { BackupCounts, Store } from './store/types.js';
 import { backupText, checkSummary, decodeUpload, gzipChunks, parseBackup, summarizeBackup } from './backup.js';
-import type { Mailer } from './mail.js';
 import { ldapReady, type AppSettings } from './settings.js';
-import { ldapDirectoryStatus, explainLdapError } from './ldap.js';
-import { backupName, folderTarget, s3Target, type BackupObject, type BackupTarget } from './backupStore.js';
+import { backupName } from './backup.js';
+import type { BackupObject, BackupTarget, BackupTargets, Directory, Mailer } from './application/ports.js';
 
 export interface OpsDeps {
   store: Store; cache: Cache; mailer: Mailer;
+  /** where backups go, from the settings (application/ports.ts) */
+  backupTarget: BackupTargets;
+  /** the company directory, for the LDAP clean-up */
+  directory: Directory;
   settings: () => Promise<AppSettings>;
   now: () => number;
-  /** BACKUP_DIR (folder backups live under it) */
-  backupDir: string;
   flush?: () => Promise<void>;
   signOutEverywhere: (userId: string, why?: 'admin' | 'locked') => Promise<void>;
   isEnvAdmin: (email: string) => boolean;
@@ -63,7 +64,7 @@ export function createOps(d: OpsDeps) {
   const claim = async (key: string, ttl: number) => { try { return (await cache.incr('ops:lock:' + key, ttl)) === 1; } catch { return true; } };
 
   /* ------------------------------------------------------------ backups */
-  const target = (s: AppSettings): BackupTarget => s.backup.target === 's3' ? s3Target(s.backup.s3) : folderTarget(d.backupDir, s.backup.folder);
+  const target = d.backupTarget;
 
   /** read a stored backup back as a stream: same bytes (SHA-256), unpacks, complete, rows as announced */
   async function verify(t: BackupTarget, name: string, sha?: string) {
@@ -142,7 +143,7 @@ export function createOps(d: OpsDeps) {
     try {
       if (!ldapReady(s)) return (lastLdap = { ...base, ok: false, error: 'LDAP sign-in is not set up' });
       const ids = await store.listIdentities('ldap');
-      const status = await ldapDirectoryStatus(s.ldap, ids.map((x) => x.subject));
+      const status = await d.directory.status(s.ldap, ids.map((x) => x.subject));
       const bad = ids.filter((x) => status.get(x.subject) && status.get(x.subject) !== 'ok');
       base.checked = ids.length;
       // a filter or base DN mistake would make everyone look gone: refuse to lock half the company
@@ -160,7 +161,7 @@ export function createOps(d: OpsDeps) {
       }
       lastLdap = base;
     } catch (e) {
-      lastLdap = { ...base, ok: false, error: explainLdapError(e, s.ldap) };
+      lastLdap = { ...base, ok: false, error: d.directory.explain(e, s.ldap) };
     }
     if (!dryRun) await memo('ldap:last', lastLdap);
     return lastLdap;

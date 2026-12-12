@@ -3,7 +3,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { it } from 'node:test';
 import { WebSocket } from 'ws';
-import { createApp, defaultConfig } from '../src/app.js';
+import { createStudioApp as createApp, defaultConfig } from '../src/compose.js';
 import { attachPresence } from '../src/presence.js';
 import { MemoryCache } from '../src/cache/memory.js';
 import { MemoryStore } from '../src/store/memory.js';

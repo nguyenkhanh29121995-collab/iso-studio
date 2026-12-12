@@ -8,7 +8,7 @@ import { createSocket } from 'node:dgram';
 import { createServer, type AddressInfo, type Server } from 'node:http';
 import { after, before, describe, it } from 'node:test';
 import pg from 'pg';
-import { createApp, defaultConfig } from '../src/app.js';
+import { createStudioApp as createApp, defaultConfig } from '../src/compose.js';
 import { blobKey } from '../src/blobs.js';
 import { MemoryCache } from '../src/cache/memory.js';
 import { parseFilter } from '../src/routes/scim.js';

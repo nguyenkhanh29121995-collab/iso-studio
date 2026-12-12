@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createServer, type Server } from 'node:http';
 import { createServer as createTcpServer, type AddressInfo, type Server as TcpServer } from 'node:net';
 import { after, before, describe, it } from 'node:test';
-import { createApp, defaultConfig } from '../src/app.js';
+import { createStudioApp as createApp, defaultConfig } from '../src/compose.js';
 import { MemoryCache } from '../src/cache/memory.js';
 import { MemoryStore } from '../src/store/memory.js';
 import { base32Encode, hotp, totpAt, verifyTotp } from '../src/totp.js';

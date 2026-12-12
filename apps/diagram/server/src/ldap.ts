@@ -3,6 +3,7 @@
  *  are read. Nothing is stored except what the app keeps for any account. */
 import { Client, InvalidCredentialsError, NoSuchObjectError, type ClientOptions } from 'ldapts';
 import type { AppSettings } from './settings.js';
+import type { Directory } from './application/ports.js';
 
 export type LdapSettings = AppSettings['ldap'];
 export interface LdapUser { dn: string; username: string; email: string | null; name: string; groups: string[] }
@@ -148,6 +149,9 @@ export async function ldapCheck(c: LdapSettings, username = '', password = ''): 
 /** Directory clean-up: is each of these entries (DNs, as stored for linked accounts) still there,
  *  inside the base DN, and not disabled (Active Directory userAccountControl bit 2)? Read with the
  *  service account, one base-scope lookup per entry. Network trouble throws: then nothing is known. */
+/** the Directory port (application/ports.ts) over LDAP */
+export const ldapDirectory: Directory = { status: (c, dns) => ldapDirectoryStatus(c, dns), explain: (e, c) => explainLdapError(e, c) };
+
 export async function ldapDirectoryStatus(c: LdapSettings, dns: string[], timeout = 8000): Promise<Map<string, 'ok' | 'gone' | 'disabled'>> {
   const out = new Map<string, 'ok' | 'gone' | 'disabled'>();
   const base = c.baseDn.trim().toLowerCase().replace(/\s*,\s*/g, ',');

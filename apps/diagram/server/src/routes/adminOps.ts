@@ -8,7 +8,7 @@ import { randomBytes } from 'node:crypto';
 import { EMAIL_RE, hashPassword, newId, passwordProblem, sha256 } from '../auth.js';
 import type { Cache } from '../cache/types.js';
 import { HttpError, Reply, type Ctx, type Router } from '../http.js';
-import type { Mailer } from '../mail.js';
+import type { Mailer } from '../application/ports.js';
 import { applyAllOverrides, flattenFeatures, publicConfig, sanitizeSettings, sanitizeUserOverrides, shapeLayers, templateLayers, type AppSettings, type UserOverrides } from '../settings.js';
 import type { Store, User, UserRole } from '../store/types.js';
 import type { Perm, StaffRole } from './admin.js';

@@ -12,6 +12,10 @@ import { createGunzip, createGzip } from 'node:zlib';
 import { RAW_DATA, type BackupCounts, type BackupDump, type BackupReader, type BackupSection, type Store } from './store/types.js';
 
 /** written in this order — also the order a restore needs: accounts and groups before what they own */
+/** the name of a backup file: the time it was made, in UTC */
+export const BACKUP_NAME = /^isodraw-backup-\d{4}-\d{2}-\d{2}-\d{2}-\d{2}-\d{2}\.json\.gz$/;
+export const backupName = (at: number) => `isodraw-backup-${new Date(at).toISOString().slice(0, 19).replace(/[:T]/g, '-')}.json.gz`;
+
 export const BACKUP_SECTIONS: readonly BackupSection[] = ['users', 'groups', 'groupMembers', 'projects', 'versions', 'shares', 'members', 'projectGroups', 'pageLocks', 'userSettings', 'prefs', 'orgAssets', 'blobs', 'apiTokens', 'webhooks'];
 const SECTION_SET = new Set<string>(BACKUP_SECTIONS);
 /** every backup since v1.5 has these (the later sections are optional) */

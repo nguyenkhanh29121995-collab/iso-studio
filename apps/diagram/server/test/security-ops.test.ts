@@ -9,7 +9,7 @@ import { inflateRawSync, gunzipSync } from 'node:zlib';
 import { after, before, describe, it } from 'node:test';
 import ldap from 'ldapjs';
 import { SignedXml } from 'xml-crypto';
-import { createApp, defaultConfig, type AppConfig } from '../src/app.js';
+import { createStudioApp as createApp, defaultConfig, type AppConfig } from '../src/compose.js';
 import { MemoryCache } from '../src/cache/memory.js';
 import { MemoryStore } from '../src/store/memory.js';
 import { secretBox } from '../src/secrets.js';

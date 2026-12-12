@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createServer, type AddressInfo, type Server } from 'node:http';
 import { after, before, describe, it } from 'node:test';
 import ldap from 'ldapjs';
-import { createApp, defaultConfig } from '../src/app.js';
+import { createStudioApp as createApp, defaultConfig } from '../src/compose.js';
 import { MemoryCache } from '../src/cache/memory.js';
 import { MemoryStore } from '../src/store/memory.js';
 import { escapeFilter, firstRdn } from '../src/ldap.js';

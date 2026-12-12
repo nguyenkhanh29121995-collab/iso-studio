@@ -14,7 +14,7 @@ import pg from 'pg';
 import * as sync from 'y-protocols/sync';
 import * as Y from 'yjs';
 import { WebSocket } from 'ws';
-import { createApp, defaultConfig } from '../src/app.js';
+import { createStudioApp as createApp, defaultConfig } from '../src/compose.js';
 import { pgBus } from '../src/bus.js';
 import { MemoryCache } from '../src/cache/memory.js';
 import { createCollab } from '../src/collab.js';

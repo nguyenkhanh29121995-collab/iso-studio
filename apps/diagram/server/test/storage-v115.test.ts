@@ -9,7 +9,7 @@ import * as decoding from 'lib0/decoding';
 import * as encoding from 'lib0/encoding';
 import * as sync from 'y-protocols/sync';
 import * as Y from 'yjs';
-import { createApp, defaultConfig } from '../src/app.js';
+import { createStudioApp as createApp, defaultConfig } from '../src/compose.js';
 import { MemoryCache } from '../src/cache/memory.js';
 import { createCollab, MSG_PREVIEW } from '../src/collab.js';
 import { MemoryStore } from '../src/store/memory.js';

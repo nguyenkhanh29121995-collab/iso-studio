@@ -6,7 +6,7 @@ import { newId } from '../auth.js';
 import type { Cache } from '../cache/types.js';
 import { HttpError, Reply, type Ctx, type Router } from '../http.js';
 import type { InstanceBeat } from '../instances.js';
-import type { Mailer } from '../mail.js';
+import type { Mailer } from '../application/ports.js';
 import { buildPersonalExport, fileSafe } from '../personal.js';
 import type { AppSettings } from '../settings.js';
 import type { ProjectRow, Store, User } from '../store/types.js';

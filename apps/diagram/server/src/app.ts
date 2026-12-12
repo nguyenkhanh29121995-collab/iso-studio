@@ -22,7 +22,7 @@ import { importApiAccounts, isStudioMember, studioEmail, type ApiAccount } from 
 import { authorizeUrl, fetchProfile, isOAuthProvider, type OAuthClient, type OAuthProviderName } from './oauth.js';
 import * as oidc from './oidc.js';
 import { LdapAuthError, ldapAuthenticate, type LdapUser } from './ldap.js';
-import { createMailer, type Mailer } from './mail.js';
+import type { AppAdapters, Mailer } from './application/ports.js';
 import { registerAdminRoutes } from './routes/admin.js';
 import { registerOrgRoutes } from './routes/org.js';
 import { registerAdminOps } from './routes/adminOps.js';
@@ -125,7 +125,7 @@ const MAINTENANCE_OPEN = /^\/api\/(auth\/(login|logout|login\/2fa|oauth|oidc|lda
 /** v1.22: what a person who must choose a new password may still call */
 const MUST_CHANGE_OPEN = /^\/api\/(auth\/|config$|health$|client-errors$|branding\/|me\/prefs$)/;
 
-export function createApp(baseStore: Store, cache: Cache, cfg: AppConfig, projectChanged: (project: string, version: number, change?: { by: string; byId: string; label: string; at: number }) => void = () => undefined) {
+export function createApp(baseStore: Store, cache: Cache, cfg: AppConfig, projectChanged: (project: string, version: number, change?: { by: string; byId: string; label: string; at: number }) => void = () => undefined, adapters: AppAdapters) {
   const now = cfg.now ?? (() => Date.now());
   const r = new Router();
   // secrets typed into the Admin panel are sealed in the database (SECRETS_KEY), clear in memory;
@@ -603,7 +603,7 @@ export function createApp(baseStore: Store, cache: Cache, cfg: AppConfig, projec
     await setSession(c, user.id, undefined, 'register');
     return new Reply(201, { user: publicUser(user), verification: user.verifiedAt ? 'auto' : 'sent' });
   });
-  const mailer: Mailer = createMailer(cfg.smtpUrl, cfg.mailFrom ?? 'Iso Draw Studio <no-reply@isodraw.local>');
+  const mailer: Mailer = adapters.mailer;
   const appOrigin = (c: Ctx) => {
     const proto = cfg.trustProxy && typeof c.req.headers['x-forwarded-proto'] === 'string' ? c.req.headers['x-forwarded-proto'] : undefined;
     return cfg.publicUrl || `${proto ?? 'http'}://${c.req.headers.host ?? 'localhost'}`;
@@ -1679,7 +1679,7 @@ export function createApp(baseStore: Store, cache: Cache, cfg: AppConfig, projec
     return { role, lockedPages: await lockedFor(p, userId, role) };
   };
   // background jobs: automatic backups, LDAP clean-up, alerts (Admin → Backup / Sign-in / Alerts)
-  const ops = createOps({ store, cache, mailer, settings, now, backupDir: cfg.backupDir ?? 'backups', flush: async () => { await cfg.collab?.flushAll(); },
+  const ops = createOps({ store, cache, ...adapters, settings, now, flush: async () => { await cfg.collab?.flushAll(); },
     signOutEverywhere, isEnvAdmin: envAdmin, appName: async () => (await settings()).branding.appName, publicUrl: cfg.publicUrl });
   opsRef = ops;
   registerAdminJobs({ r, ops, json, needAdmin, audit, secrets: () => store.secretsReport(), backupDir: cfg.backupDir ?? 'backups' });

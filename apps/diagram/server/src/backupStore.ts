@@ -11,16 +11,9 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { AppSettings } from './settings.js';
 
-export interface BackupObject { name: string; size: number; at: number }
-export interface Written { size: number; sha256: string }
-export interface BackupTarget {
-  readonly where: string;
-  /** store a backup from a stream of bytes; it only appears under its name once complete */
-  write(name: string, src: AsyncIterable<Buffer>): Promise<Written>;
-  read(name: string): Promise<{ stream: AsyncIterable<Buffer>; size: number | null }>;
-  list(): Promise<BackupObject[]>;
-  remove(name: string): Promise<void>;
-}
+import type { BackupObject, BackupTarget, BackupTargets } from './application/ports.js';
+import { BACKUP_NAME } from './backup.js';
+export type { BackupObject, BackupTarget, Written } from './application/ports.js';
 /** pass bytes through while hashing and counting them */
 function tally(src: AsyncIterable<Buffer>) {
   const hash = createHash('sha256');
@@ -29,8 +22,9 @@ function tally(src: AsyncIterable<Buffer>) {
   return t;
 }
 
-export const BACKUP_NAME = /^isodraw-backup-\d{4}-\d{2}-\d{2}-\d{2}-\d{2}-\d{2}\.json\.gz$/;
-export const backupName = (at: number) => `isodraw-backup-${new Date(at).toISOString().slice(0, 19).replace(/[:T]/g, '-')}.json.gz`;
+/** the target the admin's settings name: S3, or a folder under BACKUP_DIR */
+export const backupTargets = (backupDir: string): BackupTargets => (s) =>
+  s.backup.target === 's3' ? s3Target(s.backup.s3) : folderTarget(backupDir, s.backup.folder);
 
 /* ------------------------------------------------------------------ folder */
 export function folderTarget(root: string, sub: string): BackupTarget {

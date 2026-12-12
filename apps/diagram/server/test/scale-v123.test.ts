@@ -11,7 +11,7 @@ import { createServer, type AddressInfo, type IncomingMessage, type Server } fro
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { after, before, describe, it } from 'node:test';
 import pg from 'pg';
-import { createApp, defaultConfig } from '../src/app.js';
+import { createStudioApp as createApp, defaultConfig } from '../src/compose.js';
 import { BackupScanner, backupJson, collectBackup, decodeUpload, gzipChunks, parseBackup, restoreBackup, summarizeBackup, type BackupEvent } from '../src/backup.js';
 import { folderTarget, s3Target } from '../src/backupStore.js';
 import { MemoryCache } from '../src/cache/memory.js';

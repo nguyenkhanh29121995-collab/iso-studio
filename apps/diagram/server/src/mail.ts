@@ -12,10 +12,8 @@
 import { createConnection, type Socket } from 'node:net';
 import { connect as tlsConnect } from 'node:tls';
 
-export interface Mailer {
-  kind: 'smtp' | 'console';
-  send(to: string, subject: string, text: string): Promise<void>;
-}
+import type { Mailer } from './application/ports.js';
+export type { Mailer } from './application/ports.js';
 
 const CRLF = '\r\n';
 

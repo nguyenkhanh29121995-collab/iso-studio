@@ -10,7 +10,7 @@ import * as encoding from 'lib0/encoding';
 import * as sync from 'y-protocols/sync';
 import * as Y from 'yjs';
 import { WebSocket } from 'ws';
-import { createApp, defaultConfig } from '../src/app.js';
+import { createStudioApp as createApp, defaultConfig } from '../src/compose.js';
 import { createCollab } from '../src/collab.js';
 import { FrameAssembler, splitFrame } from '../src/chunks.js';
 import { attachPresence } from '../src/presence.js';

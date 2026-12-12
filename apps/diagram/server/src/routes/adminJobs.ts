@@ -3,7 +3,7 @@ import type { Router, Ctx } from '../http.js';
 import { HttpError, Streamed } from '../http.js';
 import type { Ops } from '../ops.js';
 import type { SecretsReport } from '../secrets.js';
-import { BACKUP_NAME } from '../backupStore.js';
+import { BACKUP_NAME } from '../backup.js';
 
 export interface JobsDeps {
   r: Router; ops: Ops;

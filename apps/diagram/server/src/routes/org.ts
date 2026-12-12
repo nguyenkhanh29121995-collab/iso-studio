@@ -6,7 +6,7 @@
  *  assigned to (admins always see everything). */
 import { newId } from '../auth.js';
 import { HttpError, type Ctx, type Router } from '../http.js';
-import type { Mailer } from '../mail.js';
+import type { Mailer } from '../application/ports.js';
 import { peopleWithAccess } from './sharing.js';
 import type { NotificationRow, OrgAssetMeta, OrgAssetRow, ProjectRow, Role, Store } from '../store/types.js';
 

@@ -1,5 +1,5 @@
 import { createServer } from 'node:http';
-import { createApp } from './app.js';
+import { createStudioApp } from './compose.js';
 import { MemoryCache } from './cache/memory.js';
 import { RedisCache } from './cache/redis.js';
 import type { Cache } from './cache/types.js';
@@ -33,7 +33,7 @@ const bus = env.redisUrl ? redisBus(env.redisUrl) : env.store === 'postgres' ? p
 env.app.adminBus = bus;
 env.app.collab = createCollab(store, { bus });
 let notifyPresence: (project: string, version: number, change?: { by: string; byId: string; label: string; at: number }) => void = () => undefined;
-const server = createServer(createApp(store, cache, env.app, (project, version, change) => notifyPresence(project, version, change)));
+const server = createServer(createStudioApp(store, cache, env.app, (project, version, change) => notifyPresence(project, version, change)));
 const presence = attachPresence(server, store, env.app, bus);
 notifyPresence = presence.publish;
 env.app.presenceStats = presence.stats;

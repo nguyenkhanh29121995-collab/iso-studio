@@ -12,7 +12,7 @@ import * as sync from 'y-protocols/sync';
 import * as Y from 'yjs';
 import { WebSocket } from 'ws';
 import { changedLockedPages, effectiveRole, keepLockedPages, lockedPagesFor, mayEditPage, restoreLockedPages, scopeOf } from '../src/access.js';
-import { createApp, defaultConfig } from '../src/app.js';
+import { createStudioApp as createApp, defaultConfig } from '../src/compose.js';
 import { MemoryCache } from '../src/cache/memory.js';
 import { FrameAssembler, splitFrame } from '../src/chunks.js';
 import { createCollab } from '../src/collab.js';
