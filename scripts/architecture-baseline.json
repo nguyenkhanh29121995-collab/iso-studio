@@ -1,7 +1,7 @@
 {
   "note": "Known breaks of the dependency rule (docs/architecture.md) and counters that may only go down. Written by: node scripts/check-architecture.mjs --write. Shrink it; never grow it.",
   "counters": {
-    "api-engine: lines of _legacy.py": 12233,
+    "api-engine: lines of _legacy.py": 12173,
     "api-workspace: lines of runtime/workspaceRuntime.js": 19604,
     "api-workspace: scripts in public/ (loaded globally by index.html)": 57,
     "api-workspace: public scripts that patch jQuery ajax": 8,
@@ -18,7 +18,6 @@
     "api-engine: docs/__init__.py (application) -> _legacy.py (legacy)",
     "api-engine: flows/__init__.py (application) -> _legacy.py (legacy)",
     "api-engine: imports/__init__.py (application) -> _legacy.py (legacy)",
-    "api-engine: knowledge/__init__.py (application) -> _legacy.py (legacy)",
     "api-engine: monitors/__init__.py (application) -> _legacy.py (legacy)",
     "api-engine: runner/assertions.py (application) -> _legacy.py (legacy)",
     "api-engine: runner/performance.py (application) -> _legacy.py (legacy)",

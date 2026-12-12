@@ -10832,76 +10832,6 @@ def fake_auto_detect_generator(column):
     return "word", {}
 
 
-def _knowledge_vault_dir(user_id):
-    safe = re.sub(r"[^A-Za-z0-9_.-]+", "_", str(user_id or "unknown"))
-    path = os.path.join(HERE, "knowledge_vault", safe)
-    os.makedirs(path, exist_ok=True)
-    return path
-
-
-def _knowledge_note_slug(title, nid):
-    base = re.sub(r"[^A-Za-z0-9._-]+", "-", str(title or "note").strip()).strip("-._") or "note"
-    return "%s--%s.md" % (base[:100], str(nid)[:12])
-
-
-def _knowledge_write_md(user_id, note):
-    root = _knowledge_vault_dir(user_id)
-    type_name = str(note.get("type") or "document")
-    folder_map = {
-        "document": "Documents", "concept": "Concepts", "idea": "Ideas",
-        "business_rule": "Business-Rules", "incident": "Incidents", "project": "Projects"
-    }
-    folder = os.path.join(root, folder_map.get(type_name, "Documents"))
-    os.makedirs(folder, exist_ok=True)
-    nid = str(note.get("id") or "")
-    # A note rename/type change must not leave an obsolete .md file behind.
-    if nid:
-        suffix = "--%s.md" % nid[:12]
-        for base, _dirs, names in os.walk(root):
-            for name in names:
-                if name.endswith(suffix):
-                    try:
-                        os.remove(os.path.join(base, name))
-                    except OSError:
-                        pass
-    path = os.path.join(folder, _knowledge_note_slug(note.get("title"), nid))
-    tags = note.get("tags") or []
-    lines = ["---", "id: %s" % note.get("id"), "type: %s" % type_name,
-             "title: %s" % str(note.get("title") or "").replace("\n", " "),
-             "tags: [%s]" % ", ".join('"%s"' % str(x).replace('"', '\\"') for x in tags), "---", "", str(note.get("body") or "")]
-    Path(path).write_text("\n".join(lines), encoding="utf-8")
-    return path
-
-
-# Knowledge Sync/Canvas lifecycle state is intentionally process-local for the
-# in-process HTTP server: one user cannot start multiple concurrent vault imports.
-# Persistence still remains the source of truth for notes/canvases/tombstones.
-_KNOWLEDGE_SYNC_LOCK = threading.RLock()
-_KNOWLEDGE_SYNCING = set()
-
-def _knowledge_note_md_candidates(user_id, nid):
-    root = _knowledge_vault_dir(user_id)
-    suffix = "--%s.md" % str(nid)[:12]
-    out = []
-    if os.path.isdir(root):
-        for base, _dirs, names in os.walk(root):
-            for name in names:
-                if name.lower().endswith(suffix.lower()):
-                    out.append(os.path.join(base, name))
-    return out
-
-def _knowledge_delete_md(user_id, nid):
-    for path in _knowledge_note_md_candidates(user_id, nid):
-        try:
-            os.remove(path)
-        except OSError:
-            pass
-
-def _knowledge_content_hash(body, title, ntype, tags):
-    payload = {"title": title or "", "type": ntype or "document",
-               "body": body or "", "tags": tags or []}
-    return hashlib.sha256(json.dumps(payload, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()
-
 HTTP_KEEPALIVE = os.environ.get("API_WORKSPACE_HTTP_KEEPALIVE", "1").strip().lower() not in ("0", "false", "no", "off")
 HTTP_KEEPALIVE_IDLE_SECONDS = float(os.environ.get("API_WORKSPACE_HTTP_IDLE_TIMEOUT", "75") or 75)
 HTTP_DRAIN_LIMIT = 1024 * 1024          # unread request bodies up to this size are drained, larger ones close
@@ -12230,3 +12160,13 @@ from .server import routes as _routes  # noqa: E402
 from .server import helpers as _helpers  # noqa: E402
 _helpers.bind(globals())
 _routes.bind(globals())
+
+# Knowledge has its own layers (domain/, application/, infrastructure/, server/routes/knowledge.py): wired here,
+# the composition root until main() moves out of this module
+from .server.routes import knowledge as _knowledge_routes  # noqa: E402
+from .application.knowledge import KnowledgeService  # noqa: E402
+from .infrastructure.knowledge_sql import SqlKnowledgeRepository  # noqa: E402
+from .infrastructure.knowledge_vault import FileVault  # noqa: E402
+_knowledge_routes.install(
+    KnowledgeService(SqlKnowledgeRepository(lambda: store), FileVault(os.path.join(HERE, "knowledge_vault"), LOCAL_TZ), clock=now_iso),
+    current_user_id)

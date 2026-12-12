@@ -10,7 +10,7 @@ import importlib
 import types
 
 NOT_HANDLED = object()
-GROUPS = ['featureflags', 'system', 'licensing', 'send', 'accounts', 'ai', 'workspace', 'search', 'monitoring', 'flows', 'knowledge', 'history', 'misc', 'runs']
+GROUPS = ['featureflags', 'system', 'licensing', 'send', 'accounts', 'ai', 'workspace', 'search', 'monitoring', 'flows', 'history', 'misc', 'runs']
 
 
 def bind(namespace):
