@@ -27,20 +27,20 @@ export const ADMIN_GROUPS: AdminGroup[] = ['Accounts', 'API module', 'Draw modul
 
 export const adminItem = (id?: string): AdminItem => ADMIN_ITEMS.find((i) => i.id === id) ?? ADMIN_ITEMS[0];
 
-/** the item on screen, so moving to another module's item closes the panel in the first one */
-let shown: AdminItem | null = null;
+/** the modules whose admin panel is open. Moving to another module's item keeps the first one's panel open behind
+ *  its hidden frame: closing it made coming back open it from nothing (settings, accounts and the live stream read
+ *  again on every click between the API and Draw items). Leaving the admin page closes them all. */
+const opened = new Set<App>();
 
 export function showAdmin(id?: string): AdminItem {
   const item = adminItem(id);
-  if (shown && shown.app !== item.app) send(shown.app, { type: 'studio:admin-close' });
   mount(item.app);
   send(item.app, { type: 'studio:admin', section: item.section });
-  shown = item;
+  opened.add(item.app);
   return item;
 }
 
 export function leaveAdmin() {
-  if (!shown) return;
-  send(shown.app, { type: 'studio:admin-close' });
-  shown = null;
+  for (const app of opened) send(app, { type: 'studio:admin-close' });
+  opened.clear();
 }

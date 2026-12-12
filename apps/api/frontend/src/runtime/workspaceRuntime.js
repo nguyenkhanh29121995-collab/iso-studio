@@ -1861,10 +1861,21 @@ if(WS_CHANNEL) WS_CHANNEL.onmessage=function(e){
   if(m.page===WS_PAGE_ID||String(m.owner||'')!==String(workspaceOwnerId()||'')) return;
   if(typeof m.rev==='number'&&WS_REV!==null&&m.rev!==WS_REV) syncWorkspaceFromServer();
 };
+// The realtime channel (feature-flags watch, a held request answered at once on another device's save) is pushed
+// to this page; while it is healthy, polling /api/workspace/rev on every focus and every minute only repeats it.
+const WS_LIVE={connected:false,lastOk:0,hooked:false};
+function workspaceLive(){
+  if(!WS_LIVE.hooked&&window.AEWFeatures&&typeof window.AEWFeatures.onLive==='function'){
+    WS_LIVE.hooked=true;
+    try{ window.AEWFeatures.onLive(l=>{ WS_LIVE.connected=!!(l&&l.connected); WS_LIVE.lastOk=Number(l&&l.lastOk)||0; }); }catch(_){ }
+  }
+  return WS_LIVE.connected&&Date.now()-WS_LIVE.lastOk<40000;      // one held request lasts 25 s
+}
+workspaceLive();
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') syncWorkspaceFromServer(); });
-window.addEventListener('focus',()=>syncWorkspaceFromServer());
-// V113: the realtime channel (feature-flags watch) reports other devices' saves at once; this is only a safety net
-setInterval(()=>{ if(document.visibilityState==='visible') syncWorkspaceFromServer(); },60000);
+window.addEventListener('focus',()=>{ if(!workspaceLive()) syncWorkspaceFromServer(); });
+// V113: the realtime channel reports other devices' saves at once; this is only a safety net for when it is down
+setInterval(()=>{ if(document.visibilityState==='visible'&&!workspaceLive()) syncWorkspaceFromServer(); },60000);
 /* The write-behind patch (aew-performance-v7.js) changed a request / environment: when this page was up to date,
    its own change simply moves it to the new revision; otherwise the next save merges. */
 function noteWorkspacePatchRev(sentBase,rev,fastForward){
