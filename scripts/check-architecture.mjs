@@ -48,7 +48,7 @@ const MODULES = {
   'diagram-engine': {
     root: 'apps/diagram/server/src',
     layers: [
-      ['domain', ['shared/**', 'access.ts', 'settings.ts', 'shapeCatalog.ts', 'shapeDefaults.ts', 'shapeRules.ts',
+      ['domain', ['domain/**', 'shared/**', 'access.ts', 'settings.ts', 'shapeCatalog.ts', 'shapeDefaults.ts', 'shapeRules.ts',
         'textmerge.ts', 'ymodel.ts', 'chunks.ts', 'sessionSecurity.ts', 'mcp/executor.ts', 'mcp/nodeFactory.ts']],
       // ports (store/types.ts, cache/types.ts) are the application's: adapters implement them
       ['application', ['store/types.ts', 'cache/types.ts', 'mcp/service.ts', 'ops.ts', 'personal.ts', 'studio.ts',

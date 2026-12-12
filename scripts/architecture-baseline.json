@@ -84,7 +84,6 @@
     "diagram-app: ui/controls.tsx (interface) -> collab/textmerge.ts (infrastructure)",
     "diagram-app: ui/sim/SimOverlay.tsx (interface) -> render/simLayer.ts (infrastructure)",
     "diagram-app: ui/sim/SimOverlay.tsx (interface) -> render/simTagPaint.ts (infrastructure)",
-    "diagram-engine: access.ts (domain) -> store/types.ts (application)",
     "diagram-engine: app.ts (interface) -> ai.ts (infrastructure)",
     "diagram-engine: app.ts (interface) -> bus.ts (infrastructure)",
     "diagram-engine: app.ts (interface) -> events.ts (infrastructure)",

@@ -12,7 +12,7 @@
  *  the live rooms and the browser apply the same rule.
  *
  *  Pure functions: app.ts, collab.ts and the tests use them. */
-import { ROLE_RANK, type AccessFacts, type Grant, type PageLockRow, type Role } from './store/types.js';
+import { ROLE_RANK, type AccessFacts, type Grant, type PageLockRow, type Role } from './domain/model.js';
 import { deepEqual, type Json } from './ymodel.js';
 
 export const GRANTS: readonly Grant[] = ['view', 'edit', 'manage'];
