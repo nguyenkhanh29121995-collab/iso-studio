@@ -3,14 +3,17 @@
  * (/app/?studio=1 and /diagram/?studio=1) and talks to the shell with postMessage; see
  * apps/api/frontend/public/studio-bridge.js and apps/diagram/src/state/studio.ts for the other side.
  */
+import type { MessageFor, ShellMessage } from './studioMessages';
 import { getState, setState, toast, type DiagramMeta } from './store';
 import { t } from './i18n';
 
 export type App = 'api' | 'draw';
 type Msg = { type: string; [k: string]: unknown };
+/** what the shell may send to a frame: the contract (contracts/studio-messages.json), typed */
+type Outgoing<A extends App> = { [K in MessageFor<A>]: ShellMessage<K> }[MessageFor<A>];
 
 const frames: Partial<Record<App, HTMLIFrameElement>> = {};
-const queue: Record<App, Msg[]> = { api: [], draw: [] };
+const queue: Record<App, object[]> = { api: [], draw: [] };
 const waiting = new Map<string, (m: Msg) => void>();
 /** other parts of the shell that listen to the modules (maps.ts) */
 const handlers = new Set<(app: App, m: Msg) => void>();
@@ -38,19 +41,19 @@ export function registerFrame(app: App, el: HTMLIFrameElement | null) {
 }
 
 /** Send now when the module is ready, otherwise as soon as it is. */
-export function send(app: App, m: Msg) {
+export function send<A extends App>(app: A, m: Outgoing<A>) {
   const w = frames[app]?.contentWindow;
   if (w && getState().ready[app]) w.postMessage(m, location.origin);
   else queue[app].push(m);
 }
 
 /** Send and wait for the answer that carries the same reqId. */
-export function ask<T extends Msg>(app: App, m: Msg, timeoutMs = 8000): Promise<T | null> {
+export function ask<T extends Msg, A extends App = App>(app: A, m: Outgoing<A>, timeoutMs = 8000): Promise<T | null> {
   const reqId = `r${++seq}`;
   return new Promise((resolve) => {
     const timer = setTimeout(() => { waiting.delete(reqId); resolve(null); }, timeoutMs);
     waiting.set(reqId, (answer) => { clearTimeout(timer); resolve(answer as T); });
-    send(app, { ...m, reqId });
+    send(app, { ...m, reqId } as Outgoing<A>);
   });
 }
 

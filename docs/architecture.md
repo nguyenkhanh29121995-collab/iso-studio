@@ -161,6 +161,10 @@ This module is small and already in the right shape: `components/` (interface), 
 components call `bridge`/`session` directly (17 imports). For something this size, that is accepted and
 recorded. Use cases should be added to `store`/`router` instead of to components.
 
+What the shell sends is typed by the contract: `scripts/gen-studio-messages.mjs` writes
+`shell/src/studioMessages.ts` from `contracts/studio-messages.json`, and `send`/`ask` take only a type the
+frame accepts, with its fields. The build and `npm test` fail when the file no longer matches the contract.
+
 ## 4. Contracts between modules
 
 | Between | Contract | Where |
@@ -205,7 +209,8 @@ Each step is a working build and its own commit. Behaviour stays the same, and o
    (`ProjectRepository`, `Session`, `AdminApi`).
 4. **API workspace UI.** Add the extension points, move the public scripts into `src/` one at a time, and
    take `workspaceRuntime.js` apart by panel.
-5. **Shell.** Apply the message contract as TypeScript types shared by the shell and the Draw app.
+5. **Shell.** The outgoing messages are typed from the contract (done). Next: type what the shell receives,
+   and give the Draw app's `state/studio.ts` the same generated types.
 
 **Done when:** the baseline's violation list is empty, `_legacy.py` and `public/*.js` are gone, and the
 counters read zero where they can.

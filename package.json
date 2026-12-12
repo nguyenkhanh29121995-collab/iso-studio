@@ -11,6 +11,7 @@
     "seed:demo": "node scripts/run-python.mjs scripts/seed_demo.py",
     "test": "node scripts/test.mjs",
     "check:architecture": "node scripts/check-architecture.mjs",
+    "gen:messages": "node scripts/gen-studio-messages.mjs",
     "autosync": "node scripts/git-autosync.mjs"
   },
   "engines": { "node": ">=20" }
