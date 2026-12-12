@@ -23,6 +23,7 @@ import { ServersAndRooms, SigninAttempts, StorageTables } from './admin/AdminLiv
 import { BrandingFields } from './admin/AdminBranding';
 import { SharingRules } from './admin/AdminSharing';
 import { startAdminMasonry } from './admin/masonry';
+import { changedSections, editDraft, serializer } from './admin/settingsDraft';
 import { useEscapeLayer } from './escape';
 import { AdminLiveContext, useAdminSample, useAdminStream } from './admin/useAdminLive';
 import { ConfirmHost, askChoice } from './admin/confirm';
@@ -178,7 +179,11 @@ export function AdminDialog() {
     return () => { active = false; };
   }, [section, scope, directoryEpoch, live.revisions.users, live.revisions.groups]);
 
-  const dirty = useMemo(() => !!form && JSON.stringify(form) !== JSON.stringify(saved), [form, saved]);
+  // what differs from the saved settings, by top-level section: a section is serialised again only when an edit
+  // replaced it (settingsDraft.ts), not the whole form twice on every keystroke
+  const serialize = useMemo(() => serializer(), []);
+  const changed = useMemo(() => changedSections(form, saved, serialize), [form, saved, serialize]);
+  const dirty = changed.length > 0;
   // Keep a remote settings update from overwriting an unsaved draft. Clean forms follow the server.
   const settingsBaseline = useRef({ saved, form, busy });
   settingsBaseline.current = { saved, form, busy };
@@ -190,12 +195,12 @@ export function AdminDialog() {
       if (!active) return;
       const current = settingsBaseline.current;
       if (JSON.stringify(r.settings) === JSON.stringify(current.saved)) return;
-      if (current.busy || !current.saved || JSON.stringify(current.form) !== JSON.stringify(current.saved)) { setRemoteSettings(true); return; }
+      if (current.busy || !current.saved || changedSections(current.form, current.saved, serialize).length) { setRemoteSettings(true); return; }
       setSaved(r.settings); setForm(structuredClone(r.settings)); setEnv(r.env); setRemoteSettings(false);
     }).catch(() => undefined);
     return () => { active = false; };
   }, [scope, live.revisions.settings]);
-  const patch = (fn: (f: C.AdminSettings) => void) => setForm((f) => { if (!f) return f; const n = structuredClone(f); fn(n); return n; });
+  const patch = (fn: (f: C.AdminSettings) => void) => setForm((f) => (f ? editDraft(f, fn) : f));
 
   const lock = useLock();
   const saveNow = async (): Promise<boolean> => {
@@ -245,9 +250,9 @@ export function AdminDialog() {
   const dirtySections = useMemo(() => {
     const out = new Set<Section>();
     if (!form || !saved || !dirty) return out;
-    for (const k of Object.keys(form) as (keyof C.AdminSettings)[]) if (JSON.stringify(form[k]) !== JSON.stringify(saved[k])) { const sec = KEY_SECTION[k]; if (sec) out.add(sec); }
+    for (const k of changed) { const sec = KEY_SECTION[k]; if (sec) out.add(sec); }
     return out;
-  }, [form, saved, dirty]);
+  }, [form, saved, dirty, changed]);
   // v1.28 (A8): how many accounts have no two-factor, for the overview's to-do list
   useEffect(() => {
     if (section !== 'overview' || !scope || scope === 'manager') return;
