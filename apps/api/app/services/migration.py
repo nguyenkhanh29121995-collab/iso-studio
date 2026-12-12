@@ -122,6 +122,12 @@ class MigrationService:
                 "UPDATE workspace_members SET member_user_id = (SELECT u.id FROM users u WHERE LOWER(u.username) = LOWER(workspace_members.username))"
                 " WHERE member_user_id IS NULL",
             )),
+            # The Knowledge panel lists one user's notes newest first and their links in the order they were made
+            # (routes/knowledge.py): both served from an index instead of reading and sorting every row.
+            Migration(11, "knowledge_list_order", (
+                "CREATE INDEX IF NOT EXISTS ix_knowledge_notes_user_updated ON knowledge_notes(user_id, updated_at DESC)",
+                "CREATE INDEX IF NOT EXISTS ix_knowledge_links_user_created ON knowledge_links(user_id, created_at)",
+            )),
         ]
 
     def _validate_plan(self) -> None:
