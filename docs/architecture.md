@@ -64,20 +64,22 @@ the baseline at the time of writing.
 |---|---|
 | domain | `core/` (model, ops, routing, layout, simulation, `core/io` format conversion) |
 | application | `state/` (Zustand store, actions, commands) |
-| infrastructure | `render/` (Three.js), `collab/` (Yjs), `state/cloud*` (HTTP client), `core/io/video.ts`, `workers/` |
-| interface | `ui/`, `interaction/` |
+| infrastructure | `collab/` (Yjs), `state/cloud*` (HTTP client), `workers/` |
+| interface | `ui/`, `interaction/`, `render/` (the Three.js view), `core/io/video.ts` (recording it) |
 
 This module is already mostly layered: `core` has almost no outward imports. The main breaks:
 
 - **`state/cloud.ts` is used directly 26 times** by `state/` and `ui/`. Target: ports in
   `state/ports.ts` (`ProjectRepository`, `Session`, `AdminApi`) that `cloud.ts` implements, so the store and
   the views depend on the ports.
-- **The store knows the renderer's class** (`import type { SceneRenderer }`). Target: a `Renderer` port
-  (`setPaused`, `focus`, `capture`, …) that `render/` implements.
+- **The 3D view is presentation, not infrastructure.** The components drawn over it (rulers, minimap,
+  overlays) use it directly through `ui/view.ts`. `state/` sees it only through the narrow `Renderer` port
+  in `state/ports.ts`, which `SceneRenderer` implements. This is done.
 - `state → ui` (`canvasInset`, `escape`): move those helpers to `state/` or `shared`.
 - `core/templates.ts` and `core/dbml/nosql-import.ts` use `core/io` parsers, which is fine since both are
   domain. `core/icons.ts` waits for `document.readyState` and should be passed a scheduler instead.
-- `collab/textmerge.ts` is a pure algorithm and belongs in `core/`.
+- `collab/textmerge.ts` is pure and counts as domain where it is: the engine keeps a verbatim copy that a
+  test compares by path.
 
 ### Draw engine — `apps/diagram/server/src` (14k lines)
 
@@ -199,8 +201,8 @@ Each step is a working build and its own commit. Behaviour stays the same, and o
 2. **API engine.** For each route group: write its use cases and ports, an infrastructure repository with
    the SQL, and a route that calls them, then remove it from `bind()`. Start with `knowledge` (small, its
    own tables), then `history`, `workspace` and `runs`. `_legacy.py` shrinks with every step.
-3. **Draw app.** Add `state/ports.ts` with `cloud.ts` implementing it, and the `Renderer` port. Move
-   `textmerge` to `core/`.
+3. **Draw app.** The `Renderer` port is done. Next: ports in `state/ports.ts` that `cloud.ts` implements
+   (`ProjectRepository`, `Session`, `AdminApi`).
 4. **API workspace UI.** Add the extension points, move the public scripts into `src/` one at a time, and
    take `workspaceRuntime.js` apart by panel.
 5. **Shell.** Apply the message contract as TypeScript types shared by the shell and the Draw app.

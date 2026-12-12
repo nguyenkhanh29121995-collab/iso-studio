@@ -1,9 +1,9 @@
+import { view } from './view';
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { t } from '../i18n';
 import { boundsOf, unionRect } from '../core/model';
 import { addGuide, moveGuide, removeGuide } from '../core/ops';
 import type { Guide } from '../core/types';
-import * as A from '../state/actions';
 import { currentPage, useEditor } from '../state/store';
 import { registry, runCommand } from '../state/commands';
 import { prettyKeys } from '../core/shortcuts';
@@ -47,7 +47,7 @@ export function Rulers() {
 
   // draw rulers + reposition guide lines every frame
   useEffect(() => {
-    const r = A.env.renderer; if (!r) return;
+    const r = view.renderer; if (!r) return;
     const host = r.host;
     const onMove = (e: PointerEvent) => { const b = r.canvasRect(); cursor.current = { x: e.clientX - b.left, y: e.clientY - b.top }; };
     const onLeave = () => { cursor.current = null; };
@@ -126,9 +126,9 @@ export function Rulers() {
   }, [showRulers]);
 
   /* ---------- dragging (create from ruler, move existing) ---------- */
-  const planeAt = (cx: number, cy: number) => A.env.renderer?.screenToPlane(cx, cy) ?? null;
+  const planeAt = (cx: number, cy: number) => view.renderer?.screenToPlane(cx, cy) ?? null;
   const overRuler = (cx: number, cy: number, axis: Guide['axis']) => {
-    const hb = A.env.renderer?.canvasRect(); if (!hb || !showRulers) return false;
+    const hb = view.renderer?.canvasRect(); if (!hb || !showRulers) return false;
     return axis === 'y' ? cy - hb.top < R + 4 : cx - hb.left < R + 4;
   };
   const begin = (e: RPointerEvent, axis: Guide['axis'], id?: string) => {

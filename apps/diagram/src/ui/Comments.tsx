@@ -1,3 +1,4 @@
+import { view } from './view';
 import { Select } from './Select';
 import { EmptyState } from './EmptyState';
 import { t as tr } from '../i18n';
@@ -15,7 +16,7 @@ const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((
 
 /** Screen position of a plane point, lifted to the top of its shape in 3D. */
 function screenOf(page: DiagramPage, x: number, y: number, nodeId?: string) {
-  const r = A.env.renderer!; const s = st();
+  const r = view.renderer!; const s = st();
   const n = nodeId ? page.nodes.find((q) => q.id === nodeId) : undefined;
   const z = s.mode === '3d' && n ? r.topHeight(n.id) : 0;
   return r.planeToScreen(x, y, z);
@@ -32,7 +33,7 @@ export function CommentLayer() {
   const visible = comments.filter((c) => !c.resolved || c.id === openId);
 
   useEffect(() => {
-    const r = A.env.renderer; if (!r) return;
+    const r = view.renderer; if (!r) return;
     return r.onFrame(() => {
       const pg = currentPage(st()), cs = pg.comments ?? [];
       for (const [id, el] of pinRefs.current) {

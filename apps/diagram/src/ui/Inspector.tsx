@@ -1,3 +1,4 @@
+import { view } from './view';
 import { tableRowsHeight, tableCapacity } from '../core/tableLayout';
 import { SideDock } from './DockMenu';
 import { Select } from './Select';
@@ -656,7 +657,7 @@ function AnimationTab({ node }: { node: DiagramNode }) {
   const fxOn = useServerConfig((s) => s.features.shapeEffects);
   const spec = { ...DEFAULT_ANIMATION, ...node.animation };
   const update = (patch: Partial<ShapeAnimation>) => {
-    A.env.renderer?.stopShapeAnimation(node.id);
+    view.renderer?.stopShapeAnimation(node.id);
     st().run(updateNodes(st().pageId, [node.id], (n) => { n.animation = { ...spec, ...patch }; }, 'Animation settings'));
   };
   // A preview belongs to the shape ID, not the Inspector selection. Changing
@@ -700,8 +701,8 @@ function AnimationTab({ node }: { node: DiagramNode }) {
     </Select></label>
     <label className="chk"><input type="checkbox" checked={spec.loop} onChange={(e) => update({ loop: e.target.checked })} /><span>{tr('Loop')}</span></label>
     <div className="acts tight">
-      <button type="button" className="btn" onClick={() => A.env.renderer?.playShapeAnimation(node.id, spec)}>{tr('Preview animation')}</button>
-      <button type="button" className="btn" onClick={() => A.env.renderer?.stopShapeAnimation(node.id)}>{tr('Stop')}</button>
+      <button type="button" className="btn" onClick={() => view.renderer?.playShapeAnimation(node.id, spec)}>{tr('Preview animation')}</button>
+      <button type="button" className="btn" onClick={() => view.renderer?.stopShapeAnimation(node.id)}>{tr('Stop')}</button>
     </div>
   </Section>;
 }

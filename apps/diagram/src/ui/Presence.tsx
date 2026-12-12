@@ -1,3 +1,4 @@
+import { view } from './view';
 import { useEscapeLayer } from './escape';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useServerConfig } from '../state/config';
@@ -7,7 +8,6 @@ import type { CollabHello, CollabSession } from '../collab/provider';
 import { endSession } from '../collab/registry';
 import { catchUpAi, ingestAi, type AiEvent } from '../state/aiActivity';
 import { useEditor } from '../state/store';
-import * as A from '../state/actions';
 
 /** see COLLAB_MODEL in collab/ymodel.ts */
 export const PRESENCE_COLLAB_MODEL = 2;
@@ -106,7 +106,7 @@ export function Presence({ host }: { host: HTMLElement | null }) {
     };
     sendCursorRef.current = sendCursor;
     const move = (event: PointerEvent) => {
-      point = A.env.renderer?.screenToPlane(event.clientX, event.clientY) ?? null;
+      point = view.renderer?.screenToPlane(event.clientX, event.clientY) ?? null;
       // Send on movement, capped at roughly 12 cursor packets per second.
       if (Date.now() - lastSent >= 80) sendCursor();
       else if (!cursorTimer) cursorTimer = setTimeout(() => { cursorTimer = undefined; sendCursor(); }, 80);
@@ -204,7 +204,7 @@ export function Presence({ host }: { host: HTMLElement | null }) {
   }, [host, docId, linked, signedIn, presenceOn]);
 
   useEffect(() => {
-    const renderer = A.env.renderer;
+    const renderer = view.renderer;
     if (!renderer) return;
     const draw = () => {
       const root = cursors.current;

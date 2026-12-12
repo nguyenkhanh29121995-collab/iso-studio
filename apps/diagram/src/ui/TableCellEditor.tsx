@@ -4,13 +4,13 @@
  * (Tab on the last row adds a column), Enter saves, Esc cancels. On a database page the change goes
  * back into the code like any other canvas edit (core/dbml/patch.ts).
  */
+import { view } from './view';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { t } from '../i18n';
 import { updateNodes } from '../core/ops';
 import { shownColumns, tableRowsHeight, tableCapacity } from '../core/tableLayout';
 import type { DiagramNode, Id, TableColumn } from '../core/types';
 import { editColumn, leafOf, parentOf, quoteLeaf } from '../core/tableEdit';
-import * as A from '../state/actions';
 import { currentPage, useEditor } from '../state/store';
 
 const st = () => useEditor.getState();
@@ -41,7 +41,7 @@ export function TableCellEditor({ id }: { id: Id }) {
   // follow the cell on screen (camera moves, zoom, 3D)
   const wrap = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const r = A.env.renderer, el = wrap.current; if (!r || !el) return;
+    const r = view.renderer, el = wrap.current; if (!r || !el) return;
     if (column) r.revealTableColumn(node.id, column);
     return r.onFrame(() => {
       const label = r.labelElement(node.id);

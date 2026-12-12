@@ -1,3 +1,4 @@
+import { view } from './view';
 import { useEscapeLayer } from './escape';
 import { followStudioLink } from '../state/studio';
 import { Select } from './Select';
@@ -284,10 +285,10 @@ function canvasItems(point: Vec2, pageId?: Id): Item[] {
       label: t('View'), icon: 'eye', sub: [
         { label: t('3D isometric'), checked: s.mode === '3d', kbd: k('toggle3d'), run: () => set({ mode: '3d' }) },
         { label: t('2D top view'), checked: s.mode === '2d', run: () => set({ mode: '2d' }) },
-        { label: t('Reset view angle'), disabled: s.mode === '2d', run: () => A.env.renderer?.resetAngle() },
+        { label: t('Reset view angle'), disabled: s.mode === '2d', run: () => view.renderer?.resetAngle() },
         cmd('Orbit left', 'rotateLeft'), cmd('Orbit right', 'rotateRight'),
         SEP,
-        cmd('Zoom to fit', 'fit'), { label: t('Zoom 100%'), run: () => A.env.renderer?.setZoom(1) },
+        cmd('Zoom to fit', 'fit'), { label: t('Zoom 100%'), run: () => view.renderer?.setZoom(1) },
         SEP,
         { label: t('Grid'), checked: s.settings.grid, kbd: k('grid'), run: () => s.setSettings({ grid: !s.settings.grid }) },
         { label: t('Snap to grid'), checked: s.settings.snap, run: () => s.setSettings({ snap: !s.settings.snap }) },

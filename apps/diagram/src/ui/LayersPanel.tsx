@@ -1,3 +1,4 @@
+import { view } from './view';
 import { Select } from './Select';
 import { t } from '../i18n';
 import { useMemo, useRef, useState, type PointerEvent, type ReactElement } from 'react';
@@ -85,7 +86,7 @@ export function LayersPanel() {
           title={`${c.name}: ${c.type}${c.fk ? ` → ${c.fk}` : ''}${c.note ? `\n${c.note}` : ''}`}
           onMouseEnter={() => st().set({ hover: n.id, hoverCol: c.name })}
           onMouseLeave={() => { if (st().hover === n.id && st().hoverCol === c.name) st().set({ hover: undefined, hoverCol: undefined }); }}
-          onClick={() => { st().select([n.id]); if (A.env.renderer && isNodeVisible(page, n, tagFilter)) { A.env.renderer.revealTableColumn(n.id, c.name); const b = boundsOf(n); A.env.renderer.focus({ x: b.x + b.width / 2, y: b.y + b.height / 2 }); } }}
+          onClick={() => { st().select([n.id]); if (view.renderer && isNodeVisible(page, n, tagFilter)) { view.renderer.revealTableColumn(n.id, c.name); const b = boundsOf(n); view.renderer.focus({ x: b.x + b.width / 2, y: b.y + b.height / 2 }); } }}
           onDoubleClick={() => {
             if (readOnly || isNodeLocked(page, n) || !onCanvas) return;
             st().select([n.id]);
@@ -123,7 +124,7 @@ export function LayersPanel() {
           }}
           data-outline-id={n.id} data-outline-kind={canContain ? 'parent' : 'item'}
           onPointerDown={() => { draggedClick.current = false; }}
-          onClick={(e) => { if (draggedClick.current) { draggedClick.current = false; return; } st().select([n.id], e.shiftKey || e.metaKey || e.ctrlKey ? 'toggle' : 'replace'); if (vis && A.env.renderer) { const b = boundsOf(n); A.env.renderer.focus({ x: b.x + b.width / 2, y: b.y + b.height / 2 }); } }}
+          onClick={(e) => { if (draggedClick.current) { draggedClick.current = false; return; } st().select([n.id], e.shiftKey || e.metaKey || e.ctrlKey ? 'toggle' : 'replace'); if (vis && view.renderer) { const b = boundsOf(n); view.renderer.focus({ x: b.x + b.width / 2, y: b.y + b.height / 2 }); } }}
           onDoubleClick={(e) => {
             // a double-click on the eye / lock / expand buttons is two clicks on that button, not
             // "edit the label"; locked shapes and view-only diagrams have no label editor either

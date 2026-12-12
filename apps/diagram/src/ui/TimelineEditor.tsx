@@ -1,3 +1,4 @@
+import { view } from './view';
 import { Select } from './Select';
 import { Icon } from './Icon';
 import { useFloatDrag } from './useFloatDrag';
@@ -10,7 +11,6 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerE
 import { command, editPage } from '../core/history';
 import { uid } from '../core/model';
 import { emptyTimeline, mergeTimelineWindows, ordered, trackWindow, windowProgress, windowsProgress, type Timeline as TimelineSpec, type TimelineEasing, type TimelineTrack } from '../core/timeline';
-import * as A from '../state/actions';
 import { currentPage, useEditor } from '../state/store';
 
 
@@ -117,7 +117,7 @@ export function TimelineEditor({ spec: saved, editable }: { spec?: TimelineSpec;
     ...page.edges.filter((edge) => selection.has(edge.id)).map((edge) => ({ kind: 'connector' as const, target: edge.id }))
   ].filter((item) => !spec.tracks.some((track) => track.kind === item.kind && track.target === item.target));
 
-  useEffect(() => () => { if (!useEditor.getState().sim.on) A.env.renderer?.clearTimeline(); }, []);
+  useEffect(() => () => { if (!useEditor.getState().sim.on) view.renderer?.clearTimeline(); }, []);
   useEffect(() => {
     if (!spec.tracks.some(track => track.keys.length)) {
       setPlaying(false); setPreview(false);
@@ -126,8 +126,8 @@ export function TimelineEditor({ spec: saved, editable }: { spec?: TimelineSpec;
   }, [spec.tracks, active]);
   useEffect(() => {
     if (simOn) return;
-    if (preview) A.env.renderer?.previewTimeline(spec, at, playing);
-    else A.env.renderer?.clearTimeline();
+    if (preview) view.renderer?.previewTimeline(spec, at, playing);
+    else view.renderer?.clearTimeline();
   }, [spec, at, preview, playing, simOn]);
   useEffect(() => { if (simOn) setPlaying(false); }, [simOn]);
   useEffect(() => {
@@ -160,7 +160,7 @@ export function TimelineEditor({ spec: saved, editable }: { spec?: TimelineSpec;
   const stop = () => { setPlaying(false); setPreview(false); paintProgress(0); setTime(0); };
   const addKey = (track: TimelineTrack) => {
     if (track.kind === 'camera') {
-      const camera = A.env.renderer?.sessionCamera;
+      const camera = view.renderer?.sessionCamera;
       if (!camera) return;
       const { x, y, zoom, az, el } = camera;
       update({ ...track, keys: ordered([...track.keys, { at, value: { x, y, zoom, az, el } }], spec.duration) });
@@ -210,10 +210,10 @@ export function TimelineEditor({ spec: saved, editable }: { spec?: TimelineSpec;
       }}>{exporting === '2d' ? `${t('Recording')} ${Math.round(exportProgress * 100)}%` : t('Export 2D video')}</button>}
       {feat.videoExport && <button type="button" className={`btn${exporting === '3d' ? ' busy' : ''}`} aria-busy={exporting === '3d'}
         title={mode !== '3d' ? t('Switch to the 3D view to record it') : t('Record the isometric 3D view of this page as a video')}
-        disabled={mode !== '3d' || !!exporting || !A.env.renderer || !spec.tracks.some((track) => track.keys.length)} onClick={async () => {
+        disabled={mode !== '3d' || !!exporting || !view.renderer || !spec.tracks.some((track) => track.keys.length)} onClick={async () => {
         setPlaying(false); setPreview(false); setExporting('3d'); setExportProgress(0);
         try {
-          const renderer = A.env.renderer!;
+          const renderer = view.renderer!;
           const doc = useEditor.getState().doc;
           const video = await import('../core/io/video');
           const { ext, mime } = video.pickVideoFormat();

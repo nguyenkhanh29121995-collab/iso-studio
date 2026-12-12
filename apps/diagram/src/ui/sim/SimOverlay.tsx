@@ -5,13 +5,13 @@
  *  - the legend: only the packet kinds that are on screen right now, each with its glyph;
  *  - notes pinned to blocks, kept clear of each other and following the camera.
  *  All of it comes from the simulation data of the page and the shared clock in the store. */
+import { view } from '../view';
 import type { SimEvent } from '../../render/simLayer';
 import { stackTags, statusMotion } from '../../render/simTagPaint';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { boundsOf } from '../../core/model';
 import { SIM_FLOW_STYLE, type SimCallout, type SimChange, type SimStep, type SimTone } from '../../core/simulation';
 import { t } from '../../i18n';
-import * as A from '../../state/actions';
 import { simFit, simFrame, simToggleGuide } from '../../state/sim';
 import { currentPage, useEditor } from '../../state/store';
 import { Icon } from '../Icon';
@@ -85,7 +85,7 @@ function SimTags() {
     const els = new Map<string, HTMLDivElement>();
     const tick = () => {
       raf = requestAnimationFrame(tick);
-      const r = A.env.renderer, host = box.current; if (!r || !host) return;
+      const r = view.renderer, host = box.current; if (!r || !host) return;
       const tags = r.simTagsOnScreen();
       const seen = new Set<string>();
       // make sure every tag has its element and words first, so its size is known for stacking
@@ -129,7 +129,7 @@ function SimLog() {
       const st = useEditor.getState().sim, step = simFrame()?.step?.id ?? '';
       const restart = st.at < lastAt || step !== lastStep;
       lastAt = st.at; lastStep = step;
-      const list = A.env.renderer?.simEvents ?? [];
+      const list = view.renderer?.simEvents ?? [];
       if (restart) { counted.clear(); ok = 0; fail = 0; }
       let changed = restart;
       for (const e of list) if (!counted.has(e.key)) { counted.add(e.key); if (e.tone === 'ok') ok++; else if (e.tone === 'fail') fail++; changed = true; }
@@ -251,7 +251,7 @@ function SimNotes({ step, starting }: { step: SimStep; starting: string[] }) {
     let raf = 0;
     const place = () => {
       raf = requestAnimationFrame(place);
-      const r = A.env.renderer, el = box.current; if (!r || !el) return;
+      const r = view.renderer, el = box.current; if (!r || !el) return;
       const page = currentPage(useEditor.getState());
       const host = r.host.getBoundingClientRect();
       type Box = { x: number; y: number; w: number; h: number };

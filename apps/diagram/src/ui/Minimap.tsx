@@ -1,3 +1,4 @@
+import { view } from './view';
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { t } from '../i18n';
 import { boundsOf, isNodeVisible, pageBounds } from '../core/model';
@@ -25,7 +26,7 @@ export function Minimap() {
   const cv = useRef<HTMLCanvasElement>(null);
   const xf = useRef<{ x0: number; y0: number; k: number; ox: number; oy: number } | null>(null);
   useEffect(() => {
-    const r = A.env.renderer; if (!r || !on || !open) return;
+    const r = view.renderer; if (!r || !on || !open) return;
     let lastDraw = 0, lastKey = '';
     let cachedPage: ReturnType<typeof currentPage> | undefined;
     let cachedBounds: ReturnType<typeof pageBounds> = null;
@@ -81,7 +82,7 @@ export function Minimap() {
   }, [on, open]);
   if (!on) return null;
   const go = (e: RPointerEvent) => {
-    const t = xf.current, c = cv.current, r = A.env.renderer; if (!t || !c || !r) return;
+    const t = xf.current, c = cv.current, r = view.renderer; if (!t || !c || !r) return;
     const b = c.getBoundingClientRect(), px = ((e.clientX - b.left) / b.width) * c.width, py = ((e.clientY - b.top) / b.height) * c.height;
     const x = (px - t.ox) / t.k + t.x0, y = (py - t.oy) / t.k + t.y0;
     r.view.goal = null; r.view.x = x; r.view.y = y;
@@ -93,7 +94,7 @@ export function Minimap() {
         <button type="button" className="ib xs" title={expanded ? t('Smaller minimap') : t('Larger minimap')} aria-label={expanded ? t('Smaller minimap') : t('Larger minimap')} onClick={() => setExpanded(!expanded)}><Icon name="fullscreen" size={14} /></button></>}
         <button type="button" className="ib xs" aria-label={open ? t('Collapse minimap') : t('Expand minimap')} onClick={() => setOpen(!open)}><Icon name={open ? 'minus' : 'fullscreen'} size={14} /></button></div></header>
       {open && <canvas ref={cv} width={380} height={230} onPointerDown={(e) => { (e.target as HTMLElement).setPointerCapture(e.pointerId); go(e); }} onPointerMove={(e) => e.currentTarget.hasPointerCapture(e.pointerId) && go(e)}
-        onDoubleClick={() => A.env.renderer?.setZoom(Math.min(8, (A.env.renderer?.view.zoom ?? 1) * 1.35))} />}
+        onDoubleClick={() => view.renderer?.setZoom(Math.min(8, (view.renderer?.view.zoom ?? 1) * 1.35))} />}
     </div>
   );
 }

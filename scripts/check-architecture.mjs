@@ -36,8 +36,13 @@ const MODULES = {
   'diagram-app': {
     root: 'apps/diagram/src',
     layers: [
-      // core/io is format conversion (draw.io, Visio, SVG, HTML viewer as text): domain. video.ts records a canvas.
-      ['infrastructure', ['core/io/video.ts', 'render/**', 'collab/**', 'state/cloud/**', 'state/cloud.ts', 'workers/**']],
+      // the 3D view (render/) and recording it (core/io/video.ts) are presentation, like the components drawn over
+      // it; state/ reaches the view only through the Renderer port (state/ports.ts). core/io is otherwise format
+      // conversion (draw.io, Visio, SVG, the HTML viewer as text): domain.
+      ['interface', ['core/io/video.ts', 'render/**']],
+      // pure text merging; kept beside ymodel.ts because the engine has a verbatim copy that a test compares by path
+      ['domain', ['collab/textmerge.ts']],
+      ['infrastructure', ['collab/**', 'state/cloud/**', 'state/cloud.ts', 'workers/**']],
       ['domain', ['core/**']],
       ['application', ['state/**']],
       ['interface', ['ui/**', 'interaction/**']],

@@ -1,5 +1,5 @@
+import { view } from './view';
 import { useEffect, useState } from 'react';
-import { env } from '../state/actions';
 import { currentPage, useEditor } from '../state/store';
 import { t } from '../i18n';
 
@@ -20,7 +20,7 @@ function FpsReadout() {
       raf = requestAnimationFrame(tick);
       frames++; worst = Math.max(worst, now - prev); prev = now;
       if (now - last >= 1000) {
-        setStat({ fps: Math.round((frames * 1000) / (now - last)), worst: Math.round(worst), render: env.renderer?.frameMs ?? 0, draws: env.renderer?.drawsPerSec ?? 0, calls: env.renderer?.drawCalls ?? 0, pr: env.renderer?.pixelRatio ?? 1 });
+        setStat({ fps: Math.round((frames * 1000) / (now - last)), worst: Math.round(worst), render: view.renderer?.frameMs ?? 0, draws: view.renderer?.drawsPerSec ?? 0, calls: view.renderer?.drawCalls ?? 0, pr: view.renderer?.pixelRatio ?? 1 });
         frames = 0; worst = 0; last = now;
       }
     };

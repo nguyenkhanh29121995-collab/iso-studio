@@ -1,3 +1,4 @@
+import { view } from './view';
 import { useEffect, useRef, useState } from 'react';
 import { followStudioLink } from '../state/studio';
 import { t } from '../i18n';
@@ -31,7 +32,7 @@ export function PresentBar() {
   const simPage = useSimPresent();
 
   useEffect(() => {
-    if (!present) { A.env.renderer?.stopAllShapeAnimations(); st().set({ highlight: new Set() }); restoreLayers(); return; }
+    if (!present) { view.renderer?.stopAllShapeAnimations(); st().set({ highlight: new Set() }); restoreLayers(); return; }
     const onClick = (e: Event) => { const { id } = (e as CustomEvent<{ id: string }>).detail; const n = findWithActions(id); if (n) run(n, 'click'); else if (n === undefined) openLinkOf(id); };
     addEventListener('isodraw:present-click', onClick);
     let lastHover: string | undefined;
@@ -45,7 +46,7 @@ export function PresentBar() {
     const p = currentPage(st());
     const stops = p.nodes.filter((n) => n.kind !== 'group' && (n.tooltip || n.text.title) && n.kind !== 'container').sort((a, b) => a.transform.y - b.transform.y || a.transform.x - b.transform.x);
     if (!stops.length) { setTouring(false); return; }
-    const step = () => { const n = stops[tourIdx.current++ % stops.length]; const b = boundsOf(n); A.env.renderer?.focus({ x: b.x + b.width / 2, y: b.y + b.height / 2 }); st().set({ highlight: new Set([n.id]) }); };
+    const step = () => { const n = stops[tourIdx.current++ % stops.length]; const b = boundsOf(n); view.renderer?.focus({ x: b.x + b.width / 2, y: b.y + b.height / 2 }); st().set({ highlight: new Set([n.id]) }); };
     step(); const t = setInterval(step, 2600);
     return () => clearInterval(t);
   }, [touring, present, pageId]);
@@ -90,7 +91,7 @@ export function PresentBar() {
     return [a.target];
   }
   function exec(n: DiagramNode, a: DiagramAction) {
-    const r = A.env.renderer;
+    const r = view.renderer;
     switch (a.type) {
       case 'highlight': { const ids = targets(n, a); const cur = st().highlight; const same = ids.every((i) => cur.has(i)) && cur.size === ids.length; st().set({ highlight: same ? new Set() : new Set(ids) }); break; }
       case 'focus': { const t = currentPage(st()).nodes.find((x) => x.id === targets(n, a)[0]); if (t && r) { const b = boundsOf(t); r.focus({ x: b.x + b.width / 2, y: b.y + b.height / 2 }); } break; }

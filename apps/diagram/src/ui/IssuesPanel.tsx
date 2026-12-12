@@ -6,6 +6,7 @@
  * keeps re-checking it after each edit until the page changes. Database pages also list the schema
  * checks of the code panel (loaded on demand, so the database code stays out of the main bundle).
  */
+import { view } from './view';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { t } from '../i18n';
 import { checkPage, insideParent, LEVEL_ORDER, type CheckLevel, type PageCheck } from '../core/pageCheck';
@@ -84,7 +85,7 @@ export function IssuesPanel() {
 
   // what is on screen: re-checked after edits while this page stays the one checked
   const runScreen = () => {
-    const checks = (A.env.renderer?.labelIssues() ?? []).map((i) => ({
+    const checks = (view.renderer?.labelIssues() ?? []).map((i) => ({
       key: `${i.ids.length > 1 ? 'label-overlap' : 'text-overflow'}:${i.ids.join(':')}`, rule: (i.ids.length > 1 ? 'label-overlap' : 'text-overflow') as PageCheck['rule'],
       level: 'warning' as const, id: i.id, ids: i.ids, text: i.text, params: i.params, pageId: page.id, pageName: page.name
     }));
@@ -125,7 +126,7 @@ export function IssuesPanel() {
     requestAnimationFrame(() => {
       const nodes = known.filter((id) => target?.nodes.some((n) => n.id === id));
       if (nodes.length) A.zoomSelection();
-      else { const point = A.env.renderer?.midpointOf(known[0]); if (point) A.env.renderer?.focus(point); }
+      else { const point = view.renderer?.midpointOf(known[0]); if (point) view.renderer?.focus(point); }
     });
   };
   const hover = (c?: Found) => {

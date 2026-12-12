@@ -1,3 +1,4 @@
+import { view } from './view';
 import { useEscapeLayer } from './escape';
 import { Select } from './Select';
 import { useAnyTemplate, useServerConfig } from '../state/config';
@@ -109,7 +110,7 @@ export function CanvasView() {
   useEffect(() => {
     const el = host.current!;
     const r = new SceneRenderer(el);
-    A.env.renderer = r;
+    A.env.renderer = r; view.renderer = r;
     r.setLabelCallbacks({
       move: (id, kind, dx, dy) => {
         const s = st(), pid = s.pageId;
@@ -301,7 +302,7 @@ export function CanvasView() {
     const onDrop = (e: globalThis.DragEvent) => { e.preventDefault(); const f = e.dataTransfer?.files?.[0]; if (!f) return; const at = r.screenToPlane(e.clientX, e.clientY) ?? undefined; (f.type.startsWith('image/') ? A.insertImage(f, at) : A.importFile(f)).catch((err) => st().notify(err.message)); };
     const onDragOver = (e: globalThis.DragEvent) => e.preventDefault();
     el.addEventListener('drop', onDrop); el.addEventListener('dragover', onDragOver);
-    return () => { clearInterval(timer); removeEventListener('pagehide', remember); unsub(); unsubPan(); cancelAnimationFrame(panFrame); ctl.dispose(); r.dispose(); A.env.renderer = null; setReady(false); removeEventListener('isodraw:cancel-gesture', onCancel); removeEventListener('isodraw:tooltip', onTip); el.removeEventListener('pointerover', onOver); removeEventListener('paste', onPaste); el.removeEventListener('drop', onDrop); el.removeEventListener('dragover', onDragOver); };
+    return () => { clearInterval(timer); removeEventListener('pagehide', remember); unsub(); unsubPan(); cancelAnimationFrame(panFrame); ctl.dispose(); r.dispose(); A.env.renderer = null; view.renderer = null; setReady(false); removeEventListener('isodraw:cancel-gesture', onCancel); removeEventListener('isodraw:tooltip', onTip); el.removeEventListener('pointerover', onOver); removeEventListener('paste', onPaste); el.removeEventListener('drop', onDrop); el.removeEventListener('dragover', onDragOver); };
   }, []);
 
   return (
@@ -312,7 +313,7 @@ export function CanvasView() {
         // the "…" button toggles: a second click closes the menu it opened
         if (ctx?.fromMore) { setCtx(null); return; }
         const id = [...st().selection][0]; const p = currentPage(st());
-        setCtx({ x, y, fromMore: true, point: A.env.renderer?.screenToPlane(x, y) ?? A.viewCenter(), nodeId: p.nodes.some((n) => n.id === id) ? id : undefined, edgeId: p.edges.some((e) => e.id === id) ? id : undefined });
+        setCtx({ x, y, fromMore: true, point: view.renderer?.screenToPlane(x, y) ?? A.viewCenter(), nodeId: p.nodes.some((n) => n.id === id) ? id : undefined, edgeId: p.edges.some((e) => e.id === id) ? id : undefined });
       }} />}
       {ready && <TextEditor />}
       {ready && feat.minimap && <Minimap />}
@@ -355,7 +356,7 @@ function SelectionToolbar({ onMore, moreOpen }: { onMore: (x: number, y: number)
   // Placed before the first paint (useLayoutEffect) and then on every drawn frame, so it never
   // flashes in the top-left corner while waiting for the renderer's next frame.
   useLayoutEffect(() => {
-    const r = A.env.renderer; if (!r || !has) return;
+    const r = view.renderer; if (!r || !has) return;
     const place = () => {
       const el = ref.current; if (!el) return;
       const s = st(), p = currentPage(s);
@@ -421,7 +422,7 @@ function TextEditor() {
   const item = editingId ? page.nodes.find((n) => n.id === editingId) ?? page.edges.find((e) => e.id === editingId) : undefined;
   const initial = item ? ('text' in item ? [item.text.title, item.text.subtitle].filter((x) => x != null && x !== '').join('\n') : item.label ?? '') : '';
   useEffect(() => {
-    const r = A.env.renderer, el = ref.current; if (!r || !el || !item) return;
+    const r = view.renderer, el = ref.current; if (!r || !el || !item) return;
     el.value = initial; el.focus(); el.select();
     return r.onFrame(() => {
       const s = st(), p = currentPage(s);
@@ -476,7 +477,7 @@ function CameraViewPicker({ onPointerSelection }: { onPointerSelection: () => vo
   const [preset, setPreset] = useState<CameraView | 'custom'>('isometric');
 
   useEffect(() => {
-    const renderer = A.env.renderer;
+    const renderer = view.renderer;
     if (!visible || !renderer) return;
     let previous: CameraView | 'custom' | undefined;
     return renderer.onFrame(() => {
@@ -496,7 +497,7 @@ function CameraViewPicker({ onPointerSelection }: { onPointerSelection: () => vo
     onKeyDown={() => { pointerActivated.current = false; }}
     onBlur={() => { pointerActivated.current = false; }}
     onChange={(e) => {
-      A.env.renderer?.setCameraView(e.currentTarget.value as CameraView);
+      view.renderer?.setCameraView(e.currentTarget.value as CameraView);
       if (pointerActivated.current) onPointerSelection();
     }}>
     <option value="custom" disabled>{t('Custom angle')}</option>
@@ -509,7 +510,7 @@ function StageBar() {
   const mode = useEditor((s) => s.mode);
   const [orbiting, setOrbiting] = useState(false);
   useEffect(() => {
-    const r = A.env.renderer; if (!r) return;
+    const r = view.renderer; if (!r) return;
     r.host.classList.toggle('orbit-active', orbiting && mode === '3d');
     return () => { r.host.classList.remove('orbit-active'); };
   }, [orbiting, mode]);
@@ -523,7 +524,7 @@ function StageBar() {
   const readOnly = useEditor((s) => s.readOnly);
   const openAt = (id: string, x: number, y: number) => setMenu({ pageId: id, x, y, point: A.viewCenter() });
 
-  useEffect(() => { const r = A.env.renderer; if (!r) return; let last = 0; return r.onFrame(() => { const z = Math.round(r.view.zoom * 100); if (z !== last) { last = z; setZoom(z / 100); } }); }, []);
+  useEffect(() => { const r = view.renderer; if (!r) return; let last = 0; return r.onFrame(() => { const z = Math.round(r.view.zoom * 100); if (z !== last) { last = z; setZoom(z / 100); } }); }, []);
   const fullscreen = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.());
   return (
     <div className="sbar">
@@ -774,7 +775,7 @@ function ZoomField({ zoom }: { zoom: number }) {
   useEffect(() => { if (draft !== null) input.current?.select(); }, [draft !== null]); // eslint-disable-line react-hooks/exhaustive-deps
   const apply = () => {
     const v = parseFloat((draft ?? '').replace(',', '.').replace('%', ''));
-    if (Number.isFinite(v) && v > 0) A.env.renderer?.setZoom(Math.min(800, Math.max(8, v)) / 100);
+    if (Number.isFinite(v) && v > 0) view.renderer?.setZoom(Math.min(800, Math.max(8, v)) / 100);
     setDraft(null);
   };
   if (draft === null) return <button type="button" className="zv" title={t('Click to type a zoom level')} aria-label={t('Zoom level')} onClick={() => setDraft(String(Math.round(zoom * 100)))}>{Math.round(zoom * 100)}%</button>;

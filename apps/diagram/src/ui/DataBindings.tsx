@@ -1,3 +1,4 @@
+import { view } from './view';
 import { Select } from './Select';
 import { t } from '../i18n';
 import { liveKey, liveSnapshot, validLiveUrl } from '../state/liveData';
@@ -8,7 +9,6 @@ import { isPageFullyLocked } from '../core/layerLock';
 import { parseCsv } from '../core/csv';
 import { updateEdges, updateNodes } from '../core/ops';
 import type { DiagramEdge, DiagramNode } from '../core/types';
-import * as A from '../state/actions';
 import { currentPage, useEditor } from '../state/store';
 import { Section } from './controls';
 
@@ -99,7 +99,7 @@ export function DataSource() {
           const result = bindingValue(effective, target, binding);
           return <button key={`${page.id}-${item.id}-${target}`} type="button" className="btn" style={{ display: 'block', width: '100%', textAlign: 'left', marginTop: 5 }} onClick={() => {
             const state = useEditor.getState(); state.setPage(page.id); state.select([item.id]); state.set({ inspectorTab: 'data' });
-            setTimeout(() => { const point = A.env.renderer?.midpointOf(item.id); if (point) A.env.renderer?.focus(point); }, 30);
+            setTimeout(() => { const point = view.renderer?.midpointOf(item.id); if (point) view.renderer?.focus(point); }, 30);
           }}>{page.name} / {'text' in item ? item.text.title : item.label || 'Connector'} · {target} ← {binding.path}: <b>{String(result.value ?? 'no value')}</b>{result.warning ? ` (${result.warning})` : ''}</button>;
         })}
     </div>

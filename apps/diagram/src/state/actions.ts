@@ -20,7 +20,7 @@ import { paperMm, paperTiles, tileRects } from '../core/paper';
 /** v1.36: the template builders are downloaded when one is used (core/templateMeta has the list) */
 const templateById = async (id: string) => (await import('../core/templates')).templateById(id);
 import type { DiagramDocument, DiagramPage, Id, Side, Vec2, TourStop, LibraryItem } from '../core/types';
-import type { SceneRenderer } from '../render/SceneRenderer';
+import type { Renderer } from './ports';
 import { deleteProject, listProjects, loadProject, restoreHistory, saveProject } from './persistence';
 import { blobKeyOf } from '../collab/blobs';
 import { currentPage, history, useEditor } from './store';
@@ -28,7 +28,7 @@ import { shapeAllowed, templateAllowed } from './config';
 import { shapeDef } from '../core/shapes';
 import { replaceDisallowed } from '../core/shapeAccess';
 
-export const env: { renderer: SceneRenderer | null } = { renderer: null };
+export const env: { renderer: Renderer | null } = { renderer: null };
 const st = () => useEditor.getState();
 const page = () => currentPage(st());
 const pid = () => st().pageId;

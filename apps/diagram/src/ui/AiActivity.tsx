@@ -8,6 +8,7 @@
  *  McpSetup: personal tokens and the Claude Desktop configuration.
  *
  *  Only what MCP reports is shown; Claude's own reasoning does not travel through MCP. */
+import { view } from './view';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { t, useLang } from '../i18n';
@@ -319,7 +320,7 @@ export function AiCanvasLayer() {
     // v1.39.3: a project Claude makes is announced at once (it does not open by itself)
     if (e.t === 'action' && e.action.tool === 'create_project' && e.action.status === 'ok')
       useEditor.getState().notify(t('Claude created the project “{name}” — open it from the AI panel or Project ▸ Recent', { name: /“([^”]*)”/.exec(e.action.summary)?.[1] ?? '' }));
-    const renderer = A.env.renderer;
+    const renderer = view.renderer;
     if (!renderer) return;
     const st = useAi.getState();
     if (e.t === 'action' && e.action.projectId === projectId && st.effects && e.action.status === 'ok' && e.action.kind !== 'read') {
@@ -346,7 +347,7 @@ export function AiCanvasLayer() {
 
   // place the cursor and the rings every frame
   useEffect(() => {
-    const renderer = A.env.renderer;
+    const renderer = view.renderer;
     if (!renderer || !effects) return;
     const draw = () => {
       const el = root.current; if (!el) return;

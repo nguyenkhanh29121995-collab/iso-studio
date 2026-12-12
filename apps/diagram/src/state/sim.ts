@@ -496,10 +496,10 @@ export function routeFromSelection(ids: string[]): string[] | undefined {
  *  explanation painted as a caption (the guide card is HTML and is not part of the 3D canvas). */
 export async function exportSimVideo(onProgress?: (p: number) => void) {
   const A = await import('./actions');
-  const { paintSimTags } = await import('../render/simTagPaint');
   const r = A.env.renderer;
   const sim = pageSim();
   if (!r || !sim?.steps.length) return;
+  const paintTags = await r.simCaptionPainter();
   const { starts, total } = stepTimes(sim);
   const wasSpeed = st().sim.speed;
   const { leftOpen, rightOpen } = st();
@@ -512,7 +512,7 @@ export async function exportSimVideo(onProgress?: (p: number) => void) {
   await new Promise((res) => setTimeout(res, 700));
   const caption = (ctx: CanvasRenderingContext2D, at: number, w: number, h: number) => {
     // v1.36: the call names, answers and status chips are HTML over the canvas on screen — paint them too
-    paintSimTags(ctx, r.simTagsOnScreen(), w / Math.max(1, r.host.clientWidth));
+    paintTags(ctx, w / Math.max(1, r.host.clientWidth));
     let i = 0; for (let k = starts.length - 1; k >= 0; k--) if (at >= starts[k]) { i = k; break; }
     const step = sim.steps[i];
     const pad = Math.round(w * .02), size = Math.max(14, Math.round(h * .028));
@@ -530,8 +530,7 @@ export async function exportSimVideo(onProgress?: (p: number) => void) {
     ctx.restore();
   };
   try {
-    const video = await import('../core/io/video');
-    const blob = await video.sceneVideo3d(r, total, (at) => patch({ at }), onProgress, caption);
+    const blob = await r.recordSimulation(total, (at) => patch({ at }), onProgress, caption);
     A.download(blob, `${st().doc.name}-simulation.${blob.type.includes('mp4') ? 'mp4' : 'webm'}`, blob.type || 'video/webm');
     st().notify(t('Simulation video saved'));
   } catch (e) { st().notify((e as Error).message); }

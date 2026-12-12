@@ -1,3 +1,4 @@
+import { view } from './view';
 import { Loading } from './Loading';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { QuickIntro } from './QuickIntro';
@@ -495,7 +496,7 @@ function Find() {
     if (h.pageId !== st().pageId) st().setPage(h.pageId);
     st().select([h.id]); close();
     const p = st().doc.pages.find((x) => x.id === h.pageId)!; const n = p.nodes.find((x) => x.id === h.id);
-    if (n) { const b = boundsOf(n); A.env.renderer?.focus({ x: b.x + b.width / 2, y: b.y + b.height / 2 }); }
+    if (n) { const b = boundsOf(n); view.renderer?.focus({ x: b.x + b.width / 2, y: b.y + b.height / 2 }); }
   };
   return (
     <Modal title={t('Find & replace')}>

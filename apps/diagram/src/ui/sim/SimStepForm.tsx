@@ -1,6 +1,7 @@
 /** The form for one simulation step: what the viewer reads, how long it lasts, what it changes on
  *  the diagram, what moves along the connectors and where the camera looks. Everything here runs
  *  through the undoable commands in state/sim.ts. */
+import { view } from '../view';
 import { useState } from 'react';
 import { Select } from '../Select';
 import { resolveRoute, routeEdgesOf, routeProblem, orderRoute } from '../../core/simPackets';
@@ -14,7 +15,6 @@ import {
   setChangeAt, setChangeFx, setFocus, setStepCamera, startRoute, undoRoutePick, updateFlow, useRouteDraft,
 } from '../../state/sim';
 import { currentPage, useEditor } from '../../state/store';
-import * as A from '../../state/actions';
 import { Icon } from '../Icon';
 
 const STATE_LABEL: Record<string, string> = { normal: 'Normal', hot: 'Overloaded', down: 'Down', starting: 'Starting' };
@@ -102,7 +102,7 @@ export function SimStepForm({ step, index, count, readOnly, onChange, onRemove }
         {step.focusIds?.length ? <button type="button" className="btn sm" disabled={readOnly} onClick={() => setFocus(step.id, [])}>{t('Clear focus ({n})', { n: step.focusIds.length })}</button> : null}
         <button type="button" className="btn sm" disabled={readOnly}
           title={t('Remember the camera as it is now; the step moves there when it starts')}
-          onClick={() => { const c = A.env.renderer?.sessionCamera; if (c) setStepCamera(step.id, { x: c.x, y: c.y, zoom: c.zoom, az: c.az, el: c.el }); }}>
+          onClick={() => { const c = view.renderer?.sessionCamera; if (c) setStepCamera(step.id, { x: c.x, y: c.y, zoom: c.zoom, az: c.az, el: c.el }); }}>
           <Icon name="fit" size={14} /> {step.camera ? t('Update camera') : t('Save camera')}</button>
         {step.camera && <button type="button" className="btn sm" disabled={readOnly} onClick={() => setStepCamera(step.id, undefined)}>{t('Clear camera')}</button>}
       </div>

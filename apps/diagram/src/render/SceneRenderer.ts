@@ -22,6 +22,7 @@ import { paperTiles } from '../core/paper';
 import { lineJumps, nearestSegment, pointAt, polyLength, routeAll, SHARED_ROUTES, type RouteCache } from '../core/routing';
 import { SpatialIndex } from '../core/spatial';
 import type { DiagramDocument, DiagramEdge, DiagramNode, DiagramPage, Id, Rect, ShapeAnimation, TableColumn, Vec2 } from '../core/types';
+import type { Renderer } from '../state/ports';
 import { ER_HEADS } from '../core/types';
 import { COLUMN_PORT, isColumnPort } from '../core/tableLayout';
 import { placeTitle, projectedBox, projectedFaceMatrix, RectGrid, segmentGrid, titleSearchArea } from './labelLayout';
@@ -165,7 +166,7 @@ export function lineage(edges: DiagramEdge[], nodeId: Id, port?: string): Set<Id
 type Inset = { left: number; top: number; right: number; bottom: number };
 const NO_INSET: Inset = { left: 0, top: 0, right: 0, bottom: 0 };
 
-export class SceneRenderer {
+export class SceneRenderer implements Renderer {
   readonly gl: THREE.WebGLRenderer;
   readonly css: CSS2DRenderer;
   readonly scene = new THREE.Scene();
@@ -276,6 +277,15 @@ export class SceneRenderer {
   /** packets drawn in the last frame (measurements and tests) */
   get simPackets() { return this.simLayer?.lastPacketCount ?? 0; }
   /** v1.34: the words riding over the simulation this frame (call names, answers, status chips), in screen px */
+  async recordSimulation(durationMs: number, onTick: (at: number) => void, onProgress?: (p: number) => void,
+    onPaint?: (ctx: CanvasRenderingContext2D, at: number, width: number, height: number) => void) {
+    const video = await import('../core/io/video');
+    return video.sceneVideo3d(this, durationMs, onTick, onProgress, onPaint);
+  }
+  async simCaptionPainter() {
+    const { paintSimTags } = await import('./simTagPaint');
+    return (ctx: CanvasRenderingContext2D, scale: number) => paintSimTags(ctx, this.simTagsOnScreen(), scale);
+  }
   simTagsOnScreen() { return this.simLayer?.active ? this.simLayer.tags.map((g) => ({ ...g, ...this.planeToScreen(g.x / S, g.z / S, g.y / S) })) : []; }
   /** v1.34: calls that landed or were stopped in the last few seconds, newest first */
   get simEvents() { return this.simLayer?.active ? this.simLayer.events : []; }
